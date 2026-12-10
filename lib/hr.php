@@ -182,7 +182,7 @@ function hr_moduli(array $L): array
 function hr_modulo_file(array $m): ?array
 {
     $a = db()->query("SELECT * FROM allegati WHERE tipo = 'str_hr_modello' AND ref_id = " . (int)$m['id'] . ' ORDER BY id DESC LIMIT 1')->fetch();
-    if ($a) return ['path' => cartella_allegati() . '/' . $a['file'], 'nome' => $a['nome'], 'mime' => $a['mime']];
+    if ($a) return ['path' => allegato_file($a['file']), 'nome' => $a['nome'], 'mime' => $a['mime']];
     $c = json_decode((string)$m['contenuto'], true) ?: [];
     if (!empty($c['file']) && preg_match('/^[A-Za-z0-9_.-]+$/', $c['file']) && is_file(__DIR__ . '/modelli/' . $c['file'])) return ['path' => __DIR__ . '/modelli/' . $c['file'], 'nome' => $c['file'], 'mime' => 'application/pdf'];
     return null;
@@ -196,7 +196,7 @@ function hr_firma(array $L): ?array
     $u = db()->prepare('SELECT id, nome FROM utenti WHERE username = ?'); $u->execute([$L['autorizzata_da']]); $u = $u->fetch();
     $f = null;
     if ($u) { $a = db()->query("SELECT file, mime FROM allegati WHERE tipo = 'str_hr_firma' AND ref_id = " . (int)$u['id'] . ' ORDER BY id DESC LIMIT 1')->fetch();
-        if ($a && is_file(cartella_allegati() . '/' . $a['file'])) $f = ['path' => cartella_allegati() . '/' . $a['file'], 'mime' => $a['mime']]; }
+        if ($a && is_file(allegato_file($a['file']))) $f = ['path' => allegato_file($a['file']), 'mime' => $a['mime']]; }
     return ['nome' => $u['nome'] ?? $L['autorizzata_da'], 'quando' => $L['autorizzata_il'], 'file' => $f];
 }
 

@@ -147,7 +147,7 @@ function ric_doppioni(array $a): array
 function ric_hash(int $id): void
 {
     $f = db()->query("SELECT file FROM allegati WHERE tipo = 'mag_arrivo' AND ref_id = $id ORDER BY ordine, id LIMIT 1")->fetchColumn();
-    $h = $f && is_file(cartella_allegati() . '/' . $f) ? sha1_file(cartella_allegati() . '/' . $f) : '';
+    $h = $f && is_file(allegato_file($f)) ? sha1_file(allegato_file($f)) : '';
     db()->prepare('UPDATE mag_arrivi SET hash = ? WHERE id = ?')->execute([(string)$h, $id]);
 }
 /** Arrivo completo per il browser. */
@@ -262,7 +262,7 @@ function ric_ia(array $u, array $a): array
     $F = db()->query("SELECT nome, file, mime, dimensione FROM allegati WHERE tipo = 'mag_arrivo' AND ref_id = " . (int)$a['id'] . ' ORDER BY ordine, id LIMIT 6')->fetchAll();
     if (!$F) errore('Carica prima la foto o il PDF del DDT.');
     $B = []; $tot = 0;
-    foreach ($F as $f) { $p = cartella_allegati() . '/' . $f['file']; if (!is_file($p)) continue; $tot += filesize($p); if ($tot > 18 * 1024 * 1024) break;
+    foreach ($F as $f) { $p = allegato_file($f['file']); if (!is_file($p)) continue; $tot += filesize($p); if ($tot > 18 * 1024 * 1024) break;
         $m = (string)$f['mime']; $d = base64_encode((string)file_get_contents($p));
         if ($m === 'application/pdf') $B[] = ['type' => 'document', 'source' => ['type' => 'base64', 'media_type' => 'application/pdf', 'data' => $d]];
         elseif (in_array($m, ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true)) $B[] = ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $m, 'data' => $d]]; }

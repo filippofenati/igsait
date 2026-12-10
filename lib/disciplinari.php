@@ -296,7 +296,7 @@ function cd_lettera_parti(array $j, array $l, array $cfg): array
     // firma stampata solo se ha approvato il legale rappresentante indicato nei modelli (altrimenti si firma a mano)
     $st = db()->prepare('SELECT nome FROM utenti WHERE username = ?'); $st->execute([$l['approvata_da']]); $chiNome = (string)$st->fetchColumn();
     if ($l['approvata_da'] !== '' && mb_strtolower(trim($chiNome)) === mb_strtolower(trim($cfg['legale']))) { $uid = cd_utente_id($l['approvata_da']); $a = $uid ? db()->query("SELECT file, mime FROM allegati WHERE tipo = 'str_hr_firma' AND ref_id = $uid ORDER BY id DESC LIMIT 1")->fetch() : null;
-        if ($a && is_file(cartella_allegati() . '/' . $a['file'])) $firma = ['path' => cartella_allegati() . '/' . $a['file'], 'mime' => $a['mime']]; }
+        if ($a && is_file(allegato_file($a['file']))) $firma = ['path' => allegato_file($a['file']), 'mime' => $a['mime']]; }
     return ['luogoData' => $cfg['luogo'] . ', ' . cd_data_it($l['data_lettera'] ?: gmdate('Y-m-d')), 'dest' => $dest, 'consegna' => $cons, 'prot' => 'Prot. ' . $j['protocollo'],
         'oggetto' => 'OGGETTO: ' . mb_strtoupper((string)$l['oggetto']), 'azienda' => nome_azienda($j['aziendaId']), 'qualifica' => $cfg['qualifica'], 'legale' => $cfg['legale'], 'firma' => $firma,
         'approvata' => in_array($l['stato'], ['approvata', 'inviata'], true)];
@@ -411,10 +411,10 @@ function cd_ia_ccnl(array $u, int $ccnl): array
 {
     $c = db()->query("SELECT * FROM str_ccnl WHERE id = $ccnl AND azienda_id = " . AZ())->fetch(); if (!$c) errore('CCNL non trovato.', 404);
     $a = db()->query("SELECT * FROM allegati WHERE tipo = 'str_ccnl' AND ref_id = $ccnl AND mime = 'application/pdf' ORDER BY id DESC LIMIT 1")->fetch();
-    if (!$a || !is_file(cartella_allegati() . '/' . $a['file'])) errore('Per questo CCNL non c\'è il PDF: caricalo in Personale → Tabelle → CCNL.');
+    if (!$a || !is_file(allegato_file($a['file']))) errore('Per questo CCNL non c\'è il PDF: caricalo in Personale → Tabelle → CCNL.');
     if ((int)$a['dimensione'] > 30 * 1024 * 1024) errore('Il PDF del CCNL è troppo grande per l\'invio (oltre 30 MB).');
     $system = "Sei un consulente del lavoro italiano. Dal testo del contratto collettivo allegato estrai le regole disciplinari. Rispondi SOLO con un oggetto JSON: {\"giorniGiust\": numero di giorni per le giustificazioni (minimo 5), \"giorniProvv\": giorni entro cui va adottato il provvedimento o null se il CCNL non lo dice, \"decorrenza\": \"scadenza\" se i giorni del provvedimento decorrono dalla scadenza del termine per le giustificazioni oppure \"giust\" se dalla presentazione delle giustificazioni, \"multaOreMax\": ore massime di multa, \"sospGiorniMax\": giorni massimi di sospensione, \"articoli\": articoli del CCNL sui provvedimenti disciplinari, \"note\": regole particolari (destinazione delle multe, sospensione cautelativa, recidiva, licenziamento) in poche righe, \"infrazioni\": [{\"articolo\",\"testo\" (descrizione sintetica dell'infrazione),\"sanzione\" (uno tra: " . implode(', ', array_keys(CD_SANZIONI)) . "),\"citazione\" (le parole esatte del CCNL da cui la ricavi, massimo 200 caratteri),\"pagina\"}], \"citazioni\": {\"giorniGiust\": \"parole esatte\", \"giorniProvv\": \"parole esatte\", \"multaOreMax\": \"parole esatte\", \"sospGiorniMax\": \"parole esatte\"}}. Ogni valore deve avere la citazione letterale del testo; se un'informazione non c'è nel testo, usa null e non inventarla.";
-    $r = ia_chiama($u, AZ(), 'cd_ccnl', 'CCNL ' . $ccnl, $system, [['type' => 'document', 'source' => ['type' => 'base64', 'media_type' => 'application/pdf', 'data' => base64_encode((string)file_get_contents(cartella_allegati() . '/' . $a['file']))]],
+    $r = ia_chiama($u, AZ(), 'cd_ccnl', 'CCNL ' . $ccnl, $system, [['type' => 'document', 'source' => ['type' => 'base64', 'media_type' => 'application/pdf', 'data' => base64_encode((string)file_get_contents(allegato_file($a['file'])))]],
         ['type' => 'text', 'text' => 'CCNL: ' . $c['nome'] . ' ' . $c['variante'] . '. Estrai le regole disciplinari come richiesto.']], false, 8000);
     $o = ia_json($r['testo']); if (!$o) errore('L\'intelligenza artificiale non ha restituito dati leggibili: riprova.');
     // contro le invenzioni (PR-19): resta solo quello che ha la citazione letterale del CCNL

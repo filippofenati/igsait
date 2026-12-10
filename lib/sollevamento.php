@@ -330,7 +330,7 @@ function sol_controllo_salva(int $az, array $in, ?array $foto, string $chi, stri
     if ($foto && is_array($foto['name'] ?? null)) { $fi = new finfo(FILEINFO_MIME_TYPE); $amm = ['image/jpeg' => 1, 'image/png' => 1, 'image/heic' => 1, 'image/heif' => 1, 'image/webp' => 1];
         foreach (array_keys($foto['name']) as $i) { if ($n >= 10 || $foto['error'][$i] !== UPLOAD_ERR_OK || $foto['size'][$i] > 15 * 1024 * 1024) continue; $mime = $fi->file($foto['tmp_name'][$i]) ?: ''; if (!isset($amm[$mime])) continue;
             $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
-            if (!(is_uploaded_file($foto['tmp_name'][$i]) ? move_uploaded_file($foto['tmp_name'][$i], cartella_allegati() . '/' . $file) : rename($foto['tmp_name'][$i], cartella_allegati() . '/' . $file))) continue;
+            if (!(is_uploaded_file($foto['tmp_name'][$i]) ? move_uploaded_file($foto['tmp_name'][$i], allegato_file($file)) : rename($foto['tmp_name'][$i], allegato_file($file)))) continue;
             $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES ('sol_controllo', ?, ?, ?, ?, ?, ?, ?, ?, ?)")
                 ->execute([$cid, 'foto' . ($n + 1) . '.jpg', $file, $mime, (int)$foto['size'][$i], mb_substr($chi, 0, 60), ++$n, $az, divisione_di($az, 'strade')]); } }
     $pdo->commit();
@@ -447,7 +447,7 @@ function sol_archivia_procedure(PDO $pdo): void
     foreach ($F as $nome => $desc) {
         $src = __DIR__ . '/modelli/' . $nome; if (!is_file($src)) continue;
         $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
-        if (!@copy($src, cartella_allegati() . '/' . $file)) continue;
+        if (!@copy($src, allegato_file($file))) continue;
         $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, categoria_id, descrizione, data_doc, azienda_id, divisione_id) VALUES ('documento', 0, ?, ?, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', ?, 'sistema', ?, ?, '2026-12-07', ?, ?)")
             ->execute([$nome, $file, filesize($src), $c, $desc, $az, $div]); $n++;
     }

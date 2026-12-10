@@ -13330,11 +13330,12 @@ function prRender(){const D=S.pr,c=D.cfg,P=D.piano,big=D.tabelle.filter(t=>!t.vi
    <h3 style="margin:14px 0 4px">Copia dalla produzione</h3>
    <p class="note">${D.copiata?"Ultima copia: <b>"+esc(itDateTime(D.copiata))+"</b>. ":"Mai copiata. "}${D.tabelle.filter(t=>!t.vista).length} tabelle (${Math.round(tot)} MB), ${D.tabelle.filter(t=>t.vista).length} viste.${big.length?` Più grandi di ${D.soglia} MB (di base solo la struttura, vuote): ${big.map(t=>esc(t.nome)+" "+t.mb+" MB").join(", ")}.`:""}</p>
    <label class="chk"><input type="checkbox" id="prTutto"> Copia anche il contenuto delle tabelle grandi</label>
-   <label class="chk"><input type="checkbox" id="prAll"> Copia anche gli allegati (documenti caricati); senza, in prova i vecchi allegati non si aprono</label>
+   <p class="note">Gli allegati non si copiano: la prova li prende dalla cartella della produzione la prima volta che servono (solo in lettura) e tiene in proprio solo quelli aperti o creati in prova.</p>
    <div class="actions"><button class="btn primary" type="button" id="prVia">Copia la produzione nella prova</button><button class="btn" type="button" id="prCod" title="Dopo un rilascio: aggiorna solo il programma della prova, senza toccarne i dati">Aggiorna solo il programma della prova</button></div>
+   <h3 style="margin:14px 0 4px">Spazio su disco</h3><div id="prSpazio" class="note"><button class="btn small" type="button" id="prSpCalc">Calcola lo spazio occupato</button></div>
    <div id="prProg" class="note" style="margin-top:8px">${P&&P.fase!=="finita"?`Copia interrotta (fase ${esc(fase[P.fase]||P.fase)}, tabella ${P.i}/${P.tabelle.length}): <button class="btn small" type="button" id="prRiprendi">Riprendi</button>`:P?`Ultima copia completata: ${P.righe.toLocaleString("it-IT")} righe${P.struttura.length?" · solo struttura: "+esc(P.struttura.join(", ")):""}.`:""}</div></div>`}
 async function prCopia(riprendi){const box=$("prProg"),bar=t=>box.innerHTML=t;let P;
-  try{if(!riprendi){P=(await api("prova_passo",{passo:"inizio",tutto:$("prTutto").checked,allegati:$("prAll").checked})).piano}else P=S.pr.piano;
+  try{if(!riprendi){P=(await api("prova_passo",{passo:"inizio",tutto:$("prTutto").checked})).piano}else P=S.pr.piano;
     while(P.fase!=="finita"){const n=P.tabelle.length;
       bar(P.fase==="tabelle"?`⏳ Tabelle: ${P.i}/${n} · ${esc(P.tabelle[P.i]||"")} · ${P.righe.toLocaleString("it-IT")} righe copiate <progress max="${n}" value="${P.i}" style="width:220px"></progress>`
         :P.fase==="allegati"?`⏳ Allegati: ${P.allegatiFatti||0}/${P.allegatiTot||"…"}`:`⏳ ${P.fase==="viste"?"Viste":"Pulizia finale"}…`);
@@ -13345,6 +13346,11 @@ $("prBox").addEventListener("click",async e=>{const b=e.target.closest("button")
   if(b.id==="prVer"){try{const r=await api("prova_verifica",{});await ask(`Collegamento riuscito.\nDatabase: ${r.db} (${r.tabelle} tabelle presenti)\nCartella: ${r.cartella}${r.scrivibile?"":" — NON scrivibile"}`,"OK",true)}catch(err){toast(err.message)}}
   if(b.id==="prVia"){if(!(await ask("Copiare la produzione nella prova? Tutti i dati della prova vengono sostituiti e chi ci sta lavorando viene fatto uscire.","Copia")))return;b.disabled=true;await prCopia(false);b.disabled=false}
   if(b.id==="prRiprendi")prCopia(true);
+  if(b.id==="prSpCalc"){b.disabled=true;b.textContent="Calcolo in corso…";try{const r=await api("prova_spazio",{}),mb=x=>(x/1048576).toLocaleString("it-IT",{maximumFractionDigits:0})+" MB",P=r.prova||{},A=r.produzione.allegati,tA=Object.values(A).reduce((s,x)=>s+x.byte,0);
+    $("prSpazio").innerHTML=`<b>Produzione</b>: database ${mb(r.produzione.db)} · allegati ${mb(tA)}, di cui ${Object.entries(A).slice(0,6).map(([k,v])=>esc(k)+" "+mb(v.byte)+(v.parziale?" (parziale)":"")).join(", ")}<br>`
+     +(P.errore?`<b>Prova</b>: ${esc(P.errore)}`:P.db!=null?`<b>Prova</b>: database ${mb(P.db)} · programma ${mb(P.programma.byte)} · allegati propri ${mb(P.allegati.byte)} (${P.allegati.file.toLocaleString("it-IT")} file) ${P.allegati.file>50?'<button class="btn small" type="button" id="prSvuota">Togli la copia degli allegati</button>':""}`:"")}catch(err){toast(err.message);b.disabled=false}}
+  if(b.id==="prSvuota"){if(!(await ask("Togliere dalla prova la copia degli allegati? Gli originali in produzione non si toccano: la prova li riprende da lì quando servono.","Togli")))return;b.disabled=true;let t=0;
+    try{for(;;){const r=await api("prova_allegati_svuota",{});t+=r.tolti;b.textContent=`Tolti ${t.toLocaleString("it-IT")} file…`;if(r.finito)break}toast(`Copia degli allegati tolta: ${t.toLocaleString("it-IT")} file`);$("prSpCalc")&&$("prSpCalc").click()}catch(err){toast(err.message)}}
   if(b.id==="prCod"){try{const r=await api("prova_codice",{});toast(`Programma della prova aggiornato (${r.file} file)`)}catch(err){toast(err.message)}}});
 /* ===== v308: 📬 Posta di prova (nell'ambiente di prova) ===== */
 async function ppApri(){S.pp=S.pp||{q:""};try{S.pp.d=await api("posta_prova_elenco",undefined,"&q="+encodeURIComponent(S.pp.q));ppRender()}catch(err){$("ppBox").innerHTML=`<div class="card"><p class="note">${esc(err.message)}</p></div>`}}

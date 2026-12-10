@@ -294,7 +294,7 @@ function tb_anomalia_salva(array $d, array $in, ?array $f, string $chi, ?string 
     if ($f && is_array($f['name'])) { $fi = new finfo(FILEINFO_MIME_TYPE);
         foreach (array_keys($f['name']) as $i) { if ($n >= 6 || $f['error'][$i] !== UPLOAD_ERR_OK || $f['size'][$i] > 15 * 1024 * 1024) continue; $mime = $fi->file($f['tmp_name'][$i]) ?: ''; if (!isset($ammessi[$mime])) continue;
             $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
-            if (!move_uploaded_file($f['tmp_name'][$i], cartella_allegati() . '/' . $file)) continue;
+            if (!move_uploaded_file($f['tmp_name'][$i], allegato_file($file))) continue;
             db()->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES ('str_anomalia', ?, ?, ?, ?, ?, ?, ?, ?, ?)")->execute(array_merge([$id, mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string)$f['name'][$i])), 0, 200), $file, $mime, (int)$f['size'][$i], mb_substr($chi, 0, 60), ++$n], all_ctx('str_anomalia', $az))); } }
     registra('anomalia_nuova', "$id $targa (" . (str_starts_with($chi, 'app:') ? 'app' : 'link') . ')');
     return ['id' => $id, 'foto' => $n];

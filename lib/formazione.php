@@ -267,9 +267,9 @@ function fi_genera(int $az, array $committenti, array $lingue, string $chi): arr
             $file = mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', $cod . ' ' . (fi_testi('it')['schede'][$cod]['t'] ?? '') . ' (' . strtoupper($l) . ').html'), 0, 200);
             $q = $pdo->prepare("SELECT a.id, a.file FROM allegati a JOIN allegati_link k ON k.allegato_id = a.id AND k.oggetto = 'cliente' AND k.ref_id = ? WHERE a.tipo = 'documento' AND a.azienda_id = ? AND a.categoria_id = ? AND a.lingua = ? AND a.descrizione LIKE ? LIMIT 1");
             $q->execute([(int)$cli, $az, $cat, $l, $cod . ' · %']); $x = $q->fetch();
-            if ($x) { file_put_contents(cartella_allegati() . '/' . $x['file'], $html);
+            if ($x) { file_put_contents(allegato_file($x['file']), $html);
                 $pdo->prepare('UPDATE allegati SET nome = ?, descrizione = ?, dimensione = ?, data_doc = CURDATE(), caricato = UTC_TIMESTAMP(), caricato_da = ? WHERE id = ?')->execute([$file, mb_substr($titolo, 0, 255), strlen($html), $chi, $x['id']]); $n['aggiornati']++; continue; }
-            $f = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; file_put_contents(cartella_allegati() . '/' . $f, $html);
+            $f = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; file_put_contents(allegato_file($f), $html);
             $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, categoria_id, descrizione, lingua, data_doc, azienda_id, divisione_id, creato_da) VALUES ('documento', 0, ?, ?, 'text/html', ?, ?, ?, ?, ?, CURDATE(), ?, ?, ?)")
                 ->execute([$file, $f, strlen($html), $chi, $cat, mb_substr($titolo, 0, 255), $l, $az, $div, $chi]);
             $pdo->prepare("INSERT INTO allegati_link (allegato_id, oggetto, ref_id) VALUES (?, 'cliente', ?)")->execute([(int)$pdo->lastInsertId(), (int)$cli]);
@@ -330,10 +330,10 @@ function fi_doc_salva(int $az, int $div, int $cat, int $cli, string $cod, string
     $q = $pdo->prepare("SELECT a.id, a.file FROM allegati a JOIN allegati_link k ON k.allegato_id = a.id AND k.oggetto = 'cliente' AND k.ref_id = ? WHERE a.tipo = 'documento' AND a.azienda_id = ? AND a.categoria_id = ? AND a.lingua = ? AND a.descrizione LIKE ? AND a.mime = ? LIMIT 1");
     $q->execute([$cli, $az, $cat, $lingua, $cod . ' · %', $mime]); $x = $q->fetch();
     $desc = mb_substr($cod . ' · ' . $titolo, 0, 255); $nome = mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', $nome), 0, 200);
-    if ($x) { file_put_contents(cartella_allegati() . '/' . $x['file'], $dati);
+    if ($x) { file_put_contents(allegato_file($x['file']), $dati);
         $pdo->prepare('UPDATE allegati SET nome = ?, descrizione = ?, dimensione = ?, data_doc = CURDATE(), caricato = UTC_TIMESTAMP(), caricato_da = ? WHERE id = ?')->execute([$nome, $desc, strlen($dati), $chi, $x['id']]); return 'aggiornati'; }
     $dir = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($dir) && !@mkdir($dir, 0750, true)) errore('Impossibile salvare i file sul server.', 500);
-    $f = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; file_put_contents(cartella_allegati() . '/' . $f, $dati);
+    $f = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; file_put_contents(allegato_file($f), $dati);
     $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, categoria_id, descrizione, lingua, data_doc, azienda_id, divisione_id, creato_da) VALUES ('documento', 0, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), ?, ?, ?)")
         ->execute([$nome, $f, $mime, strlen($dati), $chi, $cat, $desc, $lingua, $az, $div, $chi]);
     $pdo->prepare("INSERT INTO allegati_link (allegato_id, oggetto, ref_id) VALUES (?, 'cliente', ?)")->execute([(int)$pdo->lastInsertId(), $cli]);
@@ -399,7 +399,7 @@ function fi_materiale_carica(int $az, array $files, string $titolo, string $ling
         if ($files['error'][$i] !== UPLOAD_ERR_OK) errore("Caricamento di \"$nome\" non riuscito (file troppo grande o interrotto)."); if ($files['size'][$i] > 40 * 1024 * 1024) errore("\"$nome\" supera 40 MB.");
         $mime = $fi->file($files['tmp_name'][$i]) ?: ''; if (!isset($ok[$mime])) errore("\"$nome\": formato non ammesso (PDF, immagini, video MP4, PowerPoint, Word).");
         if ($mime === 'application/zip') $mime = str_ends_with(strtolower((string)$nome), '.pptx') ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-        $f = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; if (!move_uploaded_file($files['tmp_name'][$i], cartella_allegati() . '/' . $f)) errore('Impossibile salvare il file sul server.', 500);
+        $f = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; if (!move_uploaded_file($files['tmp_name'][$i], allegato_file($f))) errore('Impossibile salvare il file sul server.', 500);
         $nn = mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string)$nome)), 0, 200);
         $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, categoria_id, descrizione, lingua, data_doc, azienda_id, divisione_id, creato_da) VALUES ('documento', 0, ?, ?, ?, ?, ?, ?, ?, ?, CURDATE(), ?, ?, ?)")
             ->execute([$nn, $f, $mime, (int)$files['size'][$i], $chi, $categoria, mb_substr($titolo !== '' ? $titolo : preg_replace('/\.[^.]+$/', '', $nn), 0, 255), $lingua ?: null, $az, $div, $chi]);
@@ -637,7 +637,7 @@ function fi_refresh_foto(int $az, int $id, array $files, string $chi): int
     foreach ($files['name'] as $i => $nome) {
         if ($files['error'][$i] !== UPLOAD_ERR_OK) errore("Caricamento di \"$nome\" non riuscito."); if ($files['size'][$i] > 20 * 1024 * 1024) errore("\"$nome\" supera 20 MB.");
         $mime = $fi->file($files['tmp_name'][$i]) ?: ''; if (!isset($ok[$mime])) errore("\"$nome\": solo foto (JPG, PNG) o PDF.");
-        $f = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; if (!move_uploaded_file($files['tmp_name'][$i], cartella_allegati() . '/' . $f)) errore('Impossibile salvare il file sul server.', 500);
+        $f = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; if (!move_uploaded_file($files['tmp_name'][$i], allegato_file($f))) errore('Impossibile salvare il file sul server.', 500);
         db()->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, azienda_id, divisione_id, creato_da) VALUES ('fi_refresh', ?, ?, ?, ?, ?, ?, ?, ?, ?)")
             ->execute([$id, mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string)$nome)), 0, 200), $f, $mime, (int)$files['size'][$i], $chi, $az, fi_div_strade($az) ?: null, $chi]);
         $n++;

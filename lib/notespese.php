@@ -148,9 +148,9 @@ function ns_foto_salva(int $az, int $div, int $rid, array $f, string $nome, stri
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']) ?: ''; $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/heic' => 'heic', 'image/heif' => 'heif', 'application/pdf' => 'pdf'][$mime] ?? null;
     if (!$ext) errore('Il file non è una foto o un PDF.');
     $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
-    if (!(is_uploaded_file($f['tmp_name']) ? move_uploaded_file($f['tmp_name'], cartella_allegati() . '/' . $file) : rename($f['tmp_name'], cartella_allegati() . '/' . $file))) errore('Foto non salvata.', 500);
+    if (!(is_uploaded_file($f['tmp_name']) ? move_uploaded_file($f['tmp_name'], allegato_file($file)) : rename($f['tmp_name'], allegato_file($file)))) errore('Foto non salvata.', 500);
     db()->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, descrizione, azienda_id, divisione_id, creato_da) VALUES ('ns_spesa', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        ->execute([$rid, "$nome.$ext", $file, $mime, (int)$f['size'], mb_substr($chi, 0, 60), sha1_file(cartella_allegati() . '/' . $file), $az, $div, mb_substr($chi, 0, 60)]);
+        ->execute([$rid, "$nome.$ext", $file, $mime, (int)$f['size'], mb_substr($chi, 0, 60), sha1_file(allegato_file($file)), $az, $div, mb_substr($chi, 0, 60)]);
 }
 /** Distanza in km tra due punti. */
 function ns_km(float $a, float $b, float $c, float $d): float

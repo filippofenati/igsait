@@ -614,7 +614,7 @@ function sg_posizioni_input($p): ?string
 function sg_allegato_scrivi(string $tipo, int $ref, string $nome, string $bin, string $mime, string $chi, int $az): int
 {
     $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
-    if (file_put_contents(cartella_allegati() . '/' . $file, $bin) === false) throw new RuntimeException('impossibile scrivere il file');
+    if (file_put_contents(allegato_file($file), $bin) === false) throw new RuntimeException('impossibile scrivere il file');
     db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, azienda_id, divisione_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
         ->execute([$tipo, $ref, mb_substr($nome, 0, 200), $file, $mime, strlen($bin), mb_substr($chi, 0, 60), $az, divisione_di($az, 'strade')]);
     return (int)db()->lastInsertId();

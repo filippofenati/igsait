@@ -414,7 +414,7 @@ function sg_foglio_html(int $sid): string
     foreach ($s['segnaletica'] as $r) {
         $P = $pos[$r['id']] ?? []; $vsx = ($P['verso'] ?? 'sx') === 'sx';
         $img = $r['immagine'] ? db()->query('SELECT file, mime FROM allegati WHERE id = ' . (int)$r['immagine'])->fetch() : null;
-        $src = $img ? app_data_uri(cartella_allegati() . '/' . $img['file'], $img['mime']) : '';
+        $src = $img ? app_data_uri(allegato_file($img['file']), $img['mime']) : '';
         $lab = ''; foreach ($nomi as $k => $t) { $q = $P[$k] ?? null; if (!$q || $km($k) === '') continue; $up = $q[1] > 0.5;
             $lab .= '<div class="sk" style="left:' . ($q[0] * 100) . '%;top:' . ($q[1] * 100) . '%"><div class="skp"></div><div class="skl" style="' . ($up ? 'bottom' : 'top') . ':14px;transform:translateX(' . ($q[0] > 0.8 ? '-100%' : ($q[0] < 0.2 ? '0' : '-50%')) . ')">' . $h($t) . '<br><b>km ' . $h($km($k)) . '</b></div></div>'; }
         $ext = array_values(array_filter(['rientro', 'integrativo'], fn($k) => $km($k) !== '')); if (!$vsx) $ext = array_reverse($ext);
@@ -575,7 +575,7 @@ function app_foto(array $d): array
     $f = $_FILES['file'] ?? null; if (!$f || $f['error'] !== UPLOAD_ERR_OK || $f['size'] > 15 * 1024 * 1024) errore('Foto non ricevuta o troppo grande.');
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']) ?: ''; if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'], true)) errore('Il file non è una foto.');
     $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
-    if (!move_uploaded_file($f['tmp_name'], cartella_allegati() . '/' . $file)) errore('Foto non salvata.', 500);
+    if (!move_uploaded_file($f['tmp_name'], allegato_file($file))) errore('Foto non salvata.', 500);
     $nome = FOTO_TIPI[$k] . ' ' . pr_locale(app_quando($_POST['quando'] ?? null)[0], 'd-m-Y H.i') . '.' . ($mime === 'image/png' ? 'png' : 'jpg');
     db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, categoria_id, azienda_id, divisione_id) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)')
         ->execute(array_merge([$tipo, $ref, $nome, $file, $mime, (int)$f['size'], mb_substr('app:' . trim($d['cognome'] . ' ' . $d['nome']), 0, 60), prg_foto_tipo($az, $k)], all_ctx($tipo, $az)));
@@ -651,7 +651,7 @@ function app_api(string $a): void
             foreach (array_keys($foto['name']) as $i) { if ($n >= 8 || $foto['error'][$i] !== UPLOAD_ERR_OK || $foto['size'][$i] > 15 * 1024 * 1024) continue; $mime = $fi->file($foto['tmp_name'][$i]) ?: '';
                 if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], true)) continue;
                 $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
-                if (!move_uploaded_file($foto['tmp_name'][$i], cartella_allegati() . '/' . $file)) continue;
+                if (!move_uploaded_file($foto['tmp_name'][$i], allegato_file($file))) continue;
                 $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES ('mag_arrivo', ?, ?, ?, ?, ?, ?, ?, ?, ?)")
                     ->execute([$id, 'DDT pagina ' . ($n + 1) . ($mime === 'application/pdf' ? '.pdf' : '.jpg'), $file, $mime, (int)$foto['size'][$i], mb_substr($chi, 0, 60), ++$n, $az, divisione_di($az, 'strade')]); }
             if (!$n) errore('La foto del DDT non è valida.');
@@ -713,7 +713,7 @@ function app_api(string $a): void
                 app_richiedi($d, 'documenti'); $x = app_doc_di($d, $id) ? db()->query("SELECT * FROM allegati WHERE id = $id")->fetch() : null; }
             else { app_squadra($dip, $sid); $x = sq_allegato_squadra($sid, $id); }   // allegato della squadra o del suo cantiere, accordo quadro, attuativo, ODL
             if (!$x) errore('Documento non trovato.', 404);
-            $path = cartella_allegati() . '/' . $x['file']; if (!is_file($path)) errore('File non trovato sul server.', 404);
+            $path = allegato_file($x['file']); if (!is_file($path)) errore('File non trovato sul server.', 404);
             header('Content-Type: ' . $x['mime']); header('Content-Length: ' . filesize($path)); header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode($x['nome']));
             header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); readfile($path); exit;
         // ferie e permessi (v119): le proprie richieste e, se il ruolo è nel flusso, quelle da autorizzare
@@ -803,7 +803,7 @@ function app_api(string $a): void
             errore('Azione non valida.');
         case 'app_ns_foto':
             app_richiedi($d, 'note_spese'); $x = db()->query("SELECT a.* FROM allegati a JOIN md_righe m ON m.id = a.ref_id JOIN md_teste h ON h.id = m.testa_id WHERE a.tipo = 'ns_spesa' AND a.id = " . (int)($_GET['id'] ?? 0) . " AND h.dipendente_id = $dip")->fetch() ?: errore('Foto non trovata.', 404);
-            $path = cartella_allegati() . '/' . $x['file']; if (!is_file($path)) errore('File non trovato.', 404);
+            $path = allegato_file($x['file']); if (!is_file($path)) errore('File non trovato.', 404);
             header('Content-Type: ' . $x['mime']); header('Content-Length: ' . filesize($path)); header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); readfile($path); exit;
         case 'app_notifiche':
             $st = db()->prepare('SELECT id, ts, testo, letta, link FROM notifiche WHERE utente_id = ? ORDER BY id DESC LIMIT 30'); $st->execute([(int)$d['utente_id']]);

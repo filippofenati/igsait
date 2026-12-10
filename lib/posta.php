@@ -250,7 +250,7 @@ function posta_file(string $cont): string
 {
     $dir = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($dir)) @mkdir($dir, 0750, true);
     $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
-    if (file_put_contents(cartella_allegati() . '/' . $file, $cont) === false) throw new RuntimeException('Impossibile salvare il file della mail.');
+    if (file_put_contents(allegato_file($file), $cont) === false) throw new RuntimeException('Impossibile salvare il file della mail.');
     return $file;
 }
 /** Aziende con la divisione Facility (dove arrivano le richieste extra). */

@@ -16,7 +16,7 @@ function pr_foto(array $u, int $pid, int $fid): void
     $p = str_prestazione_visibile($u, $pid);
     $a = null; foreach (pr_allegati($p) as $x) if ((int)$x['id'] === $fid) $a = $x;
     if (!$a) errore('Foto non trovata.', 404);
-    $f = db()->query('SELECT file, mime, nome FROM allegati WHERE id = ' . $fid)->fetch(); $path = cartella_allegati() . '/' . $f['file'];
+    $f = db()->query('SELECT file, mime, nome FROM allegati WHERE id = ' . $fid)->fetch(); $path = allegato_file($f['file']);
     if (!is_file($path)) errore('File non trovato sul server.', 404);
     header('Content-Type: ' . $f['mime']); header('Content-Length: ' . filesize($path)); header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, max-age=600');
     header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode($f['nome'])); readfile($path); exit;

@@ -341,7 +341,7 @@ function vs_salva(int $az, array $in, array $FILES, string $chi, string $fonte, 
         $fi = new finfo(FILEINFO_MIME_TYPE); $mime = $fi->file($tmp) ?: '';
         if (!in_array($mime, ['image/jpeg', 'image/png', 'image/heic', 'image/heif', 'image/webp'], true) || $size > 15 * 1024 * 1024) return false;
         $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
-        if (!(is_uploaded_file($tmp) ? move_uploaded_file($tmp, cartella_allegati() . '/' . $file) : rename($tmp, cartella_allegati() . '/' . $file))) return false;
+        if (!(is_uploaded_file($tmp) ? move_uploaded_file($tmp, allegato_file($file)) : rename($tmp, allegato_file($file)))) return false;
         $pdo->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')->execute([$tipo, $ref, $nomeF, $file, $mime, $size, mb_substr($chi, 0, 60), $ord, $az, $div]);
         return true;
     };
@@ -438,8 +438,8 @@ function vs_statistiche(int $az, string $dal, string $al): array
 function vs_stampa_html(int $az, int $id): string
 {
     $v = vs_scheda($az, $id); $C = vs_cfg($az); $h = fn($x) => htmlspecialchars((string)$x, ENT_QUOTES, 'UTF-8');
-    $img = function (int $aid, string $cls = '') { $f = db()->query("SELECT file, mime FROM allegati WHERE id = $aid")->fetch(); if (!$f || !is_file(cartella_allegati() . '/' . $f['file'])) return '';
-        $d = file_get_contents(cartella_allegati() . '/' . $f['file']);
+    $img = function (int $aid, string $cls = '') { $f = db()->query("SELECT file, mime FROM allegati WHERE id = $aid")->fetch(); if (!$f || !is_file(allegato_file($f['file']))) return '';
+        $d = file_get_contents(allegato_file($f['file']));
         if (!str_contains($f['mime'], 'png') && function_exists('imagecreatefromstring') && strlen($d) > 250000 && ($im = @imagecreatefromstring($d))) { $w = imagesx($im); $hh = imagesy($im); $r = min(1, 900 / max($w, $hh));
             $t = imagecreatetruecolor((int)($w * $r), (int)($hh * $r)); imagecopyresampled($t, $im, 0, 0, 0, 0, (int)($w * $r), (int)($hh * $r), $w, $hh); ob_start(); imagejpeg($t, null, 75); $d = ob_get_clean(); $f['mime'] = 'image/jpeg'; }
         return '<img class="' . $cls . '" src="data:' . $f['mime'] . ';base64,' . base64_encode($d) . '" alt="">'; };

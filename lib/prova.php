@@ -236,10 +236,48 @@ function prova_scrivi_config(string $dir): void
     $c = prova_cfg(); $C = config();
     $cfg = ['db_host' => $c['db_host'], 'db_port' => (int)$c['db_porta'], 'db_name' => $c['db_nome'], 'db_user' => $c['db_utente'], 'db_pass' => posta_decifra(impostazione('prova_db_pass_c', '')),
         'sessione_minuti' => (int)($C['sessione_minuti'] ?? 240), 'nome_app' => (string)($C['nome_app'] ?? 'IgsaFacility'), 'due_fattori' => (bool)($C['due_fattori'] ?? true),
-        'email' => $C['email'] ?? [], 'mostra_codice_test' => false, 'ambiente' => 'prova'];
+        'email' => $C['email'] ?? [], 'mostra_codice_test' => false, 'ambiente' => 'prova', 'allegati_produzione' => cartella_allegati()];   // v310: allegati letti dalla produzione quando servono
     $t = "<?php\n// Ambiente di prova: scritto dalla produzione (Amministrazione › Ambiente di prova) a ogni copia. Non modificare a mano.\nreturn " . var_export($cfg, true) . ";\n";
     if (@file_put_contents("$dir/config.php.tmp", $t) === false || !@rename("$dir/config.php.tmp", "$dir/config.php")) errore('Non riesco a scrivere la configurazione della prova.');
     @chmod("$dir/config.php", 0640);
+}
+/** Dimensione di una cartella (byte e file), con un tempo massimo. */
+function prova_dim(string $d, float $fino = 0): array
+{
+    $b = 0; $n = 0; if (!is_dir($d)) return ['byte' => 0, 'file' => 0];
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($d, FilesystemIterator::SKIP_DOTS)) as $f) { if ($f->isFile()) { $b += $f->getSize(); $n++; } if ($fino && microtime(true) > $fino) return ['byte' => $b, 'file' => $n, 'parziale' => 1]; }
+    return ['byte' => $b, 'file' => $n];
+}
+/** Spazio occupato: prova (programma, allegati propri, database) e produzione (database, allegati per cartella). */
+function prova_spazio(): array
+{
+    @set_time_limit(120); $fino = microtime(true) + 60; $R = [];
+    $A = cartella_allegati(); $sub = [];
+    foreach (scandir($A) ?: [] as $x) { if ($x === '.' || $x === '..') continue; $p = "$A/$x"; $sub[$x] = is_dir($p) ? prova_dim($p, $fino) : ['byte' => (int)@filesize($p), 'file' => 1]; }
+    uasort($sub, fn($a, $b) => $b['byte'] <=> $a['byte']);
+    $R['produzione'] = ['db' => (int)db()->query('SELECT SUM(data_length + index_length) FROM information_schema.tables WHERE table_schema = DATABASE()')->fetchColumn(), 'allegati' => $sub];
+    $c = prova_cfg();
+    if ($c['db_nome'] !== '') {
+        try { $dir = prova_cartella(); $all = prova_dim("$dir/allegati", $fino); $tot = prova_dim($dir, $fino);
+            $R['prova'] = ['allegati' => $all, 'programma' => ['byte' => $tot['byte'] - $all['byte'], 'file' => $tot['file'] - $all['file']],
+                'db' => (int)prova_db()->query('SELECT SUM(data_length + index_length) FROM information_schema.tables WHERE table_schema = DATABASE()')->fetchColumn()];
+        } catch (Throwable $e) { $R['prova'] = ['errore' => $e->getMessage()]; }
+    }
+    return $R;
+}
+/** Toglie la copia degli allegati dalla prova (restano .htaccess e index.html), a passi di $sec secondi. */
+function prova_allegati_svuota(int $sec): array
+{
+    $dir = prova_cartella() . '/allegati'; $fino = microtime(true) + $sec; $n = 0;
+    if (!is_dir($dir)) return ['finito' => true, 'tolti' => 0];
+    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+    foreach ($it as $f) {
+        $r = substr($f->getPathname(), strlen($dir) + 1);
+        if (in_array($r, ['.htaccess', 'index.html'], true)) continue;
+        if ($f->isDir()) @rmdir($f->getPathname()); else { @unlink($f->getPathname()); $n++; }
+        if (microtime(true) > $fino) return ['finito' => false, 'tolti' => $n];
+    }
+    return ['finito' => true, 'tolti' => $n];
 }
 /** Tabelle e viste della produzione, con dimensione e righe. */
 function prova_tabelle(): array
@@ -277,7 +315,7 @@ function prova_api(string $a): void
                 $T = prova_tabelle(); $tab = []; $str = []; $viste = [];
                 foreach ($T as $x) { if ($x['t'] === 'VIEW') { $viste[] = $x['n']; continue; } $tab[] = $x['n']; if (!$tutto && (int)$x['b'] > PROVA_MB_STRUTTURA * 1048576) $str[] = $x['n']; }
                 $nf = prova_copia_codice($dir); prova_scrivi_config($dir);
-                $piano = ['tabelle' => $tab, 'struttura' => $str, 'viste' => $viste, 'i' => 0, 'ultimo' => null, 'righe' => 0, 'inizio' => gmdate('Y-m-d H:i:s'), 'allegati' => !empty($in['allegati']), 'fase' => 'tabelle', 'file' => $nf];
+                $piano = ['tabelle' => $tab, 'struttura' => $str, 'viste' => $viste, 'i' => 0, 'ultimo' => null, 'righe' => 0, 'inizio' => gmdate('Y-m-d H:i:s'), 'allegati' => false, 'fase' => 'tabelle', 'file' => $nf];
                 prova_imposta('prova_piano', json_encode($piano)); registra('prova_copia', 'inizio · ' . count($tab) . ' tabelle');
                 json_out(['piano' => $piano]);
             }
@@ -366,7 +404,11 @@ function prova_api(string $a): void
                 prova_imposta('prova_piano', json_encode($piano)); json_out(['piano' => $piano]);
             }
             errore('Passo sconosciuto.');
-        case 'prova_codice':   // dopo un rilascio: solo il codice, senza toccare i dati della prova
-            $n = prova_copia_codice(prova_cartella()); registra('prova_codice', "$n file"); json_out(['ok' => true, 'file' => $n]);
+        case 'prova_codice':   // dopo un rilascio: solo il codice (e la configurazione), senza toccare i dati della prova
+            $dir = prova_cartella(); $n = prova_copia_codice($dir); prova_scrivi_config($dir); registra('prova_codice', "$n file"); json_out(['ok' => true, 'file' => $n]);
+        case 'prova_spazio':
+            json_out(prova_spazio());
+        case 'prova_allegati_svuota':   // v310: la prova non tiene più la copia degli allegati: li prende dalla produzione quando servono
+            $r = prova_allegati_svuota(15); if ($r['finito']) registra('prova_allegati_svuota', $r['tolti'] . ' file'); json_out($r);
     }
 }

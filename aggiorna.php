@@ -88,7 +88,18 @@ case 'prova_codice':   // v308: dopo un rilascio, il programma dell'ambiente di 
     if (!defined('PREVISTO')) define('PREVISTO', 1);
     require_once __DIR__ . '/lib/core.php';
     if (impostazione('prova_cfg', '') === '') esci(['ok' => true, 'file' => 0, 'nota' => 'ambiente di prova non configurato']);
-    $n = prova_copia_codice(prova_cartella()); $log('prova_codice', "$n file"); esci(['ok' => true, 'file' => $n]);
+    $dir = prova_cartella(); $n = prova_copia_codice($dir); prova_scrivi_config($dir); $log('prova_codice', "$n file"); esci(['ok' => true, 'file' => $n]);
+
+case 'prova_spazio':   // v310: spazio occupato da prova e produzione (solo numeri)
+    if (!defined('PREVISTO')) define('PREVISTO', 1);
+    require_once __DIR__ . '/lib/core.php';
+    esci(prova_spazio());
+
+case 'prova_allegati_svuota':   // v310: toglie dalla prova la copia degli allegati (solo nella cartella della prova)
+    if (!defined('PREVISTO')) define('PREVISTO', 1);
+    require_once __DIR__ . '/lib/core.php';
+    if (impostazione('prova_cfg', '') === '') agg_errore('Ambiente di prova non configurato.');
+    $r = prova_allegati_svuota(20); if ($r['finito']) $log('prova_allegati_svuota', 'fine'); esci($r);
 
 case 'leggi':
     $p = (string)($in['percorso'] ?? '');

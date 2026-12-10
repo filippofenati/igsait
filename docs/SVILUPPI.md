@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v310 — 10/12/2026 — Allegati della prova letti dalla produzione (schema 190)
+
+- lib/core.php: `allegato_file($rel)`. In prova, se il file manca e c'è in `allegati_produzione` (config della prova), lo copia con tmp e rename alla prima richiesta; niente `..`. Sostituisce `cartella_allegati() . '/' . $x['file']` in 48 punti, in 13 file; le cancellazioni (`unlink`) restano sulla cartella della prova.
+- lib/prova.php: `prova_scrivi_config` con `allegati_produzione`; `prova_codice` riscrive anche il config; `prova_dim`, `prova_spazio`, `prova_allegati_svuota` (a passi); API `prova_spazio`, `prova_allegati_svuota`; la copia non ha più la fase degli allegati.
+- aggiorna.php: azioni `prova_spazio` e `prova_allegati_svuota`; `prova_codice` riscrive il config.
+- JS: riquadro «Spazio su disco» e pulsante «Togli la copia degli allegati».
+
 ### v309 — 10/12/2026 — App «come» in prova (schema 190, app 1.27.1)
 
 - lib/prova.php: in `come_utenti`, in prova anche gli utenti «solo app» con `come_app_dip` (dipendente in forza con `app_funzioni`) e il campo `app`; `come_app_ticket` (biglietto monouso di 2 minuti in impostazione `come_app_biglietto`, hash sha256); `come_app_biglietto`.

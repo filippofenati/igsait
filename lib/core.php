@@ -12,7 +12,7 @@ const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
 const SCHEMA_VERSIONE = 190;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v309';
+const VERSIONE_WEB = 'v310';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -1661,6 +1661,22 @@ function cartella_allegati(): string
     if (!is_file($ht)) @file_put_contents($ht, "<IfModule mod_authz_core.c>\n  Require all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n  Order allow,deny\n  Deny from all\n</IfModule>\n");
     if (!is_file($dir . '/index.html')) @file_put_contents($dir . '/index.html', '');
     return rtrim($dir, '/');
+}
+
+/**
+ * v310: percorso di un allegato (nome come in allegati.file). In produzione è la cartella degli allegati.
+ * Nell'ambiente di prova gli allegati non si copiano: un file che la prova non ha ancora viene copiato dalla cartella della produzione
+ * ('allegati_produzione' nel config della prova) la prima volta che serve, e da lì in poi si usa la copia. La produzione si legge e basta:
+ * ogni scrittura, sovrascrittura o cancellazione in prova tocca solo la cartella della prova.
+ */
+function allegato_file(string $rel): string
+{
+    $p = cartella_allegati() . '/' . $rel;
+    $q = (string)(config()['allegati_produzione'] ?? '');
+    if ($q === '' || (config()['ambiente'] ?? '') !== 'prova' || $rel === '' || str_contains($rel, '..') || is_file($p)) return $p;
+    $s = rtrim($q, '/') . '/' . $rel;
+    if (is_file($s)) { if (!is_dir(dirname($p))) @mkdir(dirname($p), 0750, true); @copy($s, "$p.tmp") && @rename("$p.tmp", $p); }
+    return $p;
 }
 
 /** Ore numeriche di una cella (per i cantieri extra le ore sono quelle scritte a mano). */

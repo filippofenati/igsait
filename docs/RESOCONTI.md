@@ -2,6 +2,19 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v310 — 10/12/2026 — Ambiente di prova leggero: allegati letti dalla produzione
+
+- **Gli allegati non si copiano più nella prova.** Quando in prova si apre un documento, la prova lo prende dalla cartella della produzione, solo in lettura, e da lì in poi usa la sua copia. Nella prova restano solo i documenti aperti o creati lì.
+- **La produzione non si tocca mai.** Tutto ciò che si carica, si genera, si sovrascrive o si cancella in prova riguarda solo la cartella della prova. Provato in locale: un file sovrascritto e poi cancellato in prova resta identico in produzione.
+- **Copia già fatta:** tolta dalla prova: 27.781 file, circa 21,6 GB liberati. I documenti si aprono lo stesso.
+- **Spazio attuale:**
+  - produzione: database 537 MB, allegati 23,9 GB (documenti 21,6 GB, backup del database 1,7 GB in 31 copie, copie dei file dei rilasci 0,5 GB);
+  - prova: database 296 MB, programma 22 MB, allegati 0.
+- **Pagina 🧪 Ambiente di prova:**
+  - tolta la spunta «copia anche gli allegati»;
+  - nuovo riquadro «Spazio su disco»: database e allegati della produzione divisi per cartella, database, programma e allegati della prova;
+  - pulsante «Togli la copia degli allegati».
+
 ## v309 — 10/12/2026 — App del telefono «come» un dipendente, nell'ambiente di prova (app 1.27.1)
 
 - In prova, menu utente › 👤 Agisci come…: accanto a chi ha l'app c'è **📱 App**. Si apre l'app del telefono come quel dipendente, in una finestra a forma di telefono, senza la sua password: si sceglie un PIN qualsiasi.

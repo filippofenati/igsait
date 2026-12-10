@@ -1138,7 +1138,7 @@ case 'allegato_carica':
         $mime = $finfo->file($files['tmp_name'][$i]) ?: '';
         if (!isset($ammessi[$mime])) errore("\"$nome\": formato non ammesso (" . (in_array($tipo, ['rapportino', 'prev_pdf'], true) ? 'solo PDF' : ($tipo === 'cliente' ? 'PDF, Word, JPG o PNG' : ($tipo === 'prev_corredo' ? 'PDF, Word, Excel, immagini, ZIP, testo' : 'PDF, JPG o PNG'))) . ').');
         $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
-        if (!move_uploaded_file($files['tmp_name'][$i], cartella_allegati() . '/' . $file)) errore('Impossibile salvare il file sul server.', 500);
+        if (!move_uploaded_file($files['tmp_name'][$i], allegato_file($file))) errore('Impossibile salvare il file sul server.', 500);
         $nomeOk = mb_substr(preg_replace('/[^\p{L}\p{N} ._()-]/u', '_', basename((string)$nome)), 0, 200);
         $ord = (int)db()->query('SELECT COALESCE(MAX(ordine),0) + 1 o FROM allegati WHERE tipo = ' . db()->quote($tipo) . ' AND ref_id = ' . (int)$ref)->fetch()['o'];
         db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, categoria_id, ordine, azienda_id, divisione_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
@@ -1180,7 +1180,7 @@ case 'allegato':
     elseif ($a['tipo'] === 'documento') { richiedi_perm('documenti', 'L'); if ((int)$a['azienda_id'] !== AZ()) errore('Documento di un\'altra azienda.', 403); }
     elseif ($a['tipo'] === 'richiesta') { if (!puo($u, 'richieste') && !puo($u, 'rapportini')) errore('Non hai accesso a questo documento.', 403); richiesta_visibile($u, (int)$a['ref_id']); }
     else { richiedi_perm('rapportini', 'L'); rapportino_visibile($u, (int)$a['ref_id']); }
-    $path = cartella_allegati() . '/' . $a['file'];
+    $path = allegato_file($a['file']);
     if (!is_file($path)) errore('File non trovato sul server.', 404);
     header('Content-Type: ' . $a['mime']);
     header('Content-Length: ' . filesize($path));
@@ -2067,7 +2067,7 @@ case 'ns_doc':
 
 case 'ns_foto':
     $u = richiedi(); $a = db()->query('SELECT a.*, m.testa_id FROM allegati a JOIN md_righe m ON m.id = a.ref_id WHERE a.tipo = \'ns_spesa\' AND a.id = ' . (int)($_GET['id'] ?? 0))->fetch(); if (!$a) errore('Foto non trovata.', 404);
-    ns_doc_mio($u, (int)$a['testa_id'], 'L'); $path = cartella_allegati() . '/' . $a['file']; if (!is_file($path)) errore('File non trovato sul server.', 404);
+    ns_doc_mio($u, (int)$a['testa_id'], 'L'); $path = allegato_file($a['file']); if (!is_file($path)) errore('File non trovato sul server.', 404);
     header('Content-Type: ' . $a['mime']); header('Content-Length: ' . filesize($path)); header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode($a['nome'])); header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); readfile($path); exit;
 
 case 'ns_riga':
@@ -3086,7 +3086,7 @@ case 'azzera_dati':
         if ($ids) { foreach (array_chunk($ids, 500) as $ch) $pdo->exec("DELETE FROM $t WHERE id IN (" . implode(',', array_map('intval', $ch)) . ')'); }
         else { [$ws, $wp] = azzera_q($w); $st = $pdo->prepare("DELETE FROM $t WHERE $ws"); $st->execute($wp); }
         $conti[$t] = ($conti[$t] ?? 0) + count($righe);
-        if ($t === 'allegati') foreach ($righe as $a) { $src = cartella_allegati() . '/' . $a['file']; if (is_file($src)) @rename($src, "$dirB/allegati_$stamp/" . basename($a['file'])); }
+        if ($t === 'allegati') foreach ($righe as $a) { $src = allegato_file($a['file']); if (is_file($src)) @rename($src, "$dirB/allegati_$stamp/" . basename($a['file'])); }
     }
     // collegamenti rimasti senza oggetto
     $pdo->exec('UPDATE preventivi SET richiesta_id = NULL WHERE richiesta_id IS NOT NULL AND richiesta_id NOT IN (SELECT id FROM v_richieste_extra)');
@@ -3952,8 +3952,8 @@ case 'dip_doc_upload':
     if ($tot >= 0 && $have >= $tot) {
         if ($have !== (int)$f['dimensione'] && (int)$f['dimensione'] > 0) { @unlink($tmp); db()->prepare('UPDATE import_file SET ricevuti = 0 WHERE k = ?')->execute([$k]); errore('Dimensione diversa da quella prevista: riprova.', 409); }
         $ad = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($ad)) @mkdir($ad, 0750, true); $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
-        if (!rename($tmp, cartella_allegati() . '/' . $file)) errore('Impossibile salvare il file.', 500);
-        $mime = (new finfo(FILEINFO_MIME_TYPE))->file(cartella_allegati() . '/' . $file) ?: 'application/octet-stream';
+        if (!rename($tmp, allegato_file($file))) errore('Impossibile salvare il file.', 500);
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file(allegato_file($file)) ?: 'application/octet-stream';
         // documenti del personale, documenti dei mezzi o file diretti della gestione documentale (manuali per modello)
         if ($f['all_tipo']) { $tipo = $f['all_tipo']; $ref = (int)$f['all_ref']; $az = (int)$f['azienda_id']; $div = mz_div($az) ?: null; $chi = $f['creato_da'] ?: 'importazione cartella mezzi'; }
         else { $tipo = $f['genere'] === 'mezzo' ? 'str_mezzodoc' : 'str_dipdoc'; $ref = (int)$f['doc_id']; $az = (int)$f['daz']; $div = $f['ddiv']; $chi = $f['genere'] === 'mezzo' ? 'importazione cartella mezzi' : 'importazione cartella personale'; }
@@ -4854,11 +4854,11 @@ case 'preventivo_revisione':
     $st = $pdo->prepare("SELECT * FROM allegati WHERE tipo IN ('prev_stampa','prev_corredo') AND ref_id = ? ORDER BY ordine, id");
     $st->execute([$p['id']]);
     foreach ($st->fetchAll() as $a) {
-        $src = cartella_allegati() . '/' . $a['file'];
+        $src = allegato_file($a['file']);
         if (!is_file($src)) continue;
         $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
         @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0750, true);
-        if (!@copy($src, cartella_allegati() . '/' . $file)) continue;
+        if (!@copy($src, allegato_file($file))) continue;
         $pdo->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
             ->execute(array_merge([$a['tipo'], $nuovo, $a['nome'], $file, $a['mime'], $a['dimensione'], $u['username'], $a['ordine']], all_ctx($a['tipo'])));
     }
@@ -6465,7 +6465,7 @@ case 'fi_file':
     // materiale formativo o foto di un refresh (per chi gestisce la formazione)
     str_richiedi('str_formazione'); $az = AZ(); $st = db()->prepare('SELECT * FROM allegati WHERE id = ? AND azienda_id = ?'); $st->execute([(int)($_GET['id'] ?? 0), $az]); $x = $st->fetch();
     if (!$x || !($x['tipo'] === 'fi_refresh' || ($x['tipo'] === 'documento' && in_array((int)$x['categoria_id'], fi_categorie(fi_div_strade($az)), true)))) errore('Documento non trovato.', 404);
-    $path = cartella_allegati() . '/' . $x['file']; if (!is_file($path)) errore('File non trovato sul server.', 404);
+    $path = allegato_file($x['file']); if (!is_file($path)) errore('File non trovato sul server.', 404);
     header('Content-Type: ' . $x['mime'] . (str_starts_with($x['mime'], 'text/') ? '; charset=utf-8' : '')); header('Content-Length: ' . filesize($path)); header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode($x['nome']));
     header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); readfile($path); exit;
 
@@ -7860,7 +7860,7 @@ case 'prog_apri':
     else errore('Documento non valido.');
     if (!$a) errore('Documento non trovato.', 404);
     $io = sq_mio_dip($u); sg_log(AZ(), $sid, $io ? (int)$io['id'] : null, $u['username'], $tipo, $ogg, $id);
-    $path = cartella_allegati() . '/' . $a['file']; if (!is_file($path)) errore('File non trovato sul server.', 404);
+    $path = allegato_file($a['file']); if (!is_file($path)) errore('File non trovato sul server.', 404);
     header('Content-Type: ' . $a['mime']); header('Content-Length: ' . filesize($path)); header("Content-Disposition: inline; filename*=UTF-8''" . rawurlencode($a['nome']));
     header('X-Content-Type-Options: nosniff'); header('Cache-Control: private, no-store'); readfile($path); exit;
 
@@ -8796,7 +8796,7 @@ case 'posta_eml':
     $st = db()->prepare('SELECT allegati, oggetto FROM posta_arrivo WHERE id = ?'); $st->execute([(int)($_GET['id'] ?? 0)]); $r = $st->fetch();
     $f = $r ? (json_decode((string)$r['allegati'], true) ?: [])[(int)($_GET['n'] ?? 0)] ?? null : null;
     if (!$f || str_contains($f['file'], '..')) errore('File non trovato.', 404);
-    $path = cartella_allegati() . '/' . $f['file']; if (!is_file($path)) errore('File non trovato.', 404);
+    $path = allegato_file($f['file']); if (!is_file($path)) errore('File non trovato.', 404);
     header('Content-Type: ' . $f['mime']); header('Content-Length: ' . filesize($path));
     header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($f['nome'])); header('X-Content-Type-Options: nosniff');
     readfile($path); exit;
@@ -10294,7 +10294,7 @@ function hr_allegato_salva(string $tipo, int $ref, string $path, string $nome, s
 {
     $dir = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($dir)) @mkdir($dir, 0750, true);
     $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
-    if (!copy($path, cartella_allegati() . '/' . $file)) errore('Impossibile salvare il file sul server.', 500);
+    if (!copy($path, allegato_file($file))) errore('Impossibile salvare il file sul server.', 500);
     db()->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)')->execute(array_merge([$tipo, $ref, mb_substr($nome, 0, 200), $file, $mime, (int)filesize($path), $chi], all_ctx($tipo)));
     return (int)db()->lastInsertId();
 }
@@ -10738,7 +10738,7 @@ function str_prestazione_meteo(int $id, string $chi): string
     $svg = str_meteo_svg($m, 'Meteo ' . date('d/m/Y', strtotime($p['data'])) . ' · cantiere ' . $p['kcod'] . ' · ' . mb_substr($p['kdesc'], 0, 60));
     $dir = cartella_allegati() . '/' . gmdate('Y'); if (!is_dir($dir)) @mkdir($dir, 0750, true);
     $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat';
-    if (file_put_contents(cartella_allegati() . '/' . $file, $svg) !== false)
+    if (file_put_contents(allegato_file($file), $svg) !== false)
         db()->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES ('str_prest', ?, ?, ?, 'image/svg+xml', ?, ?, 0, ?, ?)")->execute(array_merge([$id, 'Meteo_' . $p['data'] . '.svg', $file, strlen($svg), $chi], all_ctx('str_prest', (int)$p['azienda_id'])));
     return '';
 }
