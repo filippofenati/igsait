@@ -24,7 +24,7 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.7.2'
+VERSIONE = '1.8.0'
 LOTTO = 1500
 
 
@@ -544,30 +544,6 @@ def der_contenuto(b):
     return migliore[0]
 
 
-def apri_p7m(b, nome):
-    """Toglie una o più buste di firma (.p7m.p7m): ritorna il contenuto e il nome senza .p7m."""
-    n = 0
-    while nome.lower().endswith('.p7m') and n < 5:
-        if b[:4] == b'%PDF' or b[:2] == b'PK':
-            break
-        if b[:5] in (b'-----', b'MIIZ', b'MIAG') or re.match(rb'^[A-Za-z0-9+/=\r\n]+$', b[:200] or b'x'):
-            try:
-                import base64
-                b = base64.b64decode(re.sub(rb'-----[^-]+-----', b'', b))
-            except Exception:
-                pass
-        c = der_contenuto(b)
-        if not c:
-            i = b.find(b'%PDF')
-            c = b[i:b.rfind(b'%%EOF') + 5] if i >= 0 else b''
-        if not c:
-            break
-        b, nome, n = c, nome[:-4], n + 1
-    while nome.lower().endswith('.p7m'):
-        nome = nome[:-4]
-    return b, nome
-
-
 def testo_docx(b):
     z = zipfile.ZipFile(io.BytesIO(b))
     x = z.read('word/document.xml').decode('utf-8', 'replace')
@@ -646,30 +622,207 @@ def ocr(b, est, max_pag):
             pass
 
 
-def leggi_testo(p, nome, o):
-    """Testo di un file (sola lettura): {'stato', 'metodo', 'pagine', 'testo', 'errore'}."""
-    max_pag, max_car = int(o.get('maxPagine', 20)), int(o.get('maxCaratteri', 400000))
-    with open(p, 'rb') as f:
-        b = f.read()
-    b, nome = apri_p7m(b, nome)
+def apri_busta(b):
+    """1.8.0: contenuto di una busta di firma CMS (.p7m) con asn1crypto (anche BER a lunghezza indefinita); None se non è una busta."""
+    if b[:2] in (b'MI', b'--'):  # firma in base64 (anche PEM)
+        try:
+            import base64
+            b = base64.b64decode(re.sub(rb'-----[^-]+-----|\s', b'', b), validate=False)
+        except Exception:
+            return None
+    if not b or b[0] != 0x30 or b'\x06\x09\x2a\x86\x48\x86\xf7\x0d\x01\x07\x02' not in b[:80]:
+        return None
+    try:
+        from asn1crypto import cms  # nella cartella dell'agente (MIT)
+        c = cms.ContentInfo.load(b)['content']['encap_content_info']['content']
+        v = c.native if c is not None else None
+        if v:
+            return v
+    except Exception:
+        pass
+    v = der_contenuto(b)  # metodo di prima, se asn1crypto non ce la fa
+    return v or None
+
+
+def tipo_di(b, nome):
+    """1.8.0: tipo del contenuto dai primi byte (il nome può mentire: .PDF.P7M.pdf, file senza estensione), poi dall'estensione."""
+    if b[:5] == b'%PDF-' or (b[:1024].find(b'%PDF-') >= 0 and b[:1] != b'\x30'):
+        return 'pdf'
+    if b[:4] == b'PK\x03\x04':
+        try:
+            n = zipfile.ZipFile(io.BytesIO(b)).namelist()
+            return 'docx' if 'word/document.xml' in n else 'xlsx' if 'xl/workbook.xml' in n else 'zip'
+        except Exception:
+            return 'zip'
+    if b[:8] == bytes.fromhex('D0CF11E0A1B11AE1'):
+        try:
+            import olefile
+            o = olefile.OleFileIO(io.BytesIO(b))
+            return 'doc' if o.exists('WordDocument') else 'xls' if (o.exists('Workbook') or o.exists('Book')) else 'ole'
+        except Exception:
+            return 'ole'
+    if b[:6] == b'Rar!\x1a\x07':
+        return 'rar'
+    if b[:6] == b'7z\xbc\xaf\x27\x1c':
+        return '7z'
     e = os.path.splitext(nome.lower())[1]
-    if e == '.pdf' or b[:4] == b'%PDF':
-        t, n = testo_pdf(b, max_pag)
-        pulito = re.sub(r'=== pagina \d+ ===|\s', '', t)
+    return {'.txt': 'txt', '.csv': 'txt', '.jpg': 'img', '.jpeg': 'img', '.png': 'img', '.tif': 'img', '.tiff': 'img'}.get(e, e[1:] or 'sconosciuto')
+
+
+def testo_doc(b):
+    """1.8.0: testo di un documento Word 97-2003 (.doc), dalla tabella dei pezzi; olefile (BSD) nella cartella dell'agente."""
+    import olefile
+    o = olefile.OleFileIO(io.BytesIO(b))
+    wd = o.openstream('WordDocument').read()
+    flags = struct.unpack_from('<H', wd, 0x0A)[0]
+    if flags & 0x0100:
+        raise RuntimeError('documento Word protetto da password')
+    tb = o.openstream('1Table' if flags & 0x0200 else '0Table').read()
+    fc, lcb = struct.unpack_from('<II', wd, 0x01A2)
+    clx, i = tb[fc:fc + lcb], 0
+    while i < len(clx) and clx[i] == 1:
+        i += 3 + struct.unpack_from('<H', clx, i + 1)[0]
+    if i >= len(clx) or clx[i] != 2:
+        raise RuntimeError('documento Word non riconosciuto')
+    plc = clx[i + 5:i + 5 + struct.unpack_from('<I', clx, i + 1)[0]]
+    n = (len(plc) - 4) // 12
+    cps = struct.unpack_from('<%dI' % (n + 1), plc, 0)
+    out = []
+    for k in range(n):
+        f = struct.unpack_from('<I', plc, 4 * (n + 1) + 8 * k + 2)[0]
+        ln = cps[k + 1] - cps[k]
+        if f & 0x40000000:
+            s = (f & 0x3FFFFFFF) // 2
+            out.append(wd[s:s + ln].decode('cp1252', 'replace'))
+        else:
+            out.append(wd[f:f + 2 * ln].decode('utf-16-le', 'replace'))
+    t = ''.join(out)
+    t = re.sub('\x13[^\x13\x14\x15]*\x14', '', t)
+    t = re.sub('\x13[^\x13\x14\x15]*\x15', '', t)
+    t = t.replace('\x15', '').replace('\r', '\n').replace('\x07', '\t').replace('\x0b', '\n').replace('\x0c', '\n')
+    return re.sub('[\x00-\x08\x0e-\x1f]', '', t)
+
+
+def testo_xls(b, max_car):
+    """1.8.0: testo di un Excel 97-2003 (.xls) con xlrd (BSD) nella cartella dell'agente."""
+    import xlrd
+    wb = xlrd.open_workbook(file_contents=b, on_demand=True)
+    out, tot = [], 0
+    for sh in wb.sheets():
+        out.append('=== foglio %s ===' % sh.name)
+        for i in range(sh.nrows):
+            celle = [str(v) for v in sh.row_values(i)]
+            if any(c.strip() for c in celle):
+                r = '\t'.join(re.sub(r'\s+', ' ', c) for c in celle)
+                out.append(r); tot += len(r)
+            if tot > max_car:
+                return '\n'.join(out)
+    return '\n'.join(out)
+
+
+SETTEZIP = [r'C:\Program Files\7-Zip\7z.exe', r'C:\Program Files (x86)\7-Zip\7z.exe']
+
+
+def testo_archivio(b, tipo, nome, o, prof):
+    """1.8.0: testo dei file dentro un archivio (.zip sempre; .rar e .7z solo se sul PC c'è 7-Zip), uno dopo l'altro con il loro nome."""
+    max_car = int(o.get('maxCaratteri', 400000))
+    voci = []
+    if tipo == 'zip':
+        z = zipfile.ZipFile(io.BytesIO(b))
+        for i in z.infolist()[:200]:
+            if not i.is_dir() and i.file_size <= 60_000_000:
+                voci.append((i.filename, z.read(i)))
+    else:
+        exe = next((x for x in SETTEZIP if os.path.exists(x)), None)
+        if not exe:
+            raise NonLeggibile('archivio %s: per leggerlo serve 7-Zip sul PC dell\'agente' % tipo.upper())
+        import tempfile, shutil
+        d = tempfile.mkdtemp(prefix='arc_', dir=STATO)
+        try:
+            f = os.path.join(d, 'archivio.' + tipo)
+            with open(f, 'wb') as h:
+                h.write(b)
+            subprocess.run([exe, 'x', '-y', '-p-', '-o' + os.path.join(d, 'x'), f], capture_output=True, timeout=600, creationflags=0x08000000 if os.name == 'nt' else 0)
+            for rad, _, fs in os.walk(os.path.join(d, 'x')):
+                for n in fs:
+                    pp = os.path.join(rad, n)
+                    if len(voci) < 200 and os.path.getsize(pp) <= 60_000_000:
+                        with open(pp, 'rb') as h:
+                            voci.append((os.path.relpath(pp, os.path.join(d, 'x')), h.read()))
+        finally:
+            shutil.rmtree(d, ignore_errors=True)
+    pezzi, tot, pag, metodi, letti = [], 0, 0, set(), 0
+    for n, x in voci:
+        try:
+            v = leggi_bytes(x, n.rsplit('/', 1)[-1], o, prof + 1)
+        except NonLeggibile:
+            continue
+        except Exception as e:
+            pezzi.append('=== file %s === (non letto: %s)' % (n, str(e)[:80]))
+            continue
+        if v.get('testo'):
+            letti += 1
+            pezzi.append('=== file %s ===\n%s' % (n, v['testo']))
+            tot += len(v['testo']); pag += v.get('pagine') or 0; metodi.add(v.get('metodo') or '')
+        if tot > max_car:
+            break
+    if not letti:
+        if pezzi:
+            raise RuntimeError('archivio %s: nessun file letto (%s)' % (tipo, ' · '.join(p[:120] for p in pezzi)[:200]))
+        raise NonLeggibile('archivio %s senza file leggibili' % tipo)
+    return {'stato': 'ocr' if metodi == {'ocr'} else 'letto', 'metodo': tipo, 'pagine': pag or None, 'testo': '\n'.join(pezzi)[:max_car]}
+
+
+class NonLeggibile(Exception):
+    pass
+
+
+def leggi_bytes(b, nome, o, prof=0):
+    """1.8.0: testo da un contenuto (buste di firma tolte, tipo riconosciuto dai byte, archivi aperti fino a 3 livelli)."""
+    max_pag, max_car = int(o.get('maxPagine', 20)), int(o.get('maxCaratteri', 400000))
+    for _ in range(5):  # buste annidate (.p7m.p7m), anche con il nome sbagliato (.PDF.P7M.pdf)
+        c = apri_busta(b)
+        if not c:
+            break
+        b = c
+    while nome.lower().endswith('.p7m'):
+        nome = nome[:-4]
+    t = tipo_di(b, nome)
+    if t == 'pdf':
+        if b[:5] != b'%PDF-':
+            b = b[b.find(b'%PDF-'):]
+        tx, n = testo_pdf(b, max_pag)
+        pulito = re.sub(r'=== pagina \d+ ===|\s', '', tx)
         if len(pulito) >= 40 * min(n or 1, max_pag) or not o.get('ocr'):
-            return {'stato': 'letto' if len(pulito) >= 30 else 'vuoto', 'metodo': 'pdf', 'pagine': n, 'testo': t[:max_car]}
+            return {'stato': 'letto' if len(pulito) >= 30 else 'vuoto', 'metodo': 'pdf', 'pagine': n, 'testo': tx[:max_car]}
         t2, n2 = ocr(b, '.pdf', max_pag)
         return {'stato': 'ocr', 'metodo': 'ocr', 'pagine': n2 or n, 'testo': t2[:max_car]}
-    if e in ('.docx', '.docm') or (b[:2] == b'PK' and e not in ('.xlsx', '.xlsm')):
+    if t == 'docx':
         return {'stato': 'letto', 'metodo': 'docx', 'testo': testo_docx(b)[:max_car]}
-    if e in ('.xlsx', '.xlsm'):
+    if t == 'xlsx':
         return {'stato': 'letto', 'metodo': 'xlsx', 'testo': testo_xlsx(b, max_car)[:max_car]}
-    if e == '.txt':
+    if t == 'doc':
+        return {'stato': 'letto', 'metodo': 'doc', 'testo': testo_doc(b)[:max_car]}
+    if t == 'xls':
+        return {'stato': 'letto', 'metodo': 'xls', 'testo': testo_xls(b, max_car)[:max_car]}
+    if t == 'txt':
         return {'stato': 'letto', 'metodo': 'txt', 'testo': b.decode('utf-8', 'replace')[:max_car]}
-    if e in ('.jpg', '.jpeg', '.png', '.tif', '.tiff') and o.get('ocr'):
-        t2, _ = ocr(b, e, max_pag)
+    if t in ('zip', 'rar', '7z') and prof < 3:
+        return testo_archivio(b, t, nome, o, prof)
+    if t == 'img' and o.get('ocr'):
+        t2, _ = ocr(b, os.path.splitext(nome.lower())[1] or '.png', max_pag)
         return {'stato': 'ocr', 'metodo': 'ocr', 'pagine': 1, 'testo': t2[:max_car]}
-    return {'stato': 'non_leggibile', 'metodo': e[1:5], 'errore': 'formato %s non leggibile (Word o Excel vecchio: salvarlo come .docx/.xlsx o PDF)' % e}
+    raise NonLeggibile('formato %s non leggibile' % t)
+
+
+def leggi_testo(p, nome, o):
+    """Testo di un file (sola lettura): {'stato', 'metodo', 'pagine', 'testo', 'errore'}."""
+    with open(p, 'rb') as f:
+        b = f.read()
+    try:
+        return leggi_bytes(b, nome, o)
+    except NonLeggibile as e:
+        return {'stato': 'non_leggibile', 'metodo': os.path.splitext(nome.lower())[1][1:5], 'errore': str(e)[:280]}
 
 
 LIMITE_FILE = 20 * 60  # 1.7.2: tempo massimo per un file (l'OCR ha già il suo limite di 15 minuti)

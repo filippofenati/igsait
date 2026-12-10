@@ -46,7 +46,7 @@ banco_controlla($a);   // v316: richieste dai riquadri del banco di prova
 $metodo = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 if ($metodo === 'POST') { if (!in_array($a, ['dip_doc_upload', 'prjc_sync'], true)) verifica_csrf(); }   // la timbratura dal link personale è autenticata dal link
 elseif ($metodo !== 'GET') errore('Metodo non consentito.', 405);
-$GET_OK = ['banco_elenco', 'man_elenco', 'man_apri', 'ass_elenco', 'ass_stato', 'ass_immagine', 'col_mie', 'col_elenco', 'col_piano', 'col_foto', 'come_utenti', 'prova_stato', 'posta_prova_elenco', 'dafare_elenco', 'cod_leggi', 'cod_elenco', 'reg_anno', 'inv_elenco', 'inv_dati', 'inv_cerca', 'nc_elenco', 'nc_dati', 'nc_documenti', 'forn_valutazione', 'ric_cantieri', 'ric_elenco', 'ric_dati', 'ric_of', 'bar_note', 'bar_lotti', 'bar_lotto', 'bar_lotti_scelta', 'viste_admin', 'viste_mie', 'sgv_dati', 'prest_voci_segn', 'param_dati', 'cr_soste', 'sgm_dati', 'prog_giornaliero', 'ce_dati', 'ce_lista', 'ep_contratto', 'qua_simulazione', 'ris_proposte', 'txt_contratto', 'txt_stato', 'qua_dati', 'ris_elenco', 'ris_contratto', 'ctr_note', 'flu_scadenze', 'flu_eventi', 'flu_file', 'flu_config', 'anac_dati', 'anac_cig', 'apl_dati', 'cpv_cerca', 'arc_dati', 'arc_cerca', 'arc_mancanti', 'arc_contratto', 'arc_da_collegare', 'arc_doppioni', 'arc_zip', 'om_dati', 'cont_report_obiettivi', 'odoo_dati', 'prog_obiettivi', 'prest_lavorazioni', 'al_soluzioni', 'ia_info', 'art_cerca', 'cd_dati', 'cd_scheda', 'cd_stampa', 'cd_word', 'cd_ccnl_dati', 'cd_registro', 'cd_doc', 'ia_dati', 'vs_dati', 'vs_elenco', 'vs_scheda', 'vs_squadre', 'vs_azioni', 'vs_copertura', 'vs_stampa', 'prog_cartelli_memoria', 'sol_dati', 'sol_scheda', 'sol_controlli', 'sol_azioni', 'sol_registro', 'sol_tipo_base', 'pec_dati', 'pec_elenco', 'pec_doc', 'pec_allegato', 'pec_cerca', 'al_dati', 'al_prenotazioni', 'al_richiesta', 'al_occupazione', 'al_fatture', 'al_assegnazioni', 'al_cerca', 'ns_mie', 'ns_cantieri', 'ns_fornitori', 'ns_dati', 'ns_doc', 'ns_foto', 'ns_busta', 'an_ribalti', 'an_movimenti', 'an_movimenti_righe', 'an_mesi', 'an_dati', 'an_cdc_elenco', 'an_cdc_cerca', 'md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_tit_dati', 'prog_age', 'prog_age_doc', 'lf_ricostruiti', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prest_stampa', 'str_prest_foto', 'pr_sposta_dati', 'pr_sposta_dest', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
+$GET_OK = ['ol_stato', 'ol_quadrature', 'banco_elenco', 'man_elenco', 'man_apri', 'ass_elenco', 'ass_stato', 'ass_immagine', 'col_mie', 'col_elenco', 'col_piano', 'col_foto', 'come_utenti', 'prova_stato', 'posta_prova_elenco', 'dafare_elenco', 'cod_leggi', 'cod_elenco', 'reg_anno', 'inv_elenco', 'inv_dati', 'inv_cerca', 'nc_elenco', 'nc_dati', 'nc_documenti', 'forn_valutazione', 'ric_cantieri', 'ric_elenco', 'ric_dati', 'ric_of', 'bar_note', 'bar_lotti', 'bar_lotto', 'bar_lotti_scelta', 'viste_admin', 'viste_mie', 'sgv_dati', 'prest_voci_segn', 'param_dati', 'cr_soste', 'sgm_dati', 'prog_giornaliero', 'ce_dati', 'ce_lista', 'ep_contratto', 'qua_simulazione', 'ris_proposte', 'txt_contratto', 'txt_stato', 'qua_dati', 'ris_elenco', 'ris_contratto', 'ctr_note', 'flu_scadenze', 'flu_eventi', 'flu_file', 'flu_config', 'anac_dati', 'anac_cig', 'apl_dati', 'cpv_cerca', 'arc_dati', 'arc_cerca', 'arc_mancanti', 'arc_contratto', 'arc_da_collegare', 'arc_doppioni', 'arc_zip', 'om_dati', 'cont_report_obiettivi', 'odoo_dati', 'prog_obiettivi', 'prest_lavorazioni', 'al_soluzioni', 'ia_info', 'art_cerca', 'cd_dati', 'cd_scheda', 'cd_stampa', 'cd_word', 'cd_ccnl_dati', 'cd_registro', 'cd_doc', 'ia_dati', 'vs_dati', 'vs_elenco', 'vs_scheda', 'vs_squadre', 'vs_azioni', 'vs_copertura', 'vs_stampa', 'prog_cartelli_memoria', 'sol_dati', 'sol_scheda', 'sol_controlli', 'sol_azioni', 'sol_registro', 'sol_tipo_base', 'pec_dati', 'pec_elenco', 'pec_doc', 'pec_allegato', 'pec_cerca', 'al_dati', 'al_prenotazioni', 'al_richiesta', 'al_occupazione', 'al_fatture', 'al_assegnazioni', 'al_cerca', 'ns_mie', 'ns_cantieri', 'ns_fornitori', 'ns_dati', 'ns_doc', 'ns_foto', 'ns_busta', 'an_ribalti', 'an_movimenti', 'an_movimenti_righe', 'an_mesi', 'an_dati', 'an_cdc_elenco', 'an_cdc_cerca', 'md_cantieri', 'cpa_dati', 'cpa_contratto', 'cpa_rate', 'fi_dati', 'fi_img', 'fi_test', 'fi_scheda', 'fi_file', 'fi_refresh', 'fi_refresh_stampa', 'fi_domande', 'fi_domanda', 'docaz_dati', 'dbs_struttura', 'org_dati', 'org_schema', 'lf_dati', 'lf_listino', 'lf_articoli', 'funzdiv_dati', 'sto_dati', 'sto_rapportino', 'sto_proposta', 'ferie_dati', 'ferie_doc', 'appu_dati', 'appdoc_letture', 'sqt_dati', 'gas_dati', 'gas_tit_dati', 'prog_age', 'prog_age_doc', 'lf_ricostruiti', 'gas_movimenti', 'gas_senza_mezzo', 'gas_consumi', 'gas_mezzo_storico', 'gas_bilancio', 'gas_adempimento', 'tabelle_base', 'prjc_corse', 'prjc_corsa_righe', 'prjc_registro', 'prjc_sync', 'prjc_stato', 'prjc_dati', 'prjc_agente_scarica', 'dip_doc_upload', 'str_eventi_scadenze_mz', 'str_mz_dati', 'str_mz', 'rec_v2_stato', 'menu_cfg', 'aut_elenco', 'sg_pkm', 'sg_dati', 'sg_doc', 'sg_righe', 'prog_apri', 'prog_log', 'md_voci', 'md_dati', 'md', 'md_stampa', 'md_config', 'tb_allegato', 'anom_dati', 'prog_dati', 'prog_cantieri', 'prog_stampa', 'prog_mia', 'sic_elenco', 'sic_pdf', 'timbra', 'tb_dati', 'tb_cantieri', 'tb_link', 'mag_dati', 'mag_giacenze', 'cr_verifica', 'rec_cfg', 'presenze', 'sic_scheda', 'hr_dati', 'hr_cv_cerca', 'hr_lettera', 'hr_lettera_stampa', 'hr_lettera_word', 'hr_pacchetto', 'hr_doc', 'hr_modulo_file', 'hr_modello', 'str_forn_listino', 'str_eventi_dati', 'str_eventi_scadenze', 'str_eventi_stampa', 'str_corsi', 'str_rp_stampa', 'str_pers_dati', 'str_dip', 'str_ods_stampa', 'str_tariffe', 'str_costi_cantieri', 'str_costi_cantiere', 'str_costi_giorno', 'str_costi_data', 'md_con_dest', 'str_risorse', 'str_prestazioni', 'str_prestazione', 'str_prest_stampa', 'str_prest_foto', 'pr_sposta_dati', 'pr_sposta_dest', 'str_prezzi', 'str_listino', 'posta_config', 'posta_arrivo', 'posta_eml', 'storico', 'integrita', 'deploy_stato', 'contratti_report', 'contratti_report_dest', 'acc_aree', 'anag_dati', 'all_elenco', 'rda_dati', 'rda', 'notifiche', 'str_dati', 'flusso_divisione', 'acc_struttura', 'acc_permessi', 'acc_flusso', 'documenti', 'contratti', 'contratto', 'contratto_word', 'modello_contratto', 'segnalazioni', 'segnalazione', 'preventivi', 'preventivo', 'preventivo_word', 'modello_preventivo', 'prj_stato', 'prj_movimenti', 'confronto', 'costi_mensili', 'paghe', 'permessi', 'me', 'dati', 'mese', 'utenti', 'registro', 'budget', 'richieste', 'rapportini', 'allegato', 'riepilogo_extra', 'azzera_conteggio', 'documenti_cliente', 'listini', 'rendiconto', 'rate', 'analitica'];
 if (!in_array($a, $GET_OK, true) && $metodo !== 'POST') errore('Metodo non consentito.', 405);
 if ($metodo === 'POST') storico_apri($a);   // storico delle modifiche alle anagrafiche
 
@@ -2598,38 +2598,12 @@ case 'rate':
     json_out(['rate' => $out]);
 
 case 'rate_fattura':
-    // v216: genera la fattura (documento FT) con le rate scelte, di un solo cliente di fatturazione: una riga per rata; il numero fiscale lo darà Project
+    // v216: genera la fattura (documento FT) con le rate scelte, di un solo cliente di fatturazione: una riga per rata (v318: in rate_genera_fattura)
     $u = richiedi_perm('rate', 'M');
     $in = input(); $data = data_iso($in['data'] ?? '', 'data della fattura') ?: gmdate('Y-m-d');
     $L = $in['rate'] ?? [];
     if (!is_array($L) || !$L) errore('Seleziona almeno una rata.');
-    $pdo = db(); $pdo->beginTransaction();
-    $clientiF = []; $R = []; $X = [];
-    foreach ($L as $x) {
-        $st = $pdo->prepare(sql_canoni_rate() . ' AND cn.id = ? AND k.azienda_id = ?');
-        $st->execute([(int)($x['canoneId'] ?? 0), AZ()]);
-        $k = $st->fetch();
-        if (!$k) errore('Canone non trovato: ricarica la pagina.', 404);
-        $clientiF[(int)$k['cf_id']] = $k['cliente_fatt'];
-        if (count($clientiF) > 1) errore('Le rate selezionate sono di clienti di fatturazione diversi (' . implode(', ', $clientiF) . '): ogni fattura va a un solo cliente.');
-        $rata = null;
-        $dYm = (int)substr((string)($x['dal'] ?? ''), 0, 4) * 12 + (int)substr((string)($x['dal'] ?? ''), 5, 2) - 1;
-        foreach (rate_cantiere($k, $dYm, $dYm + 24, true) as $r) if ($r['dal'] === ($x['dal'] ?? '')) { $rata = $r; break; }
-        if (!$rata) errore("La rata del cantiere {$k['nome']} non corrisponde più all'anagrafica: ricarica la pagina.");
-        if ($pdo->query('SELECT 1 FROM rate_fatturazione WHERE canone_id = ' . (int)$k['canone_id'] . ' AND periodo_dal = ' . $pdo->quote($rata['dal']))->fetchColumn()) errore("La rata del cantiere {$k['nome']} dal " . date('d/m/Y', strtotime($rata['dal'])) . ' è già fatturata.');
-        $imp = numero_o_null($x['importo'] ?? $rata['importo'], 'Importo', 99999999) ?? $rata['importo'];
-        $R[] = ['descrizione' => mb_substr('Canone ' . $k['nome'] . ($k['canone_desc'] ? ' (' . $k['canone_desc'] . ')' : '') . ' · ' . date('d/m/Y', strtotime($rata['dal'])) . '–' . date('d/m/Y', strtotime($rata['al'])), 0, 255),
-            'um' => '', 'quantita' => 1, 'prezzo' => $imp, 'cantiere_id' => (int)$k['id'], 'data_inizio' => $rata['dal'], 'data_fine' => $rata['al'], 'note' => ''];
-        $X[] = [$k, $rata];
-    }
-    [$ft, $ids] = ft_crea(AZ(), (int)array_key_first($clientiF), $data, $R, 'Fattura delle rate dei canoni', $u['username']);
-    $ins = $pdo->prepare('INSERT INTO rate_fatturazione (canone_id, cantiere_id, periodo_dal, periodo_al, anno, mese, mesi, canone, cliente_fatt_id, azienda_id, creato_da, calcolo, contratto_id, md_riga_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-    foreach ($X as $i => [$k, $rata]) $ins->execute([$k['canone_id'], $k['id'], $rata['dal'], $rata['al'], $rata['anno'], $rata['mese'], $rata['mesi'], $rata['canone'], $k['cf_id'], $k['azienda_id'], $u['username'],
-        $rata['calcolo'] ? json_encode($rata['calcolo'], JSON_UNESCAPED_UNICODE) : null, $k['contr_id'] ?: null, $ids[$i]]);
-    $pdo->commit();
-    $n = db()->query("SELECT anno, numero FROM md_teste WHERE id = $ft")->fetch();
-    registra('rate_fatturate', count($X) . " rate fattura FT {$n['anno']}/{$n['numero']}");
-    json_out(['ok' => true, 'n' => count($X), 'id' => $ft, 'numero' => "FT {$n['anno']}/{$n['numero']}"]);
+    json_out(rate_genera_fattura(AZ(), $L, $data, $u['username']));
 
 case 'rata_annulla':
     // v216: toglie la rata dalla sua fattura (la fattura vuota si elimina)
@@ -3985,6 +3959,7 @@ case 'prjc_sync':
     if ($fase === 'arc_inizio') json_out(arc_inizio($in));   // v263: indice della cartella 150_Cantieri
     if ($fase === 'arc_lotto') json_out(arc_lotto($in));
     if ($fase === 'arc_fine') json_out(arc_fine($in));
+    if ($fase === 'txt_ordine') { txt_segna('txt_agente', mb_substr((string)($in['agente'] ?? ''), 0, 60) . '|' . mb_substr((string)($in['versione'] ?? ''), 0, 12) . '|' . gmdate('Y-m-d H:i:s')); }   // v318: chi legge i testi e con quale versione
     if ($fase === 'txt_ordine') json_out(txt_ordine(min(300, max(1, (int)($in['max'] ?? 120)))));   // v277: testi dei documenti (fase 3b)
     if ($fase === 'txt_lotto') json_out(txt_lotto($in));   // v248: righe del file Scarico di Titano (sola lettura sul server di Titano)
     errore('Fase non valida.');
@@ -7196,6 +7171,20 @@ case 'om_dati': case 'om_cfg': case 'om_salva': case 'om_esegui':   // v258: mig
     om_api($a); break;
 case 'odoo_dati': case 'odoo_salva': case 'odoo_prova':   // v244: collegamento con Odoo
     odoo_api($a); break;
+case 'ol_stato':   // v318: la fattura (FT/FF) in Odoo: numero fiscale, stato, SDI, scadenze, incassi e pagamenti
+    md_accesso(); $id = (int)($_GET['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); json_out(ol_stato_doc($id));
+case 'ol_invia':
+    $u = md_accesso('M'); $id = (int)(input()['id'] ?? 0); della_azienda('md_teste', $id, 'Documento');
+    try { $r = ol_invia($id, $u['username']); } catch (RuntimeException $e) { errore($e->getMessage()); }
+    json_out($r + ['stato' => ol_stato_doc($id)]);
+case 'ol_aggiorna':
+    $u = md_accesso(); try { $r = ol_sincronizza($u['username']); } catch (RuntimeException $e) { errore($e->getMessage()); }
+    $id = (int)(input()['id'] ?? 0); if ($id) della_azienda('md_teste', $id, 'Documento');
+    json_out($r + ($id ? ['stato' => ol_stato_doc($id)] : []));
+case 'ol_quadrature':
+    richiedi_amministratore(); try { json_out(ol_quadrature(AZ())); } catch (RuntimeException $e) { errore($e->getMessage()); }
+case 'ol_prepara':
+    richiedi_amministratore(); try { json_out(ol_prepara()); } catch (RuntimeException $e) { errore($e->getMessage()); }
 case 'ia_info': case 'art_cerca': case 'art_ia_trova': case 'art_scelta': case 'art_ia_doppioni': case 'ia_scelta':   // v237: articoli e riquadri dei pulsanti IA
     art_ia_api($a); break;
 case 'prog_age':   // v252: informazioni dal portale Autostrade sul tratto della squadra (copia salvata)
@@ -8651,6 +8640,8 @@ case 'notifiche':
     if (!come_sola_visione() && (impostazione('str_eventi_giro', '') === '' || strtotime(impostazione('str_eventi_giro', '') . ' UTC') < time() - 3600
         || impostazione('str_record_giro2', '') === '' || strtotime(impostazione('str_record_giro2', '') . ' UTC') < time() - REC_GIRO_OGNI || impostazione('str_dip_stati_giorno', '') !== pr_oggi() || impostazione('org_avvisi_giorno', '') !== gmdate('Y-m-d') || impostazione('sol_avvisi_giorno', '') !== gmdate('Y-m-d') || impostazione('cd_avvisi_giorno', '') !== gmdate('Y-m-d') || (bar_attivo() && impostazione('bar_avvisi_giorno', '') !== gmdate('Y-m-d')) || (tabella_esiste('flu_eventi') && impostazione('flu_promemoria_giorno', '') !== gmdate('Y-m-d'))))
         register_shutdown_function(function () { if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); elseif (function_exists('litespeed_finish_request')) @litespeed_finish_request(); try { str_dip_stati_giro(); } catch (Throwable $e) { error_log('[stati dipendenti] ' . $e->getMessage()); } try { ev_promemoria(); } catch (Throwable $e) { error_log('[eventi] ' . $e->getMessage()); } try { flu_promemoria(); } catch (Throwable $e) { error_log('[flusso] ' . $e->getMessage()); } try { rec_automatico(); } catch (Throwable $e) { error_log('[record] ' . $e->getMessage()); } try { prj_controlli(); } catch (Throwable $e) { error_log('[project] ' . $e->getMessage()); } try { org_avvisi(); } catch (Throwable $e) { error_log('[nomine] ' . $e->getMessage()); } try { sol_avvisi(); } catch (Throwable $e) { error_log('[sollevamento] ' . $e->getMessage()); } try { vs_avvisi(); } catch (Throwable $e) { error_log('[visite] ' . $e->getMessage()); } try { cd_avvisi(); } catch (Throwable $e) { error_log('[contestazioni] ' . $e->getMessage()); } try { bar_avvisi(); } catch (Throwable $e) { error_log('[tracciabilità] ' . $e->getMessage()); } });
+    // v318: ritorno da Odoo (scadenze, pagamenti, fatture non collegate) ogni 15 minuti, dopo la risposta
+    if (!come_sola_visione() && ol_disponibile()) register_shutdown_function(function () { if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); elseif (function_exists('litespeed_finish_request')) @litespeed_finish_request(); ol_automatico(); });
     // v230: lettura delle caselle PEC ogni 5 minuti, dopo la risposta (senza far aspettare la pagina), finché qualcuno usa il programma
     if (!amb_prova() && !come_sola_visione() && tabella_esiste('pec_caselle') && ($PA = db()->query("SELECT azienda_id FROM pec_caselle WHERE attiva = 1 AND (ultimo IS NULL OR ultimo < UTC_TIMESTAMP() - INTERVAL 5 MINUTE)")->fetchAll(PDO::FETCH_COLUMN)))
         register_shutdown_function(function () use ($PA) { if (session_status() === PHP_SESSION_ACTIVE) session_write_close(); if (function_exists('fastcgi_finish_request')) @fastcgi_finish_request(); elseif (function_exists('litespeed_finish_request')) @litespeed_finish_request();
@@ -9258,17 +9249,6 @@ function ore_su_budget(int $cid, string $ore, ?string $inizio, string $chi): boo
     return true;
 }
 
-/** Canoni con importo, con i dati del cantiere, nel formato atteso da rate_cantiere(). */
-function sql_canoni_rate(): string
-{
-    return 'SELECT k.*, cn.id AS canone_id, cn.descrizione AS canone_desc, cn.importo AS canone_mensile, cn.inizio, cn.fine, cn.fatturazione, cn.frequenza_id, cn.conto_ricavo_id,
-        f.mesi AS freq_mesi, f.nome AS frequenza, c.ragione_sociale AS cliente, COALESCE(cf.ragione_sociale, c.ragione_sociale) AS cliente_fatt,
-        COALESCE(k.cliente_fatt_id, k.cliente_id) AS cf_id, d.nome AS destinazione, az.nome AS azienda, ct.id AS contr_id, CONCAT(ct.numero, CHAR(47), ct.anno) AS contr_prot, ct.magg_parziale
-        FROM canoni cn JOIN v_cantieri_facility k ON k.id = cn.cantiere_id JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
-        LEFT JOIN v_contratti ct ON ct.id = cn.contratto_id LEFT JOIN clienti cfc ON cfc.id = ct.cliente_fatt_id
-        LEFT JOIN aziende az ON az.id = k.azienda_id LEFT JOIN frequenze_fatturazione f ON f.id = cn.frequenza_id LEFT JOIN destinazioni d ON d.id = k.destinazione_id
-        WHERE cn.importo > 0';
-}
 
 /** Previsto di un dipendente (assunzione) controllato. */
 function assunzione_valida($a): array
@@ -9289,14 +9269,6 @@ function numero_dec_o_null($v, string $campo, float $max, int $dec): ?float
     if ($v === null || $v === '') return null;
     if (!is_numeric($v)) errore("$campo non valido.");
     $f = round((float)$v, $dec);
-    if ($f < 0 || $f > $max) errore("$campo fuori dai limiti.");
-    return $f;
-}
-function numero_o_null($v, string $campo, float $max): ?float
-{
-    if ($v === null || $v === '') return null;
-    if (!is_numeric($v)) errore("$campo non valido.");
-    $f = round((float)$v, 2);
     if ($f < 0 || $f > $max) errore("$campo fuori dai limiti.");
     return $f;
 }
@@ -11546,3 +11518,4 @@ function str_costi_al(?string $dal, $al): ?string
     if (substr($al, 0, 7) !== substr($dal, 0, 7)) errore('Il periodo deve stare nello stesso mese e anno.');
     return $al;
 }
+

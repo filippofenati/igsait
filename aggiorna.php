@@ -245,6 +245,31 @@ case 'ce_storico':
     // v292: centri di esercizio dallo storico contabilità (sigla per direzione di tronco) e assegnazione ai cantieri senza centro; chiesto da Filippo il 09/12/2026
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
     try { esci(['ok' => true] + ce_storico_esegui((int)($in['azienda'] ?? 1), (array)($in['sigle'] ?? []), (string)($in['chi'] ?? 'aggiornamento'))); } catch (Throwable $e) { agg_errore($e->getMessage()); }
+case 'txt_rileggi':
+    // v318: rimette in coda i file in errore o non leggibili che l'agente 1.8.0 sa leggere (firme .p7m, Word/Excel 97-2003, PDF protetti, archivi).
+    // Solo se l'agente che legge i testi è già alla 1.8.0; restano fuori i download incompleti e i file che bloccavano la lettura.
+    $ag = explode('|', (string)($imp('txt_agente') ?? '')); $ver = $ag[1] ?? '';
+    if (version_compare($ver ?: '0', '1.8.0', '<')) agg_errore("L'agente che legge i testi è alla versione " . ($ver ?: 'sconosciuta') . ': installa prima la 1.8.0.');
+    $w = "stato IN ('errore', 'non_leggibile') AND errore NOT LIKE '%crdownload%' AND errore NOT LIKE '%bloccat%'";
+    $n = (int)$pdo->query("SELECT COUNT(*) FROM arc_testi WHERE $w")->fetchColumn();
+    if (!empty($in['esegui'])) { $pdo->exec("DELETE FROM arc_testi WHERE $w"); $set('txt_consegne', '{}'); $log('txt_rileggi', "$n file rimessi in coda (agente {$ag[0]} $ver)"); }
+    esci(['ok' => true, 'agente' => $ag[0] ?? '', 'versione' => $ver, 'file' => $n, 'eseguito' => !empty($in['esegui'])]);
+
+case 'txt_errori':
+    // v318: file in errore nella lettura dei testi, raggruppati per causa ed estensione (solo lettura, con 3 esempi di percorso per gruppo)
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php';
+    $G = [];
+    foreach ($pdo->query("SELECT t.file_id, t.errore, t.letto, f.dimensione, (SELECT p.nome FROM arc_posizioni p WHERE p.file_id = t.file_id ORDER BY p.id LIMIT 1) nome,
+        (SELECT p.cartella_id FROM arc_posizioni p WHERE p.file_id = t.file_id ORDER BY p.id LIMIT 1) cart FROM arc_testi t JOIN arc_file f ON f.id = t.file_id WHERE t.stato IN ('errore', 'non_leggibile')") as $r) {
+        $ext = strtolower(pathinfo((string)$r['nome'], PATHINFO_EXTENSION));
+        $causa = preg_replace('/\d{2,}/', 'N', mb_substr(trim((string)$r['errore']), 0, 140)); $k = $causa . ' | ' . $ext;
+        $G[$k] = $G[$k] ?? ['causa' => $causa, 'ext' => $ext, 'n' => 0, 'byte' => 0, 'esempi' => []];
+        $G[$k]['n']++; $G[$k]['byte'] += (int)$r['dimensione'];
+        if (count($G[$k]['esempi']) < 3) $G[$k]['esempi'][] = ['percorso' => arc_percorso((int)$r['cart']) . '\\' . $r['nome'], 'byte' => (int)$r['dimensione'], 'letto' => $r['letto']];
+    }
+    usort($G, fn($a, $b) => $b['n'] <=> $a['n']);
+    esci(['ok' => true, 'gruppi' => array_values($G)]);
+
 case 'txt_stato':
     // v300: avanzamento della lettura dei testi (anche OCR) dell'archivio, per controllo
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php';
@@ -589,6 +614,59 @@ case 'age_esplora':
         $out[] = $x;
     }
     esci(['ok' => true, 'passi' => $out]);
+
+case 'odoo_prova_url':
+    // v318: database Odoo dimostrativo dell'ambiente di prova (stesso controllo della pagina Collegamento Odoo)
+    $pu = rtrim(trim((string)($in['url'] ?? '')), '/');
+    if ($pu !== '' && !preg_match('#^https://[a-z0-9\-]+\.odoo\.com$#i', $pu)) agg_errore('Indirizzo non valido.');
+    if ($pu !== '' && $pu === rtrim((string)$imp('odoo_url'), '/')) agg_errore('Il database dimostrativo non può essere quello vero.');
+    $set('odoo_prova_url', $pu); $log('odoo_prova_url', $pu); esci(['ok' => true, 'url' => $pu]);
+
+case 'ol_prova':
+    // v318: collegamento operativo con Odoo eseguito nell'ambiente di prova (database della prova + Odoo dimostrativo), per preparare e provare la demo.
+    // La scrittura su Odoo passa sempre da ol_target(): solo il database dimostrativo, mai quello vero.
+    $pc = json_decode((string)($imp('prova_cfg') ?? ''), true) ?: []; $pdir = rtrim((string)($pc['cartella'] ?? (__DIR__ . '/prova')), '/');
+    if (!is_file("$pdir/config.php")) agg_errore('Ambiente di prova non configurato.');
+    if (function_exists('config')) agg_errore('Riprova tra un attimo (il programma di produzione è già caricato in questa richiesta).', 409);
+    $GLOBALS['CONFIG_FORZATA'] = require "$pdir/config.php";
+    if (($GLOBALS['CONFIG_FORZATA']['ambiente'] ?? '') !== 'prova') agg_errore('La cartella indicata non è l\'ambiente di prova.');
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php';
+    try {
+        aggiorna_schema(); $c = (string)($in['comando'] ?? '');
+        if ($c === 'prepara') esci(ol_prepara());
+        if ($c === 'invia') esci(ol_invia((int)($in['testa'] ?? 0), 'aggiornamento remoto'));
+        if ($c === 'aggiorna') esci(ol_sincronizza('aggiornamento remoto'));
+        if ($c === 'stato') esci(ol_stato_doc((int)($in['testa'] ?? 0)));
+        if ($c === 'quadrature') esci(ol_quadrature((int)($in['azienda'] ?? 1)));
+        if ($c === 'documenti') {   // FT e FF della prova (per scegliere cosa mandare)
+            $st = db()->prepare("SELECT t.id, t.azienda_id, t.divisione_id, y.codice, t.anno, t.numero, t.data, t.stato, t.totale, t.cliente_id, t.fornitore_id, (SELECT COUNT(*) FROM md_righe r WHERE r.testa_id = t.id) righe
+                FROM md_teste t JOIN md_tipi y ON y.id = t.tipo_id WHERE y.codice IN ('FT', 'FF') ORDER BY t.id DESC LIMIT 200"); $st->execute(); esci(['ok' => true, 'documenti' => $st->fetchAll()]);
+        }
+        if ($c === 'rate_aperte') {   // rate dei canoni non ancora fatturate fino al mese indicato, per cliente di fatturazione
+            $az = (int)($in['azienda'] ?? 1); [$y, $m] = array_map('intval', explode('-', (string)($in['mese'] ?? gmdate('Y-m')))); $ym = $y * 12 + $m - 1; $o = [];
+            $fatte = []; foreach (db()->query('SELECT canone_id, periodo_dal FROM rate_fatturazione WHERE azienda_id = ' . $az) as $r) $fatte[$r['canone_id'] . '|' . $r['periodo_dal']] = 1;
+            foreach (db()->query(sql_canoni_rate() . ' AND k.azienda_id = ' . $az) as $k) foreach (rate_cantiere($k, $ym - 2, $ym, true) as $r) if (!isset($fatte[$k['canone_id'] . '|' . $r['dal']]))
+                $o[] = ['canoneId' => (int)$k['canone_id'], 'dal' => $r['dal'], 'al' => $r['al'], 'importo' => $r['importo'], 'cantiere' => $k['nome'], 'clienteFattId' => (int)$k['cf_id'], 'clienteFatt' => $k['cliente_fatt']];
+            esci(['ok' => true, 'rate' => $o]);
+        }
+        if ($c === 'genera_ft') esci(rate_genera_fattura((int)($in['azienda'] ?? 1), (array)($in['rate'] ?? []), (string)($in['data'] ?? gmdate('Y-m-d')), 'aggiornamento remoto'));   // come «Genera la fattura» delle rate
+        if ($c === 'genera_ff') {   // fattura di fornitore confermata (come dopo il DDT), per provare il ciclo passivo
+            $az = (int)($in['azienda'] ?? 1); $R = [];
+            foreach ((array)($in['righe'] ?? []) as $r) $R[] = ['descrizione' => mb_substr((string)$r['descrizione'], 0, 255), 'um' => (string)($r['um'] ?? ''), 'quantita' => (float)$r['quantita'], 'prezzo' => (float)$r['prezzo'],
+                'iva' => isset($r['iva']) ? (float)$r['iva'] : null, 'cantiere_id' => !empty($r['cantiere_id']) ? (int)$r['cantiere_id'] : null, 'note' => ''];
+            if (!$R) agg_errore('Servono le righe.');
+            $id = md_crea($az, 'FF', ['data' => (string)($in['data'] ?? gmdate('Y-m-d')), 'fornitore_id' => (int)$in['fornitore'], 'riferimento' => (string)($in['riferimento'] ?? ''), 'note' => 'Prova del ciclo passivo con Odoo', 'stato' => 'bozza'], $R, 'aggiornamento remoto');
+            if (!empty($in['divisione'])) db()->prepare('UPDATE md_teste SET divisione_id = ? WHERE id = ?')->execute([(int)$in['divisione'], $id]);
+            md_conferma($id, 'aggiornamento remoto', true); esci(['ok' => true, 'id' => $id]);
+        }
+        if ($c === 'odoo') {   // chiamate a Odoo dimostrativo per la demo (anche in scrittura: solo il database della prova)
+            ol_target(); $out = [];
+            foreach ((array)($in['passi'] ?? []) as $p) { try { $out[] = ['ok' => 1, 'r' => ol_x((string)$p['modello'], (string)$p['metodo'], (array)($p['args'] ?? []), (array)($p['kw'] ?? []))]; }
+                catch (Throwable $e) { $out[] = ['ok' => 0, 'errore' => $e->getMessage()]; } }
+            esci(['ok' => true, 'db' => ol_target()['db'], 'passi' => $out]);
+        }
+        agg_errore('Comando non previsto.');
+    } catch (Throwable $e) { agg_errore($e->getMessage()); }
 
 case 'odoo_esplora':
     // v258: lettura di Odoo dal server per preparare la migrazione (solo metodi di lettura); url/db facoltativi per il database di prova *.odoo.com

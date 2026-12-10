@@ -248,6 +248,8 @@ function prova_scrivi_config(string $dir): void
     $cfg = ['db_host' => $c['db_host'], 'db_port' => (int)$c['db_porta'], 'db_name' => $c['db_nome'], 'db_user' => $c['db_utente'], 'db_pass' => posta_decifra(impostazione('prova_db_pass_c', '')),
         'sessione_minuti' => (int)($C['sessione_minuti'] ?? 240), 'nome_app' => (string)($C['nome_app'] ?? 'IgsaFacility'), 'due_fattori' => (bool)($C['due_fattori'] ?? true),
         'email' => $C['email'] ?? [], 'mostra_codice_test' => false, 'ambiente' => 'prova', 'allegati_produzione' => cartella_allegati()];   // v310: allegati letti dalla produzione quando servono
+    $ou = rtrim(impostazione('odoo_prova_url', ''), '/');   // v318: database Odoo dimostrativo per il collegamento operativo della prova (mai quello vero)
+    if ($ou !== '' && $ou !== rtrim(impostazione('odoo_url', ''), '/') && preg_match('#^https://([a-z0-9\-]+)\.odoo\.com$#i', $ou, $m)) $cfg['odoo_demo'] = ['url' => $ou, 'db' => strtolower($m[1]), 'rif_db' => impostazione('odoo_mig_db', ''), 'chiave' => posta_decifra(impostazione('odoo_prova_chiave', ''))];   // chiave creata nel database dimostrativo
     $t = "<?php\n// Ambiente di prova: scritto dalla produzione (Amministrazione › Ambiente di prova) a ogni copia. Non modificare a mano.\nreturn " . var_export($cfg, true) . ";\n";
     if (@file_put_contents("$dir/config.php.tmp", $t) === false || !@rename("$dir/config.php.tmp", "$dir/config.php")) errore('Non riesco a scrivere la configurazione della prova.');
     @chmod("$dir/config.php", 0640);

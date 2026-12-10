@@ -2,6 +2,28 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v318 — 10/12/2026 — Collegamento operativo con Odoo (demo) e agente 1.8.0 per la lettura dei documenti
+
+- **Collegamento operativo con Odoo, in prova.** L'ambiente di prova del gestionale è collegato solo al database Odoo dimostrativo `igsa-srl-demo`, copia neutralizzata di `igsa-srl-prova`, con una chiave API propria. Il programma rifiuta l'Odoo vero e in produzione il collegamento resta spento.
+  - Le fatture a cliente (FT) e di fornitore (FF) confermate vanno a Odoo come **pro forma**: «📤 Manda la pro forma a Odoo» nel documento.
+  - In Odoo nasce una bozza di fattura con cliente o fornitore, IVA, termini di pagamento, conto (quello dell'ultima fattura dello stesso cliente o fornitore), CIG e CUP, e con l'id della testata e di ogni riga del gestionale.
+  - Le **passive** si evadono in Odoo con il campo «Pro forma del gestionale» sulla fattura arrivata dallo SDI. Il gestionale lo propone quando fornitore e totale coincidono; alla conferma la fattura dello SDI prende il posto della pro forma.
+  - **Ritorno** ogni 15 minuti, o con «↻ Aggiorna»: numero e data fiscali, stato, stato SDI, imponibile e totale, scadenze, incassi e pagamenti.
+  - **Quadrature** (Amministrazione › Collegamento Odoo): le pro forma inviate, con il confronto dell'imponibile, e le fatture registrate in Odoo senza collegamento.
+  - Provato con la FT 2026/1 della prova (rate di dicembre di NUME SRL): pro forma corretta in Odoo, imponibile 4.464,00 € come nel gestionale.
+- **Incidente da gestire.** Durante la prova dello SDI la fattura INV/2026/00163 (NUME SRL, 5.446,08 €) è stata **trasmessa davvero allo SDI** (identificativo 18855148457).
+  - Odoo ha iscritto il database demo al servizio SDI in produzione invece che in demo. Il controllo andava fatto prima.
+  - L'iscrizione di produzione è stata disattivata nel database demo; resta attiva solo quella demo, che simula.
+  - Controllo dell'esito alle 19:15: ancora «in elaborazione».
+  - Da fare: commercialista (nota di credito oppure fattura da tenere), avviso a NUME se serve, richiesta al supporto Odoo di cancellare l'iscrizione del database demo.
+- **Agente 1.8.0 (lettura dei documenti della cartella 150).** Legge i file che prima erano in errore:
+  - firme .p7m di ogni tipo (anche annidate o rinominate in .pdf, e file senza estensione), con asn1crypto;
+  - Word ed Excel 97-2003 (.doc e .xls);
+  - PDF protetti con AES;
+  - archivi .zip (e .rar/.7z se sul PC c'è 7-Zip).
+  - Provato su 141 file veri della cartella: 140 letti, nessun peggioramento; prima ne fallivano 34. L'unico non letto è un .rar, perché serve 7-Zip.
+  - Aggiornamento: Documenti\AgenteArchivio180\aggiorna_agente.ps1 sul PC dell'agente. Dopo, la rilettura mirata dei file in errore parte solo se l'agente è alla 1.8.0.
+
 ## v317 — 10/12/2026 — Prove guidate e manuali per gli altri moduli
 
 - **26 voci nuove nel piano di collaudo**, ognuna con la sua prova guidata «🎓 Guidami», provate una per una sullo schermo:

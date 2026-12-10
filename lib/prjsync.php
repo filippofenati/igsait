@@ -7,7 +7,7 @@
  */
 declare(strict_types=1);
 
-const PRJ_AGENTE_VERSIONE = '1.7.2';
+const PRJ_AGENTE_VERSIONE = '1.8.0';
 const PRJ_ATTESA_RISERVA = 30;   // minuti: un agente di riserva parte solo se il principale non ha fatto il giro entro questo tempo
 const PRJ_ORARI = '06:30,13:30';   // giri di base: due volte al giorno (si cambiano dalla pagina), più quelli chiesti a mano
 /** Tabelle attive di base anche se grandi (anagrafiche e cantieri); le altre grandi (movimenti, documenti) si attivano dalla pagina. */
@@ -48,7 +48,8 @@ function prj_pacchetto(bool $soloArchivio = false): string
     $z->addFromString('prj_installa.ps1', $inst);
     $d = new ZipArchive(); if ($d->open("$M/prj_dbfread.zip") === true) { for ($i = 0; $i < $d->numFiles; $i++) $z->addFromString($d->getNameIndex($i), $d->getFromIndex($i)); $d->close(); }
     if ($soloArchivio) { $d = new ZipArchive(); if ($d->open("$M/prj_pypdf.zip") === true) { for ($i = 0; $i < $d->numFiles; $i++) $z->addFromString($d->getNameIndex($i), $d->getFromIndex($i)); $d->close(); }   // v277: lettura dei PDF (pypdf, licenza BSD)
-        $z->addFile("$M/prj_ocr.ps1", 'prj_ocr.ps1'); }   // v277: riconoscimento del testo con il motore di Windows
+        $z->addFile("$M/prj_ocr.ps1", 'prj_ocr.ps1');
+        $d = new ZipArchive(); if ($d->open("$M/prj_librerie.zip") === true) { for ($i = 0; $i < $d->numFiles; $i++) $z->addFromString($d->getNameIndex($i), $d->getFromIndex($i)); $d->close(); } }   // v318 (agente 1.8.0): firme .p7m, Word/Excel 97-2003, PDF protetti   // v277: riconoscimento del testo con il motore di Windows
     $arc = impostazione('arc_radice', '\\\\10.70.1.3\\igsa\\150_Cantieri');
     if ($soloArchivio) $z->addFromString('prj_agente.ini', "[agente]\r\nurl = " . url_app() . "api.php?a=prjc_sync\r\ncodice = " . prj_token() . "\r\n"
         . "; v265: agente della sola cartella 150_Cantieri: non legge Project né Titano\r\nproject = no\r\ncartella =\r\ntitano =\r\narchivio = $arc\r\n");

@@ -88,3 +88,57 @@ function fatture_tabelle(PDO $pdo, string $T): void
 /** Rate fatturate con la riga e la fattura (importo dalla riga della fattura). */
 const RATA_SQL = "SELECT r.*, x.importo, h.id fid, h.anno fa, h.numero fn, h.riferimento frif, h.data fdata FROM rate_fatturazione r JOIN md_righe x ON x.id = r.md_riga_id JOIN md_teste h ON h.id = x.testa_id";
 function rata_fattura_txt(array $f): string { return 'FT ' . $f['fa'] . '/' . $f['fn'] . ($f['frif'] !== '' ? ' · n. ' . $f['frif'] : '') . ' del ' . date('d/m/Y', strtotime($f['fdata'])); }
+
+/** v216/v318: fattura FT con le rate scelte ([canoneId, dal, importo?]) di un solo cliente di fatturazione. */
+function rate_genera_fattura(int $az, array $L, string $data, string $chi): array
+{
+    $pdo = db(); $pdo->beginTransaction();
+    $clientiF = []; $R = []; $X = [];
+    foreach ($L as $x) {
+        $st = $pdo->prepare(sql_canoni_rate() . ' AND cn.id = ? AND k.azienda_id = ?');
+        $st->execute([(int)($x['canoneId'] ?? 0), $az]);
+        $k = $st->fetch();
+        if (!$k) errore('Canone non trovato: ricarica la pagina.', 404);
+        $clientiF[(int)$k['cf_id']] = $k['cliente_fatt'];
+        if (count($clientiF) > 1) errore('Le rate selezionate sono di clienti di fatturazione diversi (' . implode(', ', $clientiF) . '): ogni fattura va a un solo cliente.');
+        $rata = null;
+        $dYm = (int)substr((string)($x['dal'] ?? ''), 0, 4) * 12 + (int)substr((string)($x['dal'] ?? ''), 5, 2) - 1;
+        foreach (rate_cantiere($k, $dYm, $dYm + 24, true) as $r) if ($r['dal'] === ($x['dal'] ?? '')) { $rata = $r; break; }
+        if (!$rata) errore("La rata del cantiere {$k['nome']} non corrisponde più all'anagrafica: ricarica la pagina.");
+        if ($pdo->query('SELECT 1 FROM rate_fatturazione WHERE canone_id = ' . (int)$k['canone_id'] . ' AND periodo_dal = ' . $pdo->quote($rata['dal']))->fetchColumn()) errore("La rata del cantiere {$k['nome']} dal " . date('d/m/Y', strtotime($rata['dal'])) . ' è già fatturata.');
+        $imp = numero_o_null($x['importo'] ?? $rata['importo'], 'Importo', 99999999) ?? $rata['importo'];
+        $R[] = ['descrizione' => mb_substr('Canone ' . $k['nome'] . ($k['canone_desc'] ? ' (' . $k['canone_desc'] . ')' : '') . ' · ' . date('d/m/Y', strtotime($rata['dal'])) . '–' . date('d/m/Y', strtotime($rata['al'])), 0, 255),
+            'um' => '', 'quantita' => 1, 'prezzo' => $imp, 'cantiere_id' => (int)$k['id'], 'data_inizio' => $rata['dal'], 'data_fine' => $rata['al'], 'note' => ''];
+        $X[] = [$k, $rata];
+    }
+    [$ft, $ids] = ft_crea($az, (int)array_key_first($clientiF), $data, $R, 'Fattura delle rate dei canoni', $chi);
+    $ins = $pdo->prepare('INSERT INTO rate_fatturazione (canone_id, cantiere_id, periodo_dal, periodo_al, anno, mese, mesi, canone, cliente_fatt_id, azienda_id, creato_da, calcolo, contratto_id, md_riga_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    foreach ($X as $i => [$k, $rata]) $ins->execute([$k['canone_id'], $k['id'], $rata['dal'], $rata['al'], $rata['anno'], $rata['mese'], $rata['mesi'], $rata['canone'], $k['cf_id'], $k['azienda_id'], $chi,
+        $rata['calcolo'] ? json_encode($rata['calcolo'], JSON_UNESCAPED_UNICODE) : null, $k['contr_id'] ?: null, $ids[$i]]);
+    $pdo->commit();
+    $n = db()->query("SELECT anno, numero FROM md_teste WHERE id = $ft")->fetch();
+    registra('rate_fatturate', count($X) . " rate fattura FT {$n['anno']}/{$n['numero']}");
+    return ['ok' => true, 'n' => count($X), 'id' => $ft, 'numero' => "FT {$n['anno']}/{$n['numero']}"];
+}
+
+/** Canoni con importo, con i dati del cantiere, nel formato atteso da rate_cantiere(). */
+function sql_canoni_rate(): string
+{
+    return 'SELECT k.*, cn.id AS canone_id, cn.descrizione AS canone_desc, cn.importo AS canone_mensile, cn.inizio, cn.fine, cn.fatturazione, cn.frequenza_id, cn.conto_ricavo_id,
+        f.mesi AS freq_mesi, f.nome AS frequenza, c.ragione_sociale AS cliente, COALESCE(cf.ragione_sociale, c.ragione_sociale) AS cliente_fatt,
+        COALESCE(k.cliente_fatt_id, k.cliente_id) AS cf_id, d.nome AS destinazione, az.nome AS azienda, ct.id AS contr_id, CONCAT(ct.numero, CHAR(47), ct.anno) AS contr_prot, ct.magg_parziale
+        FROM canoni cn JOIN v_cantieri_facility k ON k.id = cn.cantiere_id JOIN clienti c ON c.id = k.cliente_id LEFT JOIN clienti cf ON cf.id = k.cliente_fatt_id
+        LEFT JOIN v_contratti ct ON ct.id = cn.contratto_id LEFT JOIN clienti cfc ON cfc.id = ct.cliente_fatt_id
+        LEFT JOIN aziende az ON az.id = k.azienda_id LEFT JOIN frequenze_fatturazione f ON f.id = cn.frequenza_id LEFT JOIN destinazioni d ON d.id = k.destinazione_id
+        WHERE cn.importo > 0';
+}
+
+
+function numero_o_null($v, string $campo, float $max): ?float
+{
+    if ($v === null || $v === '') return null;
+    if (!is_numeric($v)) errore("$campo non valido.");
+    $f = round((float)$v, 2);
+    if ($f < 0 || $f > $max) errore("$campo fuori dai limiti.");
+    return $f;
+}

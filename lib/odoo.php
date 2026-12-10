@@ -16,7 +16,8 @@ function odoo_cfg(): array
 function odoo_rpc(string $servizio, string $metodo, array $args, int $timeout = 30)
 {
     $C = odoo_cfg(); if ($C['url'] === '') throw new RuntimeException('Indirizzo di Odoo non impostato.');
-    uscita_esterna('Odoo');   // v308
+    if (empty($GLOBALS['ODOO_PROVA_OK'])) uscita_esterna('Odoo');   // v308 (v318: in prova solo verso il database dimostrativo, scelto da ol_target)
+    elseif (come_sola_visione()) throw new RuntimeException('In sola visione il collegamento con Odoo non si usa.');
     if (!function_exists('curl_init')) throw new RuntimeException('estensione curl non disponibile sul server');
     $ch = curl_init($C['url'] . '/jsonrpc');
     curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CONNECTTIMEOUT => 10,
@@ -34,6 +35,7 @@ function odoo_rpc(string $servizio, string $metodo, array $args, int $timeout = 
 }
 function odoo_chiave(): string
 {
+    if (!empty($GLOBALS['ODOO_PROVA_OK'])) { $k = (string)(config()['odoo_demo']['chiave'] ?? ''); if ($k === '') throw new RuntimeException('Manca la chiave API del database Odoo dimostrativo: creala in quel database e scrivila in produzione (Amministrazione › Collegamento Odoo), poi ricopia il programma nella prova.'); return $k; }   // v318: chiave propria della demo, mai quella vera
     $k = posta_decifra(impostazione('odoo_chiave', ''));
     if ($k === '') throw new RuntimeException('Chiave di Odoo non impostata.');
     return $k;
@@ -85,7 +87,8 @@ function odoo_api(string $a): void
         case 'odoo_dati':
             $C = odoo_cfg();
             $az = array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['nome'] ?? $x['ragione_sociale'] ?? ''], db()->query('SELECT * FROM aziende ORDER BY id')->fetchAll());
-            json_out(['cfg' => $C, 'aziende' => $az]);
+            json_out(['cfg' => $C, 'aziende' => $az, 'ol' => ['prova' => amb_prova(), 'disponibile' => ol_disponibile(), 'provaUrl' => impostazione('odoo_prova_url', ''), 'provaChiave' => impostazione('odoo_prova_chiave', '') !== '',
+                'demo' => amb_prova() ? (config()['odoo_demo'] ?? null) : null, 'attivo' => impostazione('ol_attivo', '0') === '1']]);   // v318
         case 'odoo_salva':
             $in = input();
             $url = trim((string)($in['url'] ?? ''));
@@ -100,6 +103,14 @@ function odoo_api(string $a): void
             $k = trim((string)($in['chiave'] ?? ''));
             if ($k !== '') { if (!preg_match('/^[A-Za-z0-9_\-]{20,200}$/', $k)) errore('La chiave non sembra una chiave API di Odoo.'); $set->execute(['odoo_chiave', posta_cifra($k)]); registra('odoo_chiave', 'impostata'); }
             if (!empty($in['togliChiave'])) { $set->execute(['odoo_chiave', '']); registra('odoo_chiave', 'tolta'); }
+            if (array_key_exists('provaUrl', $in) && !amb_prova()) {   // v318: database Odoo dimostrativo per l'ambiente di prova (mai quello vero)
+                $pu = rtrim(trim((string)$in['provaUrl']), '/');
+                if ($pu !== '' && !preg_match('#^https://[a-z0-9\-]+\.odoo\.com$#i', $pu)) errore('Database dimostrativo: scrivi solo l\'indirizzo, per esempio https://nome-demo.odoo.com');
+                if ($pu !== '' && $pu === rtrim($url, '/')) errore('Il database dimostrativo non può essere quello vero del collegamento.');
+                $set->execute(['odoo_prova_url', $pu]);
+                $pk = trim((string)($in['provaChiave'] ?? ''));
+                if ($pk !== '') { if (!preg_match('/^[A-Za-z0-9_\-]{20,200}$/', $pk)) errore('La chiave non sembra una chiave API di Odoo.'); $set->execute(['odoo_prova_chiave', posta_cifra($pk)]); registra('odoo_prova_chiave', 'impostata'); }
+            }
             registra('odoo_salva', 'impostazioni del collegamento');
             json_out(['ok' => true, 'cfg' => odoo_cfg()]);
         case 'odoo_prova':

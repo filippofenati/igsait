@@ -6,6 +6,18 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v318 — 10/12/2026 — Collegamento operativo con Odoo e agente 1.8.0 (schema 195)
+
+- lib/odoolink.php (nuovo): `ol_tabelle` (ol_doc, ol_righe, ol_scadenze, ol_pagamenti, ol_orfani, ol_partner; tutte con la colonna db per separare demo e vero); `ol_target` (in prova solo `config()['odoo_demo']`, rifiuta l'url/db del collegamento vero; in produzione solo con `ol_attivo`); `ol_prepara` (campi x_gest_testa_id, x_gest_rif, x_gest_proforma_id, x_gest_riga_id e vista ereditata della fattura); `ol_partner`, `ol_tassa`, `ol_termini`, `ol_conto`; `ol_invia` (bozza out_invoice/in_invoice, righe con x_gest_riga_id); `ol_passive` (evasione e proposta dell'abbinamento); `ol_sincronizza` (stato, SDI, scadenze dalle righe crediti/debiti, pagamenti da account.partial.reconcile, orfani dalla data di partenza); `ol_automatico` dalle notifiche ogni 15 minuti.
+- lib/odoo.php: `odoo_rpc` in prova esce solo verso il database scelto da `ol_target`; `odoo_chiave` in prova usa la chiave del database demo (config `odoo_demo.chiave`); impostazioni `odoo_prova_url` e `odoo_prova_chiave` (cifrata) in produzione.
+- lib/prova.php: `prova_scrivi_config` scrive `odoo_demo` (url, db, rif_db della migrazione, chiave) nella config della prova.
+- lib/core.php: `config()` accetta `$GLOBALS['CONFIG_FORZATA']` (solo aggiorna.php, azione `ol_prova`, per lavorare sulla prova).
+- lib/fatture.php: `rate_genera_fattura()` (dalla route rate_fattura), con `sql_canoni_rate` e `numero_o_null` spostate qui.
+- aggiorna.php: `odoo_prova_url`, `ol_prova` (prepara, invia, aggiorna, stato, quadrature, documenti, rate_aperte, genera_ft, genera_ff, chiamate a Odoo demo), `txt_errori` (sola lettura), `txt_rileggi` (solo con agente ≥ 1.8.0).
+- api.php: route ol_stato, ol_invia, ol_aggiorna, ol_quadrature, ol_prepara; `txt_ordine` registra agente e versione (`txt_agente`).
+- assets/app.js: riquadro 🟣 Odoo nelle FT/FF (`olDoc`), riquadro «Collegamento operativo» nella pagina Odoo (`olRender`, `olCarica`).
+- Agente 1.8.0 (lib/modelli/prj_agente.py): `apri_busta` (asn1crypto, poi il metodo di prima), `tipo_di` dai primi byte, `testo_doc` (tabella dei pezzi di Word 97), `testo_xls` (xlrd), `testo_archivio` (zip; rar/7z con 7-Zip, cartella temporanea tolta), `leggi_bytes` ricorsiva; tolta `apri_p7m`. lib/modelli/prj_librerie.zip (asn1crypto, olefile, xlrd, pycryptodome win_amd64) nel pacchetto dell'agente della cartella 150. PRJ_AGENTE_VERSIONE 1.8.0.
+
 ### v317 — 10/12/2026 — Prove guidate e manuali degli altri moduli (schema 194)
 
 - lib/collaudo.php: 26 voci aggiunte a `COL_VOCI_BASE` (moduli 6–11); `col_194()` inserisce le voci base mancanti (per titolo) con la guida da `collaudo_guide.json`, senza toccare quelle esistenti; `col_piano`/`col_mie` ordinano i moduli con `CAST(modulo AS UNSIGNED)`.
