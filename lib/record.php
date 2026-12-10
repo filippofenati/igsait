@@ -39,6 +39,7 @@ function rec_cfg_pubblica(array $c): array
 function rec_http(string $url, string $metodo, array $headers, ?string $body, string $userpwd = ''): array
 {
     if (!function_exists('curl_init')) return [0, '', 'estensione curl non disponibile sul server'];
+    if (amb_prova() || come_sola_visione()) return [0, '', amb_prova() ? 'ambiente di prova: collegamento con Record spento' : 'sola visione: collegamento con Record non usato'];   // v308
     $ch = curl_init($url);
     $o = [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 60, CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 3,
         CURLOPT_HTTPHEADER => array_merge(['Accept: application/json, text/csv, */*'], $headers), CURLOPT_USERAGENT => 'IgsaFacility/1.0'];

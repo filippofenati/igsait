@@ -2,6 +2,30 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v308 — 10/12/2026 — Ambiente di prova, posta di prova, «Vedi come» e «Agisci come»
+
+- **🧪 Ambiente di prova** (Amministrazione › 🧪 Ambiente di prova, solo amministratore generale): una copia completa del programma con cartella e database propri.
+  - «Copia la produzione nella prova»: codice, tutte le tabelle e le viste e, se lo chiedi, gli allegati. Avanza a passi, con la barra di avanzamento; se si interrompe si riprende.
+  - Le tabelle più grandi di 150 MB (oggi la copia di Project) di base si copiano vuote; c'è la spunta per copiarle intere.
+  - Ogni copia sostituisce tutti i dati della prova e fa uscire chi ci lavora.
+  - «Aggiorna solo il programma della prova»: dopo un rilascio la prova prende la nuova versione senza perdere i suoi dati. Ai rilasci lo faccio io.
+  - Controlli di sicurezza: il database di prova non può essere quello di produzione (verificato con una sonda), la cartella non può essere quella della produzione.
+- **In prova non esce niente:**
+  - fascia gialla fissa in alto, con la data della copia;
+  - email, PEC, SMS e WhatsApp non partono: finiscono in **📬 Posta di prova** (destinatari, oggetto, testo, allegati, chi l'ha fatto);
+  - spenti Odoo, portale Autostrade, Record e le caselle di posta in arrivo;
+  - le password e le chiavi cifrate della produzione in prova non si leggono; solo la chiave dell'IA viene copiata, così i pulsanti dell'IA si provano;
+  - parte solo il codice di accesso via email, perché ognuno entri con le sue credenziali.
+- **👁 Vedi come / 👤 Agisci come** (menu utente, solo amministratore generale; mai come un altro amministratore):
+  - il programma si comporta esattamente come per la persona scelta: menu, permessi, divisioni, area, sola lettura;
+  - **in produzione: «Vedi come»**, sola visione garantita dal database (non accetta nessuna scrittura) e nessun messaggio o collegamento esterno;
+  - **in prova: «Agisci come»**, si lavora davvero come quella persona: i record nascono a suo nome, nel registro resta «filippo.fenati>utente»;
+  - fascia blu in alto con chi stai impersonando e i suoi accessi, «Cambia» e «Torna a Filippo»; dopo 4 ore torni a te da solo.
+- **Per attivarlo (su Hostinger, una volta):**
+  1. crea un database MySQL e il suo utente;
+  2. crea il sottodominio prova.igsait.com, con la cartella public_html/prova;
+  3. inserisci i dati nella pagina «🧪 Ambiente di prova», poi «Verifica collegamento» e «Copia».
+
 ## v307 — 10/12/2026 — «Da fare» generale in Amministrazione, lettura OCR che non si blocca più su un file
 
 - **Amministrazione › 📝 Da fare:** promemoria generali che non stanno nei «Da fare» delle singole pagine, divisi per area, con il collegamento alla pagina.

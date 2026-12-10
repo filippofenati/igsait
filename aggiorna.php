@@ -84,6 +84,12 @@ switch ($az) {
 case 'stato':
     esci(['ok' => true, 'php' => PHP_VERSION, 'schema' => $imp('schema'), 'db' => $pdo->query("SELECT VERSION() v, @@collation_connection cc, @@collation_server cs, @@collation_database cd")->fetch(), 'cifratura' => function_exists('openssl_cms_encrypt'), 'file' => elenco($ROOT)]);
 
+case 'prova_codice':   // v308: dopo un rilascio, il programma dell'ambiente di prova si allinea (solo il codice, mai i dati della prova)
+    if (!defined('PREVISTO')) define('PREVISTO', 1);
+    require_once __DIR__ . '/lib/core.php';
+    if (impostazione('prova_cfg', '') === '') esci(['ok' => true, 'file' => 0, 'nota' => 'ambiente di prova non configurato']);
+    $n = prova_copia_codice(prova_cartella()); $log('prova_codice', "$n file"); esci(['ok' => true, 'file' => $n]);
+
 case 'leggi':
     $p = (string)($in['percorso'] ?? '');
     if (!percorso_ok($p) || !is_file("$ROOT/$p")) agg_errore("File non leggibile: $p");

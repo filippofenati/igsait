@@ -16,6 +16,7 @@ function odoo_cfg(): array
 function odoo_rpc(string $servizio, string $metodo, array $args, int $timeout = 30)
 {
     $C = odoo_cfg(); if ($C['url'] === '') throw new RuntimeException('Indirizzo di Odoo non impostato.');
+    uscita_esterna('Odoo');   // v308
     if (!function_exists('curl_init')) throw new RuntimeException('estensione curl non disponibile sul server');
     $ch = curl_init($C['url'] . '/jsonrpc');
     curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CONNECTTIMEOUT => 10,

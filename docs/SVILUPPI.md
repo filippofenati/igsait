@@ -6,6 +6,31 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v308 — 10/12/2026 — Ambiente di prova, posta di prova, Vedi/Agisci come (schema 190)
+
+- lib/prova.php (nuovo):
+  - `amb_prova` (config `'ambiente' => 'prova'`), `come_attivo`, `come_sola_visione`, `chi_scrive`;
+  - uscite: `uscita_trattieni` (email, sms, whatsapp → `posta_prova`, creata solo in prova), `uscita_trattieni_mime` (PEC), `uscita_esterna` (eccezione in prova e in sola visione);
+  - come: `come_vero_admin`, `come_accessi`, `come_api` (`come_utenti`, `come_inizia`, `come_fine`), `come_pubblico`, `come_puo`;
+  - posta di prova: `posta_prova_api` (`posta_prova_elenco`, `posta_prova_svuota`);
+  - copia, dalla produzione: `prova_cfg` (impostazione `prova_cfg`, password in `prova_db_pass_c` cifrata), `prova_db` (sonda `prova_sonda` contro lo stesso database), `prova_cartella`, `prova_file_codice`, `prova_copia_codice`, `prova_scrivi_config`, `prova_api` (`prova_stato`, `prova_cfg_salva`, `prova_verifica`, `prova_passo` con le fasi inizio, tabelle, viste, fine, allegati; `prova_codice`).
+  - Copia tabelle: per chiave primaria numerica o per OFFSET; lotti di 500 righe, 25 se ci sono colonne grandi; inserimenti multipli fino a 2 MB; `FOREIGN_KEY_CHECKS=0`, `sql_mode='NO_AUTO_VALUE_ON_ZERO'`; colonne generate escluse.
+  - Viste senza DEFINER, con SQL SECURITY INVOKER.
+  - Pulizia finale: via `deploy_*` e `prova_*`; `ia_chiave` ricifrata con la chiave della prova; `ambiente_copiato_il`; sessioni della prova cancellate.
+- lib/core.php:
+  - `utente_corrente` con `$_SESSION['come']`: target non admin, scadenza `COME_ORE`; in sola visione `SET SESSION TRANSACTION READ ONLY`;
+  - `registra` scrive `chi_scrive()` e salta in sola visione;
+  - `invia_email` passa da `uscita_trattieni`, salvo `$GLOBALS['EMAIL_REALE']` (impostato da `invia_codice`);
+  - `session_name` `prova_sess` in prova.
+- api.php:
+  - `me` con `ambiente`, `copiatoIl`, `come`, `puoCome`;
+  - errore 1792 → 403 «sola visione»;
+  - `cambia_password` bloccato durante il come;
+  - lavori in background di `notifiche` saltati in sola visione, lettura PEC saltata anche in prova.
+- Uscite agganciate: `pec_smtp`, `Imap` (pec), `Pop3` (posta), `ev_invia_messaggio`, `odoo_rpc`, `age_http`, `rec_http`, `ia_chiama` (solo sola visione).
+- aggiorna.php: azione `prova_codice`, che allinea il programma della prova dopo un rilascio.
+- JS: `ambBar` (fascia), `comeDlg`, viste `prova` (`prApri`, `prCopia`) e `postaprova` (`ppApri`); CSS `#ambBar`, voci di menu nascoste secondo l'ambiente.
+
 ### v307 — 10/12/2026 — «Da fare» generale, OCR che non si blocca (schema 190, agente 1.7.2)
 
 - lib/dafare.php (nuovo): `dafare_tabelle` (tabella `dafare`, 12 voci iniziali solo se vuota), `DAFARE_AREE`, API `dafare_elenco`, `dafare_salva`, `dafare_fatto` (anche `riapri`), `dafare_elimina` (solo amministratore).

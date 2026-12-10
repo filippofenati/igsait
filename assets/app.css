@@ -952,3 +952,11 @@ table.perm select{font-size:12px;padding:2px 3px;width:100%;min-width:92px}
 
 /* v296: segnaletica nel materiale della squadra */
 .pg-seg{margin-top:8px;padding:6px 8px;border:2px solid #f0a030;border-radius:10px;background:#fff8ec}.pg-sgi{display:inline-block;margin:2px 6px 2px 0;padding:1px 6px;border-radius:6px;background:#fde9c8;font-size:12.5px}
+
+/* v308: ambiente di prova e «Vedi come / Agisci come» */
+#ambBar{position:sticky;top:0;z-index:2000;padding:6px 14px;font-size:13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-bottom:2px solid #c9a100}
+#ambBar.prova{background:repeating-linear-gradient(45deg,#ffe066,#ffe066 14px,#ffd43b 14px,#ffd43b 28px);color:#3d3000}
+#ambBar.come{background:#dbe7ff;border-bottom-color:#4a6fd1;color:#13306b}
+#ambBar[hidden]{display:none}
+#ambBar .btn.small{padding:2px 8px}
+body.amb-prova [data-view="prova"],body:not(.amb-prova) [data-view="postaprova"]{display:none!important}

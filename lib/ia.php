@@ -144,6 +144,7 @@ function ia_chiama(array $u, ?int $az, string $punto, string $rif, string $syste
     $C = ia_cfg(); if (!$C['chiave']) errore('Intelligenza artificiale non configurata: l\'amministratore inserisce la chiave in Amministrazione → Intelligenza artificiale.');
     if (empty($C['punti'][$punto])) errore('L\'intelligenza artificiale è spenta per «' . IA_PUNTI[$punto]['nome'] . '» (Amministrazione → Intelligenza artificiale).');
     if (ia_speso_mese() >= $C['limiteMese']) errore('Raggiunto il limite di spesa del mese per l\'intelligenza artificiale (' . $C['limiteMese'] . ' USD): l\'amministratore può alzarlo.');
+    if (come_sola_visione()) errore('Stai guardando il programma come un altro utente: in sola visione l\'intelligenza artificiale non si usa.');   // v308: costa e scrive il consumo
     $k = posta_decifra(impostazione('ia_chiave', ''));
     $modello = $C['modelli'][$punto];
     $body = ['model' => $modello, 'max_tokens' => $maxTok, 'system' => IA_NON_INVENTARE . "\n\n" . $system, 'messages' => [['role' => 'user', 'content' => $contenuto]]];

@@ -29,6 +29,7 @@ function age_http(string $url, ?array $post = null, array $hdr = []): array
     if (!str_starts_with($url, 'http')) $url = AGE_BASE . '/' . ltrim($url, '/');
     $host = (string)parse_url($url, PHP_URL_HOST);
     if (!preg_match('/(^|\.)autostrade\.it$/i', $host)) throw new RuntimeException('Indirizzo non ammesso: ' . $host);
+    uscita_esterna('il portale di Autostrade');   // v308
     if (!function_exists('curl_init')) throw new RuntimeException('estensione curl non disponibile sul server');
     $ch = curl_init($url); $H = []; $corpo = '';
     curl_setopt_array($ch, [CURLOPT_WRITEFUNCTION => function ($c, $d) use (&$corpo) { $corpo .= $d; return strlen($d); }, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 8, CURLOPT_TIMEOUT => 40, CURLOPT_CONNECTTIMEOUT => 15,

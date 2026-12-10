@@ -12,7 +12,7 @@ const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
 const SCHEMA_VERSIONE = 190;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v307';
+const VERSIONE_WEB = 'v308';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -68,7 +68,7 @@ function avvia_sessione(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) return;
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
-    session_name('previsto_sess');
+    session_name((config()['ambiente'] ?? '') === 'prova' ? 'prova_sess' : 'previsto_sess');   // v308: la prova ha la sua sessione
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/'), '/\\') . '/',
@@ -141,11 +141,20 @@ function utente_corrente(bool $ricarica = false): ?array
     if ($u !== false) return $u;
     $u = null;
     if (!empty($_SESSION['uid'])) {
+        // v308: «Vedi come / Agisci come»: l'amministratore generale lavora come un altro utente (scadenza COME_ORE)
+        $uid = (int)$_SESSION['uid']; $come = $_SESSION['come'] ?? null;
+        if ($come && ((int)$come['da'] !== $uid || time() - (int)$come['dal'] > COME_ORE * 3600)) { if ((int)$come['da'] === $uid) { $_SESSION['azienda'] = $come['az']; $_SESSION['divisione'] = $come['div']; } unset($_SESSION['come']); $come = null; }
         $st = db()->prepare('SELECT u.id, u.username, u.nome, u.email, u.ruolo, u.attivo, u.cambio_password, u.area_id, a.nome AS area
             FROM utenti u LEFT JOIN aree a ON a.id = u.area_id WHERE u.id = ?');
-        $st->execute([$_SESSION['uid']]);
+        $st->execute([$come ? (int)$come['uid'] : $uid]);
         $row = $st->fetch();
-        if ($row && (int)$row['attivo'] === 1) { $u = contesto_utente($row); db()->prepare('SET @igsa_utente = ?')->execute([mb_substr((string)$row['username'], 0, 60)]); }
+        if ($come && (!$row || (int)$row['attivo'] !== 1 || $row['ruolo'] === 'admin')) { $_SESSION['azienda'] = $come['az']; $_SESSION['divisione'] = $come['div']; unset($_SESSION['come']); $come = null; $st->execute([$uid]); $row = $st->fetch(); }
+        if ($row && (int)$row['attivo'] === 1) {
+            $u = contesto_utente($row);
+            if ($come) { $u['come'] = ['da' => (string)$come['daUser'], 'daNome' => (string)$come['daNome'], 'scrive' => !empty($come['scrive'])]; $u['cambio_password'] = 0; }
+            db()->prepare('SET @igsa_utente = ?')->execute([mb_substr((string)$row['username'], 0, 60)]);
+            if ($come && empty($come['scrive'])) db()->exec('SET SESSION TRANSACTION READ ONLY');   // «Vedi come»: il database non accetta scritture
+        }
         else unset($_SESSION['uid']);
     }
     return $u;
@@ -583,9 +592,9 @@ function verifica_csrf(): void
 
 function registra(string $azione, string $dettaglio = ''): void
 {
-    $u = utente_corrente();
+    if (come_sola_visione()) return;   // v308: in «Vedi come» non si scrive niente
     $st = db()->prepare('INSERT INTO registro (utente, azione, dettaglio) VALUES (?, ?, ?)');
-    $st->execute([$u['username'] ?? '', $azione, mb_substr($dettaglio, 0, 255)]);
+    $st->execute([chi_scrive(), $azione, mb_substr($dettaglio, 0, 255)]);
 }
 
 function ip_client(): string
@@ -1547,6 +1556,7 @@ function nome_dipendente(int $id): string
  */
 function invia_email(string $a, string $oggetto, string $testo, array $allegati = [], string $rispondiA = ''): void
 {
+    if (empty($GLOBALS['EMAIL_REALE']) && uscita_trattieni('email', $a, $oggetto, $testo, $allegati)) return;   // v308: in prova resta nella posta di prova (parte solo il codice di accesso)
     $cfg = config()['email'] ?? [];
     $modo = $cfg['modo'] ?? 'php';
     $mitt = $cfg['mittente'] ?? ('noreply@' . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
@@ -2263,7 +2273,8 @@ require_once __DIR__ . '/ricevimento.php';
 require_once __DIR__ . '/nc.php';
 require_once __DIR__ . '/registro.php';
 require_once __DIR__ . '/magapp.php';
-require_once __DIR__ . '/dafare.php';   // v307: «Da fare» generale in Amministrazione   // v306: magazzino dal telefono, codici letti, etichette QR, mancanze   // v305: registro di magazzino, costo medio ponderato, inventario e chiusura dell'anno   // v304: non conformità dei fornitori e valutazione   // v303: ricevimento della merce (DDT volante, controlli P05, registrazione)   // v301: barriere, codici punzonati e tracciabilità
+require_once __DIR__ . '/dafare.php';
+require_once __DIR__ . '/prova.php';   // v308: ambiente di prova, posta di prova, «Vedi come / Agisci come»   // v307: «Da fare» generale in Amministrazione   // v306: magazzino dal telefono, codici letti, etichette QR, mancanze   // v305: registro di magazzino, costo medio ponderato, inventario e chiusura dell'anno   // v304: non conformità dei fornitori e valutazione   // v303: ricevimento della merce (DDT volante, controlli P05, registrazione)   // v301: barriere, codici punzonati e tracciabilità
 require_once __DIR__ . '/viste.php';   // v300: viste personalizzate e catalogo delle viste   // v298: parametri generali, timbratura vicino al cantiere, soste dei mezzi   // v296: segnaletica nel materiale della squadra   // v295: programma giornaliero per i referenti dei centri   // v293: stampa della prestazione e spostamento dei costi   // v291: centri di esercizio e invio della programmazione per centro
 require_once __DIR__ . '/elenchi.php';   // v283: elenchi prezzi sugli accordi quadro e sugli attuativi   // v277: lettura dei documenti della cartella 150 (testo, OCR, proposte)
 require_once __DIR__ . '/flusso.php';   // v269: flusso esecutivo dei contratti (eventi, scadenze, solleciti, modelli di lettera)   // v266: dati aperti di ANAC per i CIG dei contratti (file caricati a mano)   // v264: dati del contratto d'appalto, SOA e CPV su accordo quadro e attuativo

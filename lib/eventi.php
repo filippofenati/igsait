@@ -140,6 +140,7 @@ function ev_http(string $url, array $opz): array
 /** Invia il messaggio breve (WhatsApp o SMS). Ritorna [esito, dettaglio]. */
 function ev_invia_messaggio(array $cfg, string $tel, array $p, string $momento): array
 {
+    if (in_array($cfg['canale'], ['whatsapp', 'sms'], true) && uscita_trattieni($cfg['canale'], $tel, (string)$p['titolo'], ev_testo($p, $momento))) return ['ok', 'ambiente di prova: messaggio nella posta di prova'];   // v308
     if ($cfg['canale'] === 'whatsapp') {
         if ($cfg['wa_token'] === '' || $cfg['wa_phone_id'] === '') return ['errore', 'WhatsApp non configurato'];
         $par = array_map(fn($v) => ['type' => 'text', 'text' => mb_substr(trim(preg_replace('/\s+/', ' ', (string)$v)) ?: '-', 0, 500)],

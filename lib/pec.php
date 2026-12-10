@@ -61,6 +61,7 @@ final class Imap
     private $s; private int $n = 0;
     public function __construct(string $host, int $porta, string $utente, string $password)
     {
+        uscita_esterna('la casella PEC');   // v308
         $loc = in_array($host, ['127.0.0.1', 'localhost'], true);   // solo per le prove in locale
         $ctx = stream_context_create(['ssl' => ['verify_peer' => !$loc, 'verify_peer_name' => !$loc, 'allow_self_signed' => $loc, 'SNI_enabled' => true]]);
         $this->s = @stream_socket_client("ssl://$host:$porta", $en, $es, 20, STREAM_CLIENT_CONNECT, $ctx);
@@ -303,6 +304,7 @@ function pec_mime(string $da, array $a, array $cc, string $oggetto, string $test
 }
 function pec_smtp(array $c, array $dest, string $raw): void
 {
+    if (uscita_trattieni_mime('pec', $dest, $raw)) return;   // v308: in prova la PEC resta nella posta di prova
     $host = $c['smtp_host']; $porta = (int)$c['smtp_porta']; $sic = $c['smtp_sicurezza'];
     $loc = in_array($host, ['127.0.0.1', 'localhost'], true);
     $ctx = stream_context_create(['ssl' => ['verify_peer' => !$loc, 'verify_peer_name' => !$loc, 'allow_self_signed' => $loc]]);
