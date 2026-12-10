@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v321 — 10/12/2026 — solo_area con i cantieri senza area (schema 195)
+
+- lib/core.php `solo_area`: `(k.area_id = ? OR k.area_id IS NULL)` al posto di `k.area_id = ?` (vale anche per `filtro_area`, `cantiere_visibile`, `str_cantiere_visibile` e gli elenchi che la usano).
+
 ### v320 — 10/12/2026 — Tolto il banco di prova (schema 195)
 
 - Tolti: `banco_applica`/`banco_ripristina`/`banco_controlla`/`banco_api` e BANCO_MAX (lib/prova.php), l'aggancio in `avvia_sessione` (lib/core.php), le route banco_* e `banco_controlla` (api.php), `PANNELLO` e l'intestazione X-Come-Pannello, la vista `banco` (bcApri/bcRender) e le varianti della fascia nel riquadro (assets/app.js), voce e sezione (index.html), regole CSS.

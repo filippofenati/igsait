@@ -12,7 +12,7 @@ const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
 const SCHEMA_VERSIONE = 195;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v320';
+const VERSIONE_WEB = 'v321';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -572,7 +572,7 @@ function filtro_area(array $u, string $alias = 'k'): array
 function solo_area(array $u, string $alias = 'k'): array
 {
     if ($u['ruolo'] === 'admin' || $u['area_id'] === null) return ['1=1', []];
-    return ["$alias.area_id = ?", [(int)$u['area_id']]];
+    return ["($alias.area_id = ? OR $alias.area_id IS NULL)", [(int)$u['area_id']]];   // v321: un cantiere senza area è di tutti (nelle Strade i cantieri non hanno ancora l'area: chi aveva un'area non ne vedeva nessuno)
 }
 
 function cantiere_visibile(array $u, int $cantiereId): array

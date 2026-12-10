@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v321 — 10/12/2026 — Cantieri visibili a chi ha un'area anche nelle Strade
+
+- Nelle Strade i cantieri non hanno ancora un'area, quindi chi ha un'area nella divisione Strade non vedeva **nessun cantiere**: nelle richieste d'acquisto il cantiere non si poteva scegliere, e lo stesso valeva per gli altri elenchi dei cantieri. Erano Andrea Gazzetti (Generale), Luca Belotti (Dt3) e Antonio Adardi (Dt2).
+- Ora un cantiere **senza area è visibile a tutti**; quelli con un'area restano riservati a chi ha quell'area.
+- Nel Facility di IGSA i due cantieri senza area diventano visibili anche a chi ha l'area «Generale».
+- Per riservare di nuovo i cantieri delle Strade per area bisogna prima assegnare l'area ai cantieri.
+
 ## v320 — 10/12/2026 — Tolto il banco di prova a più riquadri
 
 - Su indicazione di Filippo il **banco di prova** (v316) è stato tolto del tutto: per provare come un'altra persona basta «Agisci come» nell'ambiente di prova, che resta com'era.
