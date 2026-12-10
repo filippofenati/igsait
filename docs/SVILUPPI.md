@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v316 — 10/12/2026 — Banco di prova a più riquadri (schema 193)
+
+- lib/prova.php: `banco_applica()` (chiamata da `avvia_sessione()` subito dopo `session_start()`): con l'intestazione `X-Come-Pannello` valida, per quella richiesta la sessione diventa «Agisci come» l'utente del riquadro (azienda e divisione del riquadro); `banco_ripristina()` (shutdown, registrata prima delle altre che chiudono la sessione) salva azienda/divisione nel riquadro e rimette quelle vere. `banco_controlla()` in api.php: riquadro scaduto → 401; login, OTP, logout, come_* e banco_* vietati dal riquadro. `banco_api()`: `banco_apri` (max `BANCO_MAX` 6, durata `COME_ORE`), `banco_chiudi`, `banco_elenco` (GET). Riquadri in `$_SESSION['pannelli']`.
+- assets/app.js: `PANNELLO` da `?pannello=`; nel riquadro `window.fetch` aggiunge l'intestazione a ogni chiamata ad api.php (anche ai caricamenti con FormData); `ambBar` compatta, senza Cambia/Torna; vista `banco` (`bcApri`, `bcRender`, griglia di iframe `index.html?pannello=…`; app con il biglietto `come_app_ticket`).
+- index.html: voce «🧪 Banco di prova» e sezione `v-banco`; app.css: voce nascosta fuori dalla prova e nel riquadro.
+- Nessuna modifica al database.
+
 ### v315 — 10/12/2026 — Prove guidate e manuali (schema 193)
 
 - lib/collaudo.php:

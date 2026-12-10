@@ -424,3 +424,60 @@ function prova_api(string $a): void
             $r = prova_allegati_svuota(15); if ($r['finito']) registra('prova_allegati_svuota', $r['tolti'] . ' file'); json_out($r);
     }
 }
+
+/* ================= v316: banco di prova a più riquadri =================
+   Solo in prova e solo per l'amministratore generale vero: nella stessa pagina più riquadri del gestionale,
+   ognuno con un utente diverso. Ogni riquadro manda l'intestazione X-Come-Pannello; per quella richiesta la
+   sessione diventa «Agisci come» l'utente del riquadro (con la sua azienda e divisione), poi torna com'era. */
+const BANCO_MAX = 6;
+function banco_applica(): void
+{
+    $t = (string)($_SERVER['HTTP_X_COME_PANNELLO'] ?? '');
+    if ($t === '') return;
+    $p = $_SESSION['pannelli'][$t] ?? null;
+    if (!amb_prova() || !$p || empty($_SESSION['uid']) || time() - (int)$p['creato'] > COME_ORE * 3600) { $GLOBALS['BANCO_NEGATO'] = true; return; }
+    $GLOBALS['BANCO'] = ['t' => $t, 'az' => $_SESSION['azienda'] ?? 0, 'div' => $_SESSION['divisione'] ?? 0, 'come' => $_SESSION['come'] ?? null];
+    $_SESSION['azienda'] = (int)$p['az']; $_SESSION['divisione'] = (int)$p['div'];
+    $_SESSION['come'] = ['uid' => (int)$p['uid'], 'da' => (int)$_SESSION['uid'], 'daUser' => (string)$p['daUser'], 'daNome' => (string)$p['daNome'], 'scrive' => true, 'dal' => (int)$p['creato'], 'az' => 0, 'div' => 0];
+    register_shutdown_function('banco_ripristina');
+}
+/** A fine richiesta: la scelta di azienda/divisione resta al riquadro, la sessione torna quella vera. */
+function banco_ripristina(): void
+{
+    $b = $GLOBALS['BANCO'] ?? null; if (!$b || session_status() !== PHP_SESSION_ACTIVE) return;
+    if (isset($_SESSION['pannelli'][$b['t']])) { $_SESSION['pannelli'][$b['t']]['az'] = (int)($_SESSION['azienda'] ?? 0); $_SESSION['pannelli'][$b['t']]['div'] = (int)($_SESSION['divisione'] ?? 0); }
+    $_SESSION['azienda'] = $b['az']; $_SESSION['divisione'] = $b['div'];
+    if ($b['come']) $_SESSION['come'] = $b['come']; else unset($_SESSION['come']);
+    $GLOBALS['BANCO'] = null;
+}
+function banco_controlla(string $a): void
+{
+    if (!empty($GLOBALS['BANCO_NEGATO'])) errore('Riquadro del banco di prova scaduto: chiudilo e riaprilo dal banco.', 401);
+    if (!empty($GLOBALS['BANCO']) && in_array($a, ['login', 'verifica_otp', 'reinvia_otp', 'logout', 'come_inizia', 'come_fine', 'come_app_ticket', 'banco_apri', 'banco_chiudi', 'banco_elenco'], true))
+        errore('Dal riquadro del banco di prova non si può: usa la pagina principale.', 403);
+}
+function banco_api(string $a): void
+{
+    $v = come_vero_admin(); if (!amb_prova()) errore('Il banco di prova si usa solo nell\'ambiente di prova.', 403);
+    $pan = $_SESSION['pannelli'] ?? [];
+    foreach ($pan as $t => $p) if (time() - (int)$p['creato'] > COME_ORE * 3600) unset($pan[$t]);
+    switch ($a) {
+        case 'banco_apri':
+            $id = (int)(input()['utenteId'] ?? 0);
+            $st = db()->prepare("SELECT * FROM utenti WHERE id = ? AND attivo = 1 AND ruolo <> 'admin'"); $st->execute([$id]); $t = $st->fetch();
+            if (!$t) errore('Utente non trovato, non attivo o amministratore generale.');
+            if (utente_solo_app($t)) errore('Questo utente usa solo l\'app: aprilo nel riquadro dell\'app.');
+            if (count($pan) >= BANCO_MAX) errore('Al massimo ' . BANCO_MAX . ' riquadri aperti: chiudine uno.');
+            $tok = bin2hex(random_bytes(16));
+            $pan[$tok] = ['uid' => $id, 'az' => 0, 'div' => 0, 'creato' => time(), 'daUser' => $v['username'], 'daNome' => $v['nome'] ?: $v['username']];
+            $_SESSION['pannelli'] = $pan;
+            registra('banco_apri', ($t['nome'] ?: $t['username']) . ' (' . $t['username'] . ')');
+            json_out(['token' => $tok, 'nome' => $t['nome'] ?: $t['username'], 'username' => $t['username']]);
+        case 'banco_chiudi':
+            unset($pan[(string)(input()['token'] ?? '')]); $_SESSION['pannelli'] = $pan; json_out(['ok' => true]);
+        case 'banco_elenco':
+            $o = [];
+            foreach ($pan as $t => $p) { $st = db()->prepare('SELECT nome, username FROM utenti WHERE id = ?'); $st->execute([(int)$p['uid']]); $r = $st->fetch() ?: ['nome' => '', 'username' => '?']; $o[] = ['token' => $t, 'uid' => (int)$p['uid'], 'nome' => $r['nome'] ?: $r['username'], 'username' => $r['username']]; }
+            $_SESSION['pannelli'] = $pan; json_out(['pannelli' => $o, 'max' => BANCO_MAX]);
+    }
+}

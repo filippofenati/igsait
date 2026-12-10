@@ -2,6 +2,17 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v316 — 10/12/2026 — Banco di prova a più riquadri
+
+- **🧪 Banco di prova** (Amministrazione, solo nell'ambiente di prova e solo per l'amministratore generale): nella stessa pagina più riquadri affiancati, ognuno è il gestionale **come una persona diversa**, nello stesso momento.
+  - Serve per provare un flusso fra più persone (chi chiede, chi autorizza, chi riceve) senza uscire e rientrare.
+  - Fino a 6 riquadri del gestionale e **uno dell'app** (il telefono del dipendente scelto, in una cornice).
+  - Ogni riquadro ha la sua azienda e divisione, il suo menu e i suoi permessi; si lavora davvero, ma solo sui dati della prova. Nel registro resta che eri tu.
+  - Colonne (1–4) e altezza regolabili; ⟳ ricarica, ⤢ apre il riquadro in una scheda a parte, ✕ lo chiude.
+  - I riquadri durano 4 ore. Uscire, cambiare utente e «Agisci come» si fanno solo dalla pagina principale.
+  - I file scaricati da un riquadro con un collegamento diretto si aprono con i tuoi permessi di amministratore.
+- In produzione il banco non c'è.
+
 ## v315 — 10/12/2026 — Prove guidate e manuali illustrati
 
 - **🎓 Prova guidata:** nelle voci del collaudo, «🎓 Guidami» (in «📋 Il mio collaudo» e nel piano di collaudo) accompagna sul **vero schermo**.
