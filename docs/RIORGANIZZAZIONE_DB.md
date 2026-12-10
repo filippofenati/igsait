@@ -52,6 +52,8 @@ Si uniforma **la base dati**, non le funzioni né le visibilità: i funzionament
 
 - Odoo-1 (v325, schema 196): tabelle di conversione per entità (`cv_*`) con chiave esterna composta e storico per validità; registro delle verifiche della migrazione (`ver_*`). Il codice Project di clienti e fornitori resta in `clienti_amm`/`fornitori_amm` finché la verifica conferma che le conversioni sono identiche, poi si toglie. ✔
 
+- Odoo-2 (v326, schema 197): tipi di fattura di Project come tipi documento (`md_tipi.fiscale`), FT e FF non più usati per i nuovi documenti; conversione `cv_tipi` (tipo → registro IVA di Odoo). ✔
+
 ## Fase 1 — anagrafiche
 
 Struttura di arrivo:

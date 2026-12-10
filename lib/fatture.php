@@ -9,18 +9,12 @@
  */
 declare(strict_types=1);
 
-/** Tipo FT dell'azienda (creato se manca, come nel motore dello stradale). */
-function ft_tipo(int $az): array
-{
-    db()->prepare("INSERT IGNORE INTO md_tipi (azienda_id, codice, nome, ciclo, intestatario, causali, valorizzato, evadibile_da, ordine, destinazione) VALUES (?, 'FT', 'Fattura a cliente', 'attivo', 'cliente', '', 1, 'OC,DDT,SAL', 30, '')")->execute([$az]);
-    return md_tipo($az, 'FT');
-}
 /** Divisione Facility dell'azienda (per la testata delle fatture). */
 function ft_div_facility(int $az): ?int { $x = db()->query("SELECT id FROM divisioni WHERE azienda_id = $az AND codice = 'facility' ORDER BY id LIMIT 1")->fetchColumn(); return $x ? (int)$x : null; }
 /** Crea la fattura FT confermata con le righe; ritorna [id testata, id delle righe nell'ordine]. */
 function ft_crea(int $az, int $cliente, string $data, array $R, string $note, string $chi, string $riferimento = ''): array
 {
-    ft_tipo($az);
+    md_fatture_tipi_se_mancano($az);
     $id = md_crea($az, 'FT', ['data' => $data, 'cliente_id' => $cliente, 'note' => $note, 'riferimento' => $riferimento, 'stato' => 'bozza'], $R, $chi);
     db()->prepare('UPDATE md_teste SET divisione_id = ? WHERE id = ?')->execute([ft_div_facility($az), $id]);
     md_conferma($id, $chi, true);
@@ -86,8 +80,8 @@ function fatture_tabelle(PDO $pdo, string $T): void
     }
 }
 /** Rate fatturate con la riga e la fattura (importo dalla riga della fattura). */
-const RATA_SQL = "SELECT r.*, x.importo, h.id fid, h.anno fa, h.numero fn, h.riferimento frif, h.data fdata FROM rate_fatturazione r JOIN md_righe x ON x.id = r.md_riga_id JOIN md_teste h ON h.id = x.testa_id";
-function rata_fattura_txt(array $f): string { return 'FT ' . $f['fa'] . '/' . $f['fn'] . ($f['frif'] !== '' ? ' · n. ' . $f['frif'] : '') . ' del ' . date('d/m/Y', strtotime($f['fdata'])); }
+const RATA_SQL = "SELECT r.*, x.importo, h.id fid, h.anno fa, h.numero fn, h.riferimento frif, h.data fdata, (SELECT codice FROM md_tipi WHERE id = h.tipo_id) ftc FROM rate_fatturazione r JOIN md_righe x ON x.id = r.md_riga_id JOIN md_teste h ON h.id = x.testa_id";
+function rata_fattura_txt(array $f): string { return ($f['ftc'] ?? 'FT') . ' ' . $f['fa'] . '/' . $f['fn'] . ($f['frif'] !== '' ? ' · n. ' . $f['frif'] : '') . ' del ' . date('d/m/Y', strtotime($f['fdata'])); }
 
 /** v216/v318: fattura FT con le rate scelte ([canoneId, dal, importo?]) di un solo cliente di fatturazione. */
 function rate_genera_fattura(int $az, array $L, string $data, string $chi): array
@@ -116,9 +110,9 @@ function rate_genera_fattura(int $az, array $L, string $data, string $chi): arra
     foreach ($X as $i => [$k, $rata]) $ins->execute([$k['canone_id'], $k['id'], $rata['dal'], $rata['al'], $rata['anno'], $rata['mese'], $rata['mesi'], $rata['canone'], $k['cf_id'], $k['azienda_id'], $chi,
         $rata['calcolo'] ? json_encode($rata['calcolo'], JSON_UNESCAPED_UNICODE) : null, $k['contr_id'] ?: null, $ids[$i]]);
     $pdo->commit();
-    $n = db()->query("SELECT anno, numero FROM md_teste WHERE id = $ft")->fetch();
-    registra('rate_fatturate', count($X) . " rate fattura FT {$n['anno']}/{$n['numero']}");
-    return ['ok' => true, 'n' => count($X), 'id' => $ft, 'numero' => "FT {$n['anno']}/{$n['numero']}"];
+    $n = db()->query("SELECT h.anno, h.numero, t.codice FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.id = $ft")->fetch();
+    registra('rate_fatturate', count($X) . " rate fattura {$n['codice']} {$n['anno']}/{$n['numero']}");
+    return ['ok' => true, 'n' => count($X), 'id' => $ft, 'numero' => "{$n['codice']} {$n['anno']}/{$n['numero']}"];
 }
 
 /** Canoni con importo, con i dati del cantiere, nel formato atteso da rate_cantiere(). */

@@ -18,7 +18,11 @@ const CV_ENT = [
     'banche'    => ['tab' => 'banche',       'col' => 'banca_id',        'p' => 'cvb', 'nome' => 'Banche',          'uno' => 'banca',     'modello' => 'account.journal',      'mig' => ''],
     'clienti'   => ['tab' => 'clienti',      'col' => 'cliente_id',      'p' => 'cvk', 'nome' => 'Clienti',         'uno' => 'cliente',   'modello' => 'res.partner',          'mig' => 'soggetto'],
     'fornitori' => ['tab' => 'fornitori',    'col' => 'fornitore_id',    'p' => 'cvf', 'nome' => 'Fornitori',       'uno' => 'fornitore', 'modello' => 'res.partner',          'mig' => 'soggetto'],
+    'tipi'      => ['tab' => 'md_tipi',      'col' => 'tipo_id',         'p' => 'cvt', 'nome' => 'Tipi di fattura', 'uno' => 'tipo di fattura', 'modello' => 'account.journal', 'mig' => 'giornale'],   // v326: tipo documento → registro IVA (giornale)
 ];
+/** Colonna della descrizione nel gestionale e righe che hanno conversione (alias x). */
+function cv_desc(string $e): string { return ['clienti' => 'x.ragione_sociale', 'fornitori' => 'x.ragione_sociale', 'tipi' => 'x.nome'][$e] ?? 'x.descrizione'; }
+function cv_dove(string $e): string { return $e === 'tipi' ? " AND x.fiscale <> '' AND x.codice NOT IN ('FT', 'FF')" : ''; }
 const CV_USI = ['vendite' => 'sale', 'acquisti' => 'purchase'];
 
 function cv_indice_esiste(string $t, string $k): bool
@@ -29,27 +33,7 @@ function cv_indice_esiste(string $t, string $k): bool
 /** Schema 196: tabelle di conversione, registro delle verifiche; copia degli abbinamenti già fatti (Project, migrazione di prova, collegamento demo). */
 function cv_tabelle(PDO $pdo, string $T): void
 {
-    foreach (CV_ENT as $e => $d) {
-        $t = $d['tab']; $p = $d['p']; $c = $d['col'];
-        if (!cv_indice_esiste($t, "u_{$t}_idaz")) $pdo->exec("ALTER TABLE `$t` ADD UNIQUE KEY u_{$t}_idaz (id, azienda_id)");   // per la chiave esterna composta (riga e azienda)
-        $uso = $e === 'iva' ? "uso ENUM('', 'vendite', 'acquisti') NOT NULL DEFAULT ''," : '';
-        $usoK = $e === 'iva' ? 'uso, ' : '';
-        $usoCk = $e === 'iva' ? " AND ((sistema = 'odoo' AND uso <> '') OR (sistema = 'project' AND uso = ''))" : '';
-        $pdo->exec("CREATE TABLE IF NOT EXISTS cv_$e (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, $c INT NOT NULL,
-            sistema ENUM('project', 'odoo') NOT NULL, db VARCHAR(100) NOT NULL DEFAULT '', $uso
-            codice VARCHAR(64) NULL, descrizione VARCHAR(255) NOT NULL DEFAULT '', odoo_id INT NULL,
-            valido_dal DATE NULL, valido_al DATE NULL,
-            aperto TINYINT AS (IF(valido_al IS NULL, 1, NULL)) STORED,
-            cod_prj VARCHAR(64) AS (IF(sistema = 'project', codice, NULL)) STORED,
-            id_odoo INT AS (IF(sistema = 'odoo', odoo_id, NULL)) STORED,
-            nota VARCHAR(255) NOT NULL DEFAULT '', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(120) NOT NULL DEFAULT '',
-            UNIQUE KEY u_{$p}_riga (sistema, db, $usoK$c, aperto), UNIQUE KEY u_{$p}_prj (azienda_id, cod_prj, aperto), UNIQUE KEY u_{$p}_odoo (db, {$usoK}id_odoo, aperto),
-            KEY k_{$p}_riga ($c, azienda_id),
-            CONSTRAINT fk_{$p}_az FOREIGN KEY (azienda_id) REFERENCES aziende(id),
-            CONSTRAINT fk_{$p}_riga FOREIGN KEY ($c, azienda_id) REFERENCES `$t`(id, azienda_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-            CONSTRAINT ck_{$p}_sis CHECK (((sistema = 'project' AND db = '' AND odoo_id IS NULL AND codice IS NOT NULL AND codice <> '') OR (sistema = 'odoo' AND db <> '' AND odoo_id IS NOT NULL))$usoCk),
-            CONSTRAINT ck_{$p}_val CHECK (valido_al IS NULL OR valido_dal IS NULL OR valido_al >= valido_dal)) $T");
-    }
+    foreach (array_keys(CV_ENT) as $e) if ($e !== 'tipi') cv_crea_tabella($pdo, $T, $e);
     // registro delle verifiche: righe che non si modificano e non si cancellano (nessuna funzione del programma lo fa)
     $pdo->exec("CREATE TABLE IF NOT EXISTS ver_esecuzioni (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, passo VARCHAR(30) NOT NULL, eseguita DATETIME NOT NULL, utente VARCHAR(120) NOT NULL,
         durata DECIMAL(8,1) NOT NULL DEFAULT 0, esito ENUM('verde', 'giallo', 'rosso') NOT NULL, KEY k_vere (azienda_id, passo, eseguita),
@@ -72,6 +56,39 @@ function cv_tabelle(PDO $pdo, string $T): void
     }
 }
 
+/** Schema 197: conversione dei tipi di fattura (Project: tipo documento; Odoo: giornale del registro IVA). */
+function cv_197(PDO $pdo, string $T): void
+{
+    cv_crea_tabella($pdo, $T, 'tipi');
+    foreach (array_column($pdo->query('SELECT id FROM aziende')->fetchAll(), 'id') as $az) cv_allinea_project((int)$az, 'aggiornamento v326', true);
+    cv_copia_abbinamenti('aggiornamento v326');
+}
+/** Tabella di conversione di un'entità (con l'indice (id, azienda) sulla tabella del gestionale per la chiave composta). */
+function cv_crea_tabella(PDO $pdo, string $T, string $e): void
+{
+    $d = CV_ENT[$e]; {
+        $t = $d['tab']; $p = $d['p']; $c = $d['col'];
+        if (!cv_indice_esiste($t, "u_{$t}_idaz")) $pdo->exec("ALTER TABLE `$t` ADD UNIQUE KEY u_{$t}_idaz (id, azienda_id)");   // per la chiave esterna composta (riga e azienda)
+        $uso = $e === 'iva' ? "uso ENUM('', 'vendite', 'acquisti') NOT NULL DEFAULT ''," : '';
+        $usoK = $e === 'iva' ? 'uso, ' : '';
+        $usoCk = $e === 'iva' ? " AND ((sistema = 'odoo' AND uso <> '') OR (sistema = 'project' AND uso = ''))" : '';
+        $pdo->exec("CREATE TABLE IF NOT EXISTS cv_$e (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, $c INT NOT NULL,
+            sistema ENUM('project', 'odoo') NOT NULL, db VARCHAR(100) NOT NULL DEFAULT '', $uso
+            codice VARCHAR(64) NULL, descrizione VARCHAR(255) NOT NULL DEFAULT '', odoo_id INT NULL,
+            valido_dal DATE NULL, valido_al DATE NULL,
+            aperto TINYINT AS (IF(valido_al IS NULL, 1, NULL)) STORED,
+            cod_prj VARCHAR(64) AS (IF(sistema = 'project', codice, NULL)) STORED,
+            id_odoo INT AS (IF(sistema = 'odoo', odoo_id, NULL)) STORED,
+            nota VARCHAR(255) NOT NULL DEFAULT '', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(120) NOT NULL DEFAULT '',
+            UNIQUE KEY u_{$p}_riga (sistema, db, $usoK$c, aperto), UNIQUE KEY u_{$p}_prj (azienda_id, cod_prj, aperto), " . ($e === 'tipi' ? "KEY k_{$p}_odoo (db, id_odoo)" : "UNIQUE KEY u_{$p}_odoo (db, {$usoK}id_odoo, aperto)") . ",
+            KEY k_{$p}_riga ($c, azienda_id),
+            CONSTRAINT fk_{$p}_az FOREIGN KEY (azienda_id) REFERENCES aziende(id),
+            CONSTRAINT fk_{$p}_riga FOREIGN KEY ($c, azienda_id) REFERENCES `$t`(id, azienda_id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+            CONSTRAINT ck_{$p}_sis CHECK (((sistema = 'project' AND db = '' AND odoo_id IS NULL AND codice IS NOT NULL AND codice <> '') OR (sistema = 'odoo' AND db <> '' AND odoo_id IS NOT NULL))$usoCk),
+            CONSTRAINT ck_{$p}_val CHECK (valido_al IS NULL OR valido_dal IS NULL OR valido_al >= valido_dal)) $T");
+    }
+}
+
 /* ---------- Project: una conversione aperta per ogni riga che ha un codice di Project ---------- */
 /**
  * Allinea le conversioni verso Project ai codici del gestionale (finché i codici coincidono con quelli di Project) e, per clienti e fornitori,
@@ -80,12 +97,16 @@ function cv_tabelle(PDO $pdo, string $T): void
 function cv_allinea_project(int $az, string $chi, bool $iniziale = false): array
 {
     $pdo = db(); $n = ['nuove' => 0, 'chiuse' => 0, 'descrizioni' => 0]; $oggi = gmdate('Y-m-d'); $ora = gmdate('Y-m-d H:i:s');
-    $PD = []; foreach (['anagrafe', 'conti', 'aliquote', 'pagament', 'banche'] as $tb) foreach (prji_righe($tb) as $d) { $k = (string)($d['CODICE'] ?? ''); if ($k !== '') $PD[$tb][$k] = prji_t($d['DESCRIZION'] ?? ''); }
+    $PD = []; foreach (['anagrafe', 'conti', 'aliquote', 'pagament', 'banche', 'docana'] as $tb) foreach (prji_righe($tb) as $d) { $k = (string)($d['CODICE'] ?? ''); if ($k !== '') $PD[$tb][$k] = prji_t($d['DESCRIZION'] ?? ''); }
     foreach (CV_ENT as $e => $d) {
         $c = $d['col']; $t = $d['tab'];
         if ($e === 'clienti' || $e === 'fornitori') { $at = $t . '_amm';
             $G = $pdo->query("SELECT x.id, a.codice_project codice, x.ragione_sociale descrizione FROM $t x JOIN $at a ON a.$c = x.id WHERE x.azienda_id = $az AND a.codice_project IS NOT NULL AND a.codice_project <> ''")->fetchAll();
             $src = 'anagrafe';
+        } elseif ($e === 'tipi') {   // solo i tipi di fattura che esistono anche in Project
+            if (!tabella_esiste('cv_tipi') || !colonna_esiste('md_tipi', 'fiscale')) continue;
+            if (!(int)$pdo->query("SELECT COUNT(*) FROM pdc WHERE azienda_id = $az")->fetchColumn()) continue;   // azienda senza dati di Project (la copia di Project è di una sola ditta)
+            $G = array_values(array_filter($pdo->query("SELECT x.id, x.codice, x.nome descrizione FROM md_tipi x WHERE x.azienda_id = $az" . cv_dove('tipi'))->fetchAll(), fn($g) => isset($PD['docana'][(string)$g['codice']]))); $src = 'docana';
         } else { $G = $pdo->query("SELECT id, codice, descrizione FROM $t WHERE azienda_id = $az")->fetchAll(); $src = ['conti' => 'conti', 'iva' => 'aliquote', 'pagamenti' => 'pagament', 'banche' => 'banche'][$e]; }
         $A = []; foreach ($pdo->query("SELECT id, $c rid, codice, descrizione FROM cv_$e WHERE azienda_id = $az AND sistema = 'project' AND valido_al IS NULL") as $r) $A[(int)$r['rid']] = $r;
         $V = []; foreach ($G as $g) $V[(int)$g['id']] = $g;
@@ -109,11 +130,16 @@ function cv_copia_abbinamenti(string $chi): array
     $pdo = db(); $n = ['copiati' => 0, 'gia' => 0, 'senza_riga' => 0, 'in_conflitto' => 0];
     if (!tabella_esiste('odoo_mig_rif')) return $n;
     $mig = impostazione('odoo_mig_db', ''); if ($mig === '') return $n;
-    $st = $pdo->prepare("SELECT tipo, codice, odoo_id, aggiornato FROM odoo_mig_rif WHERE db = ? AND tipo IN ('conto', 'iva', 'pagamento', 'soggetto')"); $st->execute([$mig]);
-    foreach ($st->fetchAll() as $r) {
+    $st = $pdo->prepare("SELECT tipo, codice, odoo_id, aggiornato FROM odoo_mig_rif WHERE db = ? AND tipo IN ('conto', 'iva', 'pagamento', 'soggetto')"); $st->execute([$mig]); $RR = $st->fetchAll();
+    if (tabella_esiste('cv_tipi')) {   // v326: tipo di fattura → causale contabile di Project → registro IVA → giornale abbinato nella migrazione
+        $st = $pdo->prepare("SELECT codice, odoo_id, aggiornato FROM odoo_mig_rif WHERE db = ? AND tipo = 'giornale'"); $st->execute([$mig]); $GI = []; foreach ($st->fetchAll() as $g) $GI[(string)$g['codice']] = $g;
+        $CR = []; foreach (prji_righe('causali') as $c) $CR[(string)($c['CODICE'] ?? '')] = prji_t($c['CODREGIVA'] ?? '');
+        foreach (prji_righe('docana') as $d) { $reg = $CR[prji_t($d['CAUCONT'] ?? '')] ?? ''; if ($reg !== '' && isset($GI[$reg])) $RR[] = ['tipo' => 'giornale', 'codice' => (string)$d['CODICE'], 'odoo_id' => $GI[$reg]['odoo_id'], 'aggiornato' => $GI[$reg]['aggiornato'], 'molti' => 1]; }
+    }
+    foreach ($RR as $r) {
         $cod = (string)$r['codice']; $uso = '';
         if ($r['tipo'] === 'iva') { [$cod, $va] = array_pad(explode('|', $cod, 2), 2, ''); $uso = $va === 'V' ? 'vendite' : ($va === 'A' ? 'acquisti' : ''); if ($uso === '') continue; }
-        $e = ['conto' => 'conti', 'iva' => 'iva', 'pagamento' => 'pagamenti', 'soggetto' => (($cod[0] ?? '') === 'C' ? 'clienti' : 'fornitori')][$r['tipo']]; $c = CV_ENT[$e]['col'];
+        $e = ['conto' => 'conti', 'iva' => 'iva', 'pagamento' => 'pagamenti', 'giornale' => 'tipi', 'soggetto' => (($cod[0] ?? '') === 'C' ? 'clienti' : 'fornitori')][$r['tipo']]; $c = CV_ENT[$e]['col'];
         $p = $pdo->prepare("SELECT azienda_id, $c rid FROM cv_$e WHERE sistema = 'project' AND codice = ? AND valido_al IS NULL"); $p->execute([$cod]); $P = $p->fetchAll();
         if (count($P) !== 1) { $n['senza_riga']++; continue; }
         $x = $pdo->prepare("SELECT odoo_id FROM cv_$e WHERE sistema = 'odoo' AND db = ? AND $c = ?" . ($e === 'iva' ? ' AND uso = ?' : '') . ' AND valido_al IS NULL');
@@ -150,7 +176,7 @@ function cv_odoo_registra(string $e, int $az, int $rid, int $odooId, string $uso
 /** Campi letti da Odoo per codice e descrizione, per modello. */
 function cv_odoo_campi(string $e): array
 {
-    return ['conti' => ['code', 'name'], 'iva' => ['name', 'description'], 'pagamenti' => ['name', 'name'], 'banche' => ['code', 'name'], 'clienti' => ['ref', 'name'], 'fornitori' => ['ref', 'name']][$e];
+    return ['conti' => ['code', 'name'], 'iva' => ['name', 'description'], 'pagamenti' => ['name', 'name'], 'banche' => ['code', 'name'], 'clienti' => ['ref', 'name'], 'fornitori' => ['ref', 'name'], 'tipi' => ['code', 'name']][$e];
 }
 function cv_odoo_testo($v): string { return is_array($v) ? (string)($v[1] ?? '') : ($v === false || $v === null ? '' : trim(strip_tags((string)$v))); }
 /** Legge da Odoo (database del collegamento) codice e descrizione delle conversioni verso Odoo; segnala quelle il cui id non esiste più. */
@@ -175,7 +201,8 @@ function cv_odoo_cerca(string $e, string $q, int $az, string $uso): array
     $q = trim($q); if ($q !== '') $dom = ['|', [$fc, 'ilike', $q], [$fd, 'ilike', $q]];
     if ($e === 'iva') $dom[] = ['type_tax_use', '=', CV_USI[$uso] ?? 'sale'];
     if ($e === 'banche') $dom[] = ['type', '=', 'bank'];
-    if (in_array($e, ['conti', 'iva', 'banche'], true)) { try { $comp = ol_azienda_odoo($az); $dom[] = $e === 'conti' ? ['company_ids', 'in', [$comp]] : ['company_id', '=', $comp]; } catch (RuntimeException $x) {} }
+    if ($e === 'tipi') $dom[] = ['type', 'in', ['sale', 'purchase']];
+    if (in_array($e, ['conti', 'iva', 'banche', 'tipi'], true)) { try { $comp = ol_azienda_odoo($az); $dom[] = $e === 'conti' ? ['company_ids', 'in', [$comp]] : ['company_id', '=', $comp]; } catch (RuntimeException $x) {} }
     $kw = ['fields' => array_values(array_unique([$fc, $fd])), 'limit' => 40, 'order' => $e === 'conti' || $e === 'banche' ? 'code' : 'name'];
     $L = ol_x($d['modello'], 'search_read', [$dom], $kw);
     return array_map(fn($x) => ['id' => (int)$x['id'], 'codice' => cv_odoo_testo($x[$fc]), 'descrizione' => cv_odoo_testo($x[$fd])], $L);
@@ -187,10 +214,10 @@ function cv_elenco(int $az, string $e, string $q, string $filtro, int $pag): arr
 {
     if (!isset(CV_ENT[$e])) errore('Tabella non prevista.');
     $d = CV_ENT[$e]; $t = $d['tab']; $c = $d['col']; $pdo = db();
-    $desc = in_array($e, ['clienti', 'fornitori'], true) ? 'x.ragione_sociale' : 'x.descrizione';
+    $desc = cv_desc($e);
     $cod = in_array($e, ['clienti', 'fornitori'], true) ? "COALESCE(a.codice_project, '')" : 'x.codice';
     $join = in_array($e, ['clienti', 'fornitori'], true) ? "LEFT JOIN {$t}_amm a ON a.$c = x.id" : '';
-    $W = ['x.azienda_id = ?']; $P = [$az];
+    $W = ['x.azienda_id = ?' . cv_dove($e)]; $P = [$az];
     if ($q !== '') { foreach (preg_split('/\s+/', $q) as $w) { $W[] = "(CONCAT_WS(' ', $cod, $desc) LIKE ? OR EXISTS (SELECT 1 FROM cv_$e v WHERE v.$c = x.id AND v.valido_al IS NULL AND CONCAT_WS(' ', v.codice, v.descrizione) LIKE ?))"; $P[] = "%$w%"; $P[] = "%$w%"; } }
     $ex = fn($s) => "EXISTS (SELECT 1 FROM cv_$e v WHERE v.$c = x.id AND v.valido_al IS NULL AND v.sistema = '$s')";
     if ($filtro === 'senza_project') $W[] = 'NOT ' . $ex('project');
@@ -204,7 +231,7 @@ function cv_elenco(int $az, string $e, string $q, string $filtro, int $pag): arr
     $T = null; try { $T = ol_disponibile() ? ol_target() : null; } catch (RuntimeException $x) { $T = null; }
     $sti = $pdo->prepare("SELECT COUNT(*) FROM cv_$e WHERE azienda_id = ? AND valido_al IS NULL AND sistema = ?");
     $conta = []; foreach (['project', 'odoo'] as $s) { $sti->execute([$az, $s]); $conta[$s] = (int)$sti->fetchColumn(); }
-    $stt = $pdo->prepare("SELECT COUNT(*) FROM $t WHERE azienda_id = ?"); $stt->execute([$az]);
+    $stt = $pdo->prepare("SELECT COUNT(*) FROM $t x WHERE x.azienda_id = ?" . cv_dove($e)); $stt->execute([$az]);
     return ['ent' => $e, 'nome' => $d['nome'], 'totale' => $tot, 'righeTabella' => (int)$stt->fetchColumn(), 'conta' => $conta, 'pagina' => $pag, 'perPagina' => CV_PAG, 'iva' => $e === 'iva',
         'odooDb' => $T ? $T['db'] : '', 'odooRif' => $T ? ($T['rif'] ?? '') : '',
         'righe' => array_map(fn($r) => ['id' => (int)$r['id'], 'codice' => (string)$r['codice'], 'descrizione' => (string)$r['descrizione'], 'attivo' => (int)$r['attivo'],
@@ -232,7 +259,7 @@ function cv_salva_odoo(int $az, string $e, int $rid, int $odooId, string $uso, s
     if (!$x) errore('Il record di Odoo non esiste.');
     $T = ol_target(); $c = CV_ENT[$e]['col'];
     $st = db()->prepare("SELECT $c FROM cv_$e WHERE sistema = 'odoo' AND db = ? AND odoo_id = ? AND valido_al IS NULL" . ($e === 'iva' ? ' AND uso = ?' : '') . " AND $c <> ?");
-    $st->execute(array_merge([$T['db'], $odooId], $e === 'iva' ? [$uso] : [], [$rid])); if ($o = $st->fetchColumn()) errore("Questo record di Odoo è già abbinato a un altro " . CV_ENT[$e]['uno'] . " del gestionale (id $o): un codice esterno corrisponde a un solo codice del gestionale.");
+    $st->execute(array_merge([$T['db'], $odooId], $e === 'iva' ? [$uso] : [], [$rid])); if ($e !== 'tipi' && ($o = $st->fetchColumn())) errore("Questo record di Odoo è già abbinato a un altro " . CV_ENT[$e]['uno'] . " del gestionale (id $o): un codice esterno corrisponde a un solo codice del gestionale.");
     db()->beginTransaction();
     try { cv_odoo_registra($e, $az, $rid, $odooId, $uso, $chi, 'scelto a mano', $T['db'], mb_substr(cv_odoo_testo($x[$fc]), 0, 64) ?: null, cv_odoo_testo($x[$fd])); db()->commit(); }
     catch (Throwable $x) { db()->rollBack(); throw $x; }
@@ -284,7 +311,8 @@ function vm_coppie(int $az): array
         'banche' => [$prj('banche'), $cod("SELECT codice FROM banche WHERE azienda_id = $az")],
         'clienti' => [$prj('anagrafe', 'C'), $cod("SELECT codice_project FROM clienti_amm WHERE azienda_id = $az AND codice_project IS NOT NULL")],
         'fornitori' => [$prj('anagrafe', 'F'), $cod("SELECT codice_project FROM fornitori_amm WHERE azienda_id = $az AND codice_project IS NOT NULL")],
-    ];
+    ] + (colonna_esiste('md_tipi', 'fiscale') ? ['tipi di fattura' => [array_values(array_map(fn($d) => (string)$d['CODICE'], array_filter(prji_righe('docana'), fn($d) => in_array((string)($d['TIPO'] ?? ''), ['F', 'N'], true) && !empty($d['CONTAB'])))),
+        $cod("SELECT x.codice FROM md_tipi x WHERE x.azienda_id = $az" . cv_dove('tipi'))]] : []);
 }
 function vm_codici(int $az): array
 {
@@ -330,8 +358,9 @@ function vm_conv_project(int $az): array
     foreach (CV_ENT as $e => $d) { $c = $d['col']; $t = $d['tab'];
         $q = in_array($e, ['clienti', 'fornitori'], true)
             ? "SELECT x.id, a.codice_project codice, v.codice conv FROM $t x JOIN {$t}_amm a ON a.$c = x.id LEFT JOIN cv_$e v ON v.$c = x.id AND v.sistema = 'project' AND v.valido_al IS NULL WHERE x.azienda_id = $az AND a.codice_project IS NOT NULL"
-            : "SELECT x.id, x.codice, v.codice conv FROM $t x LEFT JOIN cv_$e v ON v.$c = x.id AND v.sistema = 'project' AND v.valido_al IS NULL WHERE x.azienda_id = $az";
-        foreach ($pdo->query($q) as $r) { $n++;
+            : "SELECT x.id, x.codice, v.codice conv FROM $t x LEFT JOIN cv_$e v ON v.$c = x.id AND v.sistema = 'project' AND v.valido_al IS NULL WHERE x.azienda_id = $az" . cv_dove($e);
+        if ($e === 'tipi') { if (!tabella_esiste('cv_tipi')) continue; $PT = []; foreach (prji_righe('docana') as $dd) $PT[(string)($dd['CODICE'] ?? '')] = 1; }
+        foreach ($pdo->query($q) as $r) { if ($e === 'tipi' && !isset($PT[(string)$r['codice']])) continue; $n++;
             if ($r['conv'] === null) vm_diff($D, $d['nome'], (string)$r['codice'], 'manca la conversione verso Project', $r['codice'], '');
             elseif ((string)$r['conv'] !== (string)$r['codice']) vm_diff($D, $d['nome'], (string)$r['codice'], 'codice nella conversione diverso', $r['codice'], $r['conv']); }
         foreach ($pdo->query(in_array($e, ['clienti', 'fornitori'], true)
@@ -347,12 +376,13 @@ function vm_conv_odoo(int $az): array
     $pdo = db(); $D = []; $n = 0;
     foreach (CV_ENT as $e => $d) { $c = $d['col']; $t = $d['tab'];
         if ($e === 'banche') continue;   // le banche diventano giornali di Odoo: abbinamento non ancora previsto nella migrazione
+        if ($e === 'tipi') { if (!tabella_esiste('cv_tipi')) continue; $only .= cv_dove('tipi'); }
         $att = colonna_esiste($t, 'attivo') ? ' AND x.attivo = 1' : '';
         $only = in_array($e, ['clienti', 'fornitori'], true) ? " AND EXISTS (SELECT 1 FROM cv_$e p WHERE p.$c = x.id AND p.sistema = 'project' AND p.valido_al IS NULL)" : '';
         if ($e === 'conti') $only .= ' AND NOT EXISTS (SELECT 1 FROM pdc f WHERE f.padre_id = x.id)';   // solo i conti movimentabili (senza sottoconti)
         $usi = $e === 'iva' ? ['vendite', 'acquisti'] : [''];
         foreach ($usi as $uso) {
-            $st = $pdo->prepare("SELECT x.id, " . (in_array($e, ['clienti', 'fornitori'], true) ? 'x.ragione_sociale' : "CONCAT(x.codice, ' ', x.descrizione)") . " nome FROM $t x WHERE x.azienda_id = ?$att$only
+            $st = $pdo->prepare("SELECT x.id, " . (in_array($e, ['clienti', 'fornitori'], true) ? 'x.ragione_sociale' : "CONCAT(x.codice, ' ', " . cv_desc($e) . ")") . " nome FROM $t x WHERE x.azienda_id = ?$att$only
                 AND NOT EXISTS (SELECT 1 FROM cv_$e v WHERE v.$c = x.id AND v.sistema = 'odoo' AND v.db = ? AND v.valido_al IS NULL" . ($e === 'iva' ? ' AND v.uso = ?' : '') . ')');
             $st->execute(array_merge([$az, $db], $e === 'iva' ? [$uso] : [])); $M = $st->fetchAll();
             $st = $pdo->prepare("SELECT COUNT(*) FROM $t x WHERE x.azienda_id = ?$att$only"); $st->execute([$az]); $n += (int)$st->fetchColumn();

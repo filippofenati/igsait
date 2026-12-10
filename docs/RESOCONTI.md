@@ -2,6 +2,18 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v326 — 11/12/2026 — Le fatture con i tipi di Project (VI, VF, … FA, FP, …)
+
+- Al posto di FT e FF il gestionale ha i **15 tipi di fattura di Project**, ognuno con il suo numero interno per anno:
+  - vendite: VI immediata, VF differita (da DDT), VA acconto, VC cespite, VE da emettere, NC nota di credito;
+  - acquisti: FA, FP professionista, FC cespite, FR da ricevere, F7 servizi dall'estero, F8 intracomunitaria, NF, NR, N8 note di credito.
+- Tipo proposto: **VI** per canoni, SAL, extra e ordini; **VF** quando si evade un DDT; **FA** per le fatture dei fornitori, **FP** se il fornitore ha la ritenuta d'acconto.
+- Sulla **bozza** di una fattura il tipo si può cambiare (menu accanto al numero): prende il numero interno del nuovo tipo.
+- Le FT e FF già fatte restano come sono (numeri e collegamenti), ma non si usano più per i documenti nuovi.
+- Le **note di credito** tolgono ricavi o costi in analitica e nel riepilogo del cantiere; in Odoo vanno come note di credito.
+- Verso Odoo ogni documento porta il **tipo del gestionale** (campo «Tipo documento del gestionale») e va nel **registro IVA** del tipo, preso dalla nuova tabella di conversione «Tipi di fattura» (VI, VF, … → Vendite; FA, FP, … → Acquisti; F7 → Acquisti servizi estero; F8, N8 → Acquisti CEE).
+- Provato nell'ambiente di prova: fattura dai canoni diventata VI 2026/1, arrivata in Odoo demo come bozza nel registro Vendite con tipo VI (nessun invio allo SDI).
+
 ## v325 — 11/12/2026 — Tabelle di conversione verso Project e Odoo, verifica della migrazione
 
 - In **Amministrazione › Collegamento Odoo** ci sono due nuovi riquadri.

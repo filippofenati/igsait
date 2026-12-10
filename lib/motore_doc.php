@@ -11,12 +11,83 @@ const MD_CICLI = ['attivo' => 'Ciclo attivo (clienti)', 'passivo' => 'Ciclo pass
 const MD_STATI = ['in_autorizzazione' => 'In autorizzazione', 'autorizzato' => 'Autorizzato', 'rifiutato' => 'Rifiutato', 'bozza' => 'Bozza', 'confermato' => 'Da evadere', 'parziale' => 'Evaso in parte', 'evaso' => 'Evaso', 'chiuso' => 'Chiuso', 'annullato' => 'Annullato'];
 const MD_LUOGHI = ['' => '—', 'magazzino' => 'Magazzino', 'mezzo' => 'Mezzo / furgone', 'cantiere' => 'Cantiere', 'esterno' => 'Esterno (fornitore / cliente)'];
 /** v217: tipi del motore usati nel Facility (senza magazzino): ordine al fornitore (da RdA autorizzata), DDT e fattura del fornitore, fattura al cliente. */
-const MD_TIPI_FACILITY = ['OF', 'DF', 'FF', 'FT'];
+const MD_TIPI_FACILITY = ['OF', 'DF', 'FF', 'FT', 'VI', 'VF', 'VA', 'VC', 'VE', 'NC', 'FA', 'FP', 'FC', 'FR', 'F7', 'F8', 'NF', 'NR', 'N8'];
+/**
+ * v326: tipi delle fatture, gli stessi di Project (solo fatture di vendita e di acquisto): [codice, nome, ciclo, fiscale (fattura | nota), evadibile da, ordine].
+ * «da FT» / «da FF» = evadibile dagli stessi documenti delle vecchie FT / FF. FT e FF restano per i documenti già fatti ma non si usano più.
+ */
+const MD_TIPI_FATTURE = [
+    ['VI', 'Fattura immediata', 'attivo', 'fattura', 'da FT senza DDT', 30],
+    ['VF', 'Fattura differita (da DDT)', 'attivo', 'fattura', 'DDT', 31],
+    ['VA', 'Fattura di acconto', 'attivo', 'fattura', '', 32],
+    ['VC', 'Fattura di vendita di un cespite', 'attivo', 'fattura', '', 33],
+    ['VE', 'Fattura a cliente da emettere', 'attivo', 'fattura', '', 34],
+    ['NC', 'Nota di credito a cliente', 'attivo', 'nota', '', 35],
+    ['FA', 'Fattura di acquisto', 'passivo', 'fattura', 'da FF', 60],
+    ['FP', 'Fattura di professionista', 'passivo', 'fattura', 'da FF', 61],
+    ['FC', 'Fattura di acquisto di un cespite', 'passivo', 'fattura', 'da FF', 62],
+    ['FR', 'Fattura di acquisto da ricevere', 'passivo', 'fattura', '', 63],
+    ['F7', 'Fattura di acquisto di servizi dall\'estero', 'passivo', 'fattura', 'da FF', 64],
+    ['F8', 'Fattura di acquisto intracomunitaria di merci', 'passivo', 'fattura', 'da FF', 65],
+    ['NF', 'Nota di credito di fornitore', 'passivo', 'nota', '', 66],
+    ['NR', 'Nota di credito da ricevere', 'passivo', 'nota', '', 67],
+    ['N8', 'Nota di credito intracomunitaria di merci', 'passivo', 'nota', '', 68],
+];
+/** Famiglia del tipo nelle query (alias t di md_tipi): FT per le fatture e note a cliente, FF per quelle dei fornitori, altrimenti il codice. */
+const MD_FAM_SQL = "IF(t.fiscale <> '', IF(t.ciclo = 'attivo', 'FT', 'FF'), t.codice)";
+/** Tipi delle fatture dell'azienda (creati se mancano) e vecchi FT e FF non più usabili per i nuovi documenti. */
+function md_fatture_tipi(int $az): void
+{
+    $pdo = db(); if (!colonna_esiste('md_tipi', 'fiscale')) return;
+    $ev = []; foreach ($pdo->query("SELECT codice, evadibile_da FROM md_tipi WHERE azienda_id = $az AND codice IN ('FT', 'FF')") as $r) $ev[$r['codice']] = $r['evadibile_da'];
+    $base = []; foreach (MD_TIPI_BASE as $t) $base[$t[0]] = $t[6] . ($t[0] === 'FF' ? ',RP,CP' : '');
+    $ins = $pdo->prepare('INSERT IGNORE INTO md_tipi (azienda_id, codice, nome, ciclo, intestatario, causali, valorizzato, evadibile_da, ordine, destinazione, fiscale) VALUES (?, ?, ?, ?, ?, \'\', 1, ?, ?, \'\', ?)');
+    foreach (MD_TIPI_FATTURE as [$c, $n, $ci, $fi, $da, $o]) {
+        $e = $da === 'da FF' ? ($ev['FF'] ?? $base['FF']) : ($da === 'da FT senza DDT' ? implode(',', array_diff(explode(',', $ev['FT'] ?? $base['FT']), ['DDT'])) : $da);
+        $ins->execute([$az, $c, $n, $ci, $ci === 'attivo' ? 'cliente' : 'fornitore', trim($e, ','), $o, $fi]);
+    }
+    $pdo->exec("UPDATE md_tipi SET fiscale = 'fattura', attivo = 0 WHERE azienda_id = $az AND codice IN ('FT', 'FF') AND (fiscale = '' OR attivo = 1)");
+}
+/** Schema 197: colonna «fiscale» dei tipi (fattura o nota) e tipi delle fatture di Project in ogni azienda. */
+function md_197(PDO $pdo): void
+{
+    if (!colonna_esiste('md_tipi', 'fiscale')) $pdo->exec("ALTER TABLE md_tipi ADD fiscale ENUM('', 'fattura', 'nota') NOT NULL DEFAULT '' AFTER ciclo,
+        ADD CONSTRAINT ck_mdt_fisc CHECK (fiscale = '' OR ciclo IN ('attivo', 'passivo'))");
+    foreach ($pdo->query('SELECT id FROM aziende')->fetchAll(PDO::FETCH_COLUMN) as $az) md_fatture_tipi((int)$az);
+}
+/** Tipo e famiglia di un codice di tipo dell'azienda: ['fiscale' => '', 'ciclo' => …, 'fam' => 'FT' | 'FF' | codice]. */
+function md_fam(int $az, string $cod): array
+{
+    static $C = []; $k = "$az|$cod"; if (isset($C[$k])) return $C[$k];
+    $st = db()->prepare('SELECT ciclo, fiscale FROM md_tipi WHERE azienda_id = ? AND codice = ?'); $st->execute([$az, $cod]); $t = $st->fetch() ?: ['ciclo' => '', 'fiscale' => ''];
+    return $C[$k] = ['ciclo' => $t['ciclo'], 'fiscale' => $t['fiscale'], 'fam' => $t['fiscale'] !== '' ? ($t['ciclo'] === 'attivo' ? 'FT' : 'FF') : $cod];
+}
+/**
+ * Tipo di fattura proposto quando il programma chiede «FT» o «FF» (tipi non più usati): VF dal DDT, altrimenti VI;
+ * FP se il fornitore ha la ritenuta d'acconto nei dati amministrativi, altrimenti FA. Gli altri codici restano.
+ */
+function md_tipo_fattura(int $az, string $cod, ?int $fornitore = null, bool $daDdt = false): string
+{
+    if (!colonna_esiste('md_tipi', 'fiscale')) return $cod;
+    if ($cod === 'FT') return $daDdt ? 'VF' : 'VI';
+    if ($cod === 'FF') {
+        $rit = $fornitore ? (int)db()->query('SELECT ritenuta FROM fornitori_amm WHERE fornitore_id = ' . (int)$fornitore)->fetchColumn() : 0;
+        return $rit ? 'FP' : 'FA';
+    }
+    return $cod;
+}
 /** Tipi del Facility dell'azienda (creati se mancano, con la definizione di base). */
 function md_fac_tipi(int $az): void
 {
     $ins = db()->prepare('INSERT IGNORE INTO md_tipi (azienda_id, codice, nome, ciclo, intestatario, causali, valorizzato, evadibile_da, ordine, destinazione) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-    foreach (MD_TIPI_BASE as $t) if (in_array($t[0], MD_TIPI_FACILITY, true)) $ins->execute([$az, $t[0], $t[1], $t[2], $t[3], $t[4], $t[5], $t[6] . ($t[0] === 'FF' ? ',RP,CP' : ''), $t[7], $t[8]]);
+    foreach (MD_TIPI_BASE as $t) if (in_array($t[0], MD_TIPI_FACILITY, true) && !in_array($t[0], ['FT', 'FF'], true)) $ins->execute([$az, $t[0], $t[1], $t[2], $t[3], $t[4], $t[5], $t[6] . ($t[0] === 'FF' ? ',RP,CP' : ''), $t[7], $t[8]]);
+    md_fatture_tipi_se_mancano($az);
+}
+/** I tipi delle fatture si creano solo se ne manca qualcuno (una lettura a ogni apertura dei documenti). */
+function md_fatture_tipi_se_mancano(int $az): void
+{
+    if (!colonna_esiste('md_tipi', 'fiscale')) return;
+    if ((int)db()->query("SELECT COUNT(*) FROM md_tipi WHERE azienda_id = $az AND fiscale <> '' AND codice NOT IN ('FT', 'FF')")->fetchColumn() < count(MD_TIPI_FATTURE)) md_fatture_tipi($az);
 }
 /** v212: tipi che non si creano da «Nuovo documento» ma solo dal documento d'origine (indicato). */
 const MD_SOLO_DA = ['OF' => "una richiesta d'acquisto autorizzata", 'CON' => 'la contabilità del cantiere', 'LIF' => 'Acquisti → Listini fornitori', 'RP' => 'Costi formazione e visite / Costi mezzi e attrezzature', 'CP' => 'Acquisti → Contratti passivi'];
@@ -136,7 +207,8 @@ function md_inizializza(int $az, string $chi = 'sistema'): void
     foreach (MD_CAUSALI_BASE as $c) $ins->execute(array_merge([$az], $c));
     $nuovo = !(int)$pdo->query("SELECT COUNT(*) FROM md_tipi WHERE azienda_id = $az")->fetchColumn();
     $ins = $pdo->prepare('INSERT IGNORE INTO md_tipi (azienda_id, codice, nome, ciclo, intestatario, causali, valorizzato, evadibile_da, ordine, destinazione) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-    foreach (MD_TIPI_BASE as $t) $ins->execute(array_merge([$az], $t));
+    foreach (MD_TIPI_BASE as $t) if (!in_array($t[0], ['FT', 'FF'], true) || !colonna_esiste('md_tipi', 'fiscale')) $ins->execute(array_merge([$az], $t));   // v326: FT e FF sostituiti dai tipi delle fatture
+    md_fatture_tipi_se_mancano($az);
     if (!$nuovo) $pdo->exec("UPDATE md_tipi SET causali = 'RETT_MENO,RETT_PIU,RETT_MENO_MZ,RETT_PIU_MZ' WHERE azienda_id = $az AND codice = 'RI' AND causali = 'RETT_MENO,RETT_PIU'");   // v305: rettifiche dei furgoni
     if (!$nuovo && impostazione("md_v68_$az", '') === '') {   // il reso dal furgone evade la lista di rientro
         $pdo->exec("UPDATE md_tipi SET evadibile_da = TRIM(BOTH ',' FROM CONCAT(evadibile_da, ',LR')) WHERE azienda_id = $az AND codice = 'RS' AND FIND_IN_SET('LR', evadibile_da) = 0");
@@ -164,6 +236,7 @@ function md_numero_nuovo(int $az, int $tipo, int $anno): int
 /** Crea un documento (testa + righe). $h: campi della testa; $R: righe [articolo_id, descrizione, um, quantita, prezzo, sconto, iva, cantiere_id, origine_riga_id, qta_disp, note]. */
 function md_crea(int $az, string $tipoCod, array $h, array $R, string $chi): int
 {
+    $tipoCod = md_tipo_fattura($az, $tipoCod, isset($h['fornitore_id']) ? (int)$h['fornitore_id'] : null);   // v326: «FT» / «FF» = tipo di fattura proposto
     $t = md_tipo($az, $tipoCod); $pdo = db();
     $data = $h['data'] ?? pr_oggi(); $anno = (int)substr($data, 0, 4);
     if (!array_key_exists('causale_id', $h)) { $cc = array_values(array_filter(explode(',', $t['causali']))); $h['causale_id'] = $cc ? (md_causale_cod($az, $cc[0])['id'] ?? null) : null; }
@@ -270,7 +343,7 @@ function md_annulla(int $id, string $chi): void
 /** Documento completo per il browser. */
 function md_json(int $id): array
 {
-    $h = db()->query("SELECT h.*, t.codice tc, t.nome tn, t.ciclo, t.intestatario, t.valorizzato, t.causali tcaus, c.codice cc, c.nome cn, c.da_tipo, c.a_tipo, cl.ragione_sociale cli, f.ragione_sociale forn, k.codice kc, k.descrizione kd,
+    $h = db()->query("SELECT h.*, t.codice tc, t.nome tn, t.ciclo, " . (colonna_esiste('md_tipi', 'fiscale') ? 't.fiscale' : "''") . " fiscale, t.intestatario, t.valorizzato, t.causali tcaus, c.codice cc, c.nome cn, c.da_tipo, c.a_tipo, cl.ragione_sociale cli, f.ragione_sociale forn, k.codice kc, k.descrizione kd,
         CONCAT(d.cognome, ' ', d.nome) cs, rd.anno rda_a, rd.numero rda_n, aq.codice aq_c, aq.codice_committente aq_cc, att.codice att_c, att.codice_committente att_cc FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN md_causali c ON c.id = h.causale_id LEFT JOIN clienti cl ON cl.id = h.cliente_id
         LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN cantieri k ON k.id = h.cantiere_id LEFT JOIN v_dipendenti_strade d ON d.id = h.caposquadra_id LEFT JOIN v_rda rd ON rd.id = h.rda_id LEFT JOIN str_accordi_quadro aq ON aq.id = h.aq_id LEFT JOIN str_attuativi att ON att.id = h.att_id WHERE h.id = $id")->fetch();
     if (!$h) errore('Documento non trovato.', 404);
@@ -295,14 +368,14 @@ function md_json(int $id): array
     $G = $h['orig_tipo'] === 'magazzino' && $h['orig_id'] ? mag_giacenze((int)$h['azienda_id'], 'magazzino', (int)$h['orig_id']) : [];
     $RIS = $G ? md_riservate((int)$h['azienda_id'], (int)$h['orig_id']) : [];
     $libera = fn($a) => !$a || !$G ? null : round(($G[$a] ?? 0) - array_sum(array_filter($RIS[$a] ?? [], fn($q, $k) => $k !== (int)($h['cantiere_id'] ?? 0), ARRAY_FILTER_USE_BOTH)), 3);
-    return ['id' => $id, 'tipo' => $h['tc'], 'tipoNome' => $h['tn'], 'ciclo' => $h['ciclo'], 'intestatario' => $h['intestatario'], 'valorizzato' => (int)$h['valorizzato'], 'causaliAmmesse' => array_values(array_filter(explode(',', $h['tcaus']))),
+    return ['id' => $id, 'tipo' => $h['tc'], 'tipoNome' => $h['tn'], 'ciclo' => $h['ciclo'], 'fiscale' => $h['fiscale'], 'famiglia' => $h['fiscale'] !== '' ? ($h['ciclo'] === 'attivo' ? 'FT' : 'FF') : $h['tc'], 'intestatario' => $h['intestatario'], 'valorizzato' => (int)$h['valorizzato'], 'causaliAmmesse' => array_values(array_filter(explode(',', $h['tcaus']))),
         'numero' => $h['tc'] . ' ' . $h['anno'] . '/' . $h['numero'], 'data' => $h['data'], 'stato' => $h['stato'], 'causaleId' => (int)($h['causale_id'] ?? 0), 'causale' => $h['cc'] ? $h['cc'] . ' · ' . $h['cn'] : '', 'daTipo' => $h['da_tipo'] ?? '', 'aTipo' => $h['a_tipo'] ?? '',
         'clienteId' => (int)($h['cliente_id'] ?? 0), 'cliente' => $h['cli'] ?? '', 'fornitoreId' => (int)($h['fornitore_id'] ?? 0), 'fornitore' => $h['forn'] ?? '',
         'origTipo' => $h['orig_tipo'], 'origId' => (int)($h['orig_id'] ?? 0), 'orig' => $luogo($h['orig_tipo'], $h['orig_id']), 'destTipo' => $h['dest_tipo'], 'destId' => (int)($h['dest_id'] ?? 0), 'dest' => $luogo($h['dest_tipo'], $h['dest_id']),
         'cantiereId' => (int)($h['cantiere_id'] ?? 0), 'cantiere' => $h['kc'] ? $h['kc'] . ' · ' . $h['kd'] : '', 'caposquadraId' => (int)($h['caposquadra_id'] ?? 0), 'caposquadra' => $h['cs'] ?? '', 'squadraId' => (int)($h['squadra_id'] ?? 0),
         'rdaId' => (int)($h['rda_id'] ?? 0), 'rda' => $h['rda_a'] ? 'RdA ' . $h['rda_a'] . '/' . $h['rda_n'] : '', 'riferimento' => $h['riferimento'], 'dataRif' => $h['data_rif'], 'dataConsegna' => $h['data_consegna'], 'note' => $h['note'] ?? '',
         'totale' => $h['totale'] === null ? null : (float)$h['totale'], 'pagRichiesto' => $h['pag_richiesto'] ?? null, 'pagRichiestoDa' => $h['pag_richiesto_da'] ?? '', 'pagatoIl' => $h['pagato_il'] ?? null, 'pagatoDa' => $h['pagato_da'] ?? '', 'creato' => $h['creato'], 'creatoDa' => $h['creato_da'], 'confermatoIl' => $h['confermato_il'], 'confermatoDa' => $h['confermato_da'],
-        'origini' => $orig, 'successivi' => $figli, 'arrivoId' => $ARR, 'ncAvviso' => $h['tc'] === 'FF' && function_exists('nc_avviso_fattura') ? nc_avviso_fattura(array_column($orig, 'id')) : '',
+        'origini' => $orig, 'successivi' => $figli, 'arrivoId' => $ARR, 'ncAvviso' => $h['fiscale'] === 'fattura' && $h['ciclo'] === 'passivo' && function_exists('nc_avviso_fattura') ? nc_avviso_fattura(array_column($orig, 'id')) : '',
         'righe' => array_map(fn($r) => ['id' => (int)$r['id'], 'articoloId' => (int)($r['articolo_id'] ?? 0), 'articolo' => $r['ac'] ? $r['ac'] . ' · ' . $r['ad'] : '', 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'quantita' => (float)$r['quantita'],
             'evasa' => (float)$r['qta_evasa'], 'chiusa' => (int)$r['chiusa'], 'segnaletica' => (int)($r['sg'] ?? 0), 'riserva' => $r['articolo_id'] ? ($RSV[(int)$r['articolo_id']] ?? '') : '', 'tracciato' => (int)($r['tr'] ?? 0), 'lottoId' => (int)($r['lotto_id'] ?? 0), 'lottoCodice' => (string)($r['lc'] ?? ''), 'prezzo' => $r['prezzo'] === null ? null : (float)$r['prezzo'], 'sconto' => $r['sconto'] === null ? null : (float)$r['sconto'], 'iva' => $r['iva'] === null ? null : (float)$r['iva'],
             'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'origineRigaId' => (int)($r['origine_riga_id'] ?? 0), 'qtaDisp' => $r['qta_disp'] === null ? null : (float)$r['qta_disp'], 'note' => $r['note'],
@@ -320,8 +393,12 @@ function md_json(int $id): array
  */
 function md_proposta(int $az, string $tipo, array $ids, int $rda = 0, bool $vuotaOk = false, int $soloForn = 0): array
 {
+    if (in_array($tipo, ['FT', 'FF'], true)) {   // v326: tipo di fattura proposto dai documenti d'origine (DDT → VF; fornitore con ritenuta → FP)
+        $O = $ids ? db()->query('SELECT t.codice, h.fornitore_id FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.id IN (' . implode(',', array_map('intval', $ids)) . ')')->fetchAll() : [];
+        $tipo = md_tipo_fattura($az, $tipo, (int)($O[0]['fornitore_id'] ?? 0) ?: null, in_array('DDT', array_column($O, 'codice'), true));
+    }
     $t = md_tipo($az, $tipo); $ammessi = array_filter(explode(',', $t['evadibile_da']));
-    $D = ['id' => 0, 'tipo' => $tipo, 'tipoNome' => $t['nome'], 'ciclo' => $t['ciclo'], 'intestatario' => $t['intestatario'], 'valorizzato' => (int)$t['valorizzato'], 'causaliAmmesse' => array_values(array_filter(explode(',', $t['causali']))),
+    $D = ['id' => 0, 'tipo' => $tipo, 'tipoNome' => $t['nome'], 'ciclo' => $t['ciclo'], 'fiscale' => (string)($t['fiscale'] ?? ''), 'famiglia' => ($t['fiscale'] ?? '') !== '' ? ($t['ciclo'] === 'attivo' ? 'FT' : 'FF') : $tipo, 'intestatario' => $t['intestatario'], 'valorizzato' => (int)$t['valorizzato'], 'causaliAmmesse' => array_values(array_filter(explode(',', $t['causali']))),
         'data' => pr_oggi(), 'stato' => 'bozza', 'righe' => [], 'origini' => [], 'successivi' => [], 'note' => '', 'riferimento' => '', 'destTipo' => $t['destinazione'], 'origTipo' => ''];
     $cc = $D['causaliAmmesse'] ? md_causale_cod($az, $D['causaliAmmesse'][0]) : null; if ($cc) { $D['causaleId'] = (int)$cc['id']; $D['origTipo'] = $cc['da_tipo'] === 'esterno' ? '' : $cc['da_tipo']; $D['destTipo'] = $cc['a_tipo'] === 'esterno' ? '' : $cc['a_tipo']; }
     if ($rda) {
@@ -363,7 +440,7 @@ function md_proposta(int $az, string $tipo, array $ids, int $rda = 0, bool $vuot
         }
         if ($o['destTipo'] && $o['destId'] && $D['destTipo'] === $o['destTipo'] && empty($D['destId'])) $D['destId'] = $o['destId'];
         if ($o['origTipo'] && $o['origId'] && $D['origTipo'] === $o['origTipo'] && empty($D['origId'])) $D['origId'] = $o['origId'];
-        if (in_array($tipo, ['DF', 'FF'], true) && $o['destTipo'] === 'cantiere') { $c2 = md_causale_cod($az, 'CONS_CANT'); if ($c2 && in_array('CONS_CANT', $D['causaliAmmesse'], true)) { $D['causaleId'] = (int)$c2['id']; $D['destTipo'] = 'cantiere'; $D['destId'] = $o['destId']; } }
+        if (($tipo === 'DF' || md_fam($az, $tipo)['fam'] === 'FF') && $o['destTipo'] === 'cantiere') { $c2 = md_causale_cod($az, 'CONS_CANT'); if ($c2 && in_array('CONS_CANT', $D['causaliAmmesse'], true)) { $D['causaleId'] = (int)$c2['id']; $D['destTipo'] = 'cantiere'; $D['destId'] = $o['destId']; } }
         elseif (in_array($tipo, ['DF'], true) && $o['destTipo'] === 'magazzino') { $D['destTipo'] = 'magazzino'; $D['destId'] = $o['destId']; }
         $D['origini'][] = ['id' => $o['id'], 'numero' => $o['numero']];
         foreach ($o['righe'] as $r) { if ($r['chiusa']) continue; $res = round($r['quantita'] - $r['evasa'], 3); if ($res <= 0.0005) continue;
@@ -452,15 +529,17 @@ function md_riservate(int $az, int $mag): array
 /** Documenti del cantiere per l'economia: ordinato e fatturato al cliente, ordinato, ricevuto e fatturato dai fornitori. */
 function md_cantiere_riepilogo(int $az, int $k): array
 {
-    $T = []; foreach (db()->query("SELECT t.codice, t.nome, t.ciclo, COUNT(DISTINCT h.id) n, SUM(r.importo) imp FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id JOIN md_righe r ON r.testa_id = h.id
-        WHERE h.azienda_id = $az AND (h.cantiere_id = $k OR r.cantiere_id = $k) AND h.stato NOT IN ('bozza', 'annullato') AND t.ciclo IN ('attivo', 'passivo') GROUP BY t.codice, t.nome, t.ciclo ORDER BY t.ciclo, t.codice") as $x)
+    $fis = colonna_esiste('md_tipi', 'fiscale'); $F = ['FT' => 0.0, 'FF' => 0.0];
+    $T = []; foreach (db()->query("SELECT t.codice, t.nome, t.ciclo, " . ($fis ? 't.fiscale' : "''") . " fiscale, COUNT(DISTINCT h.id) n, SUM(r.importo) imp FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id JOIN md_righe r ON r.testa_id = h.id
+        WHERE h.azienda_id = $az AND (h.cantiere_id = $k OR r.cantiere_id = $k) AND h.stato NOT IN ('bozza', 'annullato') AND t.ciclo IN ('attivo', 'passivo') GROUP BY t.codice, t.nome, t.ciclo ORDER BY t.ciclo, t.codice") as $x) {
         $T[$x['codice']] = ['tipo' => $x['nome'], 'ciclo' => $x['ciclo'], 'documenti' => (int)$x['n'], 'importo' => $x['imp'] === null ? null : round((float)$x['imp'], 2)];
+        if ($x['fiscale'] !== '' || in_array($x['codice'], ['FT', 'FF'], true)) $F[$x['ciclo'] === 'attivo' ? 'FT' : 'FF'] += ($x['fiscale'] === 'nota' ? -1 : 1) * (float)$x['imp']; }   // v326: fatture meno note di credito
     $D = array_map(fn($h) => ['id' => (int)$h['id'], 'numero' => $h['codice'] . ' ' . $h['anno'] . '/' . $h['numero'], 'tipo' => $h['nome'], 'data' => $h['data'], 'stato' => $h['stato'], 'intestatario' => ($h['cli'] ?? '') ?: ($h['forn'] ?? ''), 'totale' => $h['totale'] === null ? null : (float)$h['totale']],
         db()->query("SELECT h.*, t.codice, t.nome, cl.ragione_sociale cli, f.ragione_sociale forn FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN clienti cl ON cl.id = h.cliente_id LEFT JOIN fornitori f ON f.id = h.fornitore_id
             WHERE h.azienda_id = $az AND h.cantiere_id = $k AND h.stato <> 'annullato' AND t.genere = 'motore' ORDER BY h.data DESC, h.id DESC LIMIT 200")->fetchAll());
     $imp = fn($c) => $T[$c]['importo'] ?? 0;
-    return ['perTipo' => $T, 'documenti' => $D, 'ordinatoCliente' => $imp('OC'), 'fatturatoCliente' => $imp('FT'), 'daFatturare' => round($imp('OC') - $imp('FT'), 2),
-        'ordinatoFornitori' => $imp('OF'), 'ricevutoFornitori' => $imp('DF'), 'fatturatoFornitori' => $imp('FF')];
+    return ['perTipo' => $T, 'documenti' => $D, 'ordinatoCliente' => $imp('OC'), 'fatturatoCliente' => round($F['FT'], 2), 'daFatturare' => round($imp('OC') - $F['FT'], 2),
+        'ordinatoFornitori' => $imp('OF'), 'ricevutoFornitori' => $imp('DF'), 'fatturatoFornitori' => round($F['FF'], 2)];
 }
 
 /**

@@ -647,7 +647,7 @@ case 'ol_prova':
         if ($c === 'quadrature') esci(ol_quadrature((int)($in['azienda'] ?? 1)));
         if ($c === 'documenti') {   // FT e FF della prova (per scegliere cosa mandare)
             $st = db()->prepare("SELECT t.id, t.azienda_id, t.divisione_id, y.codice, t.anno, t.numero, t.data, t.stato, t.totale, t.cliente_id, t.fornitore_id, (SELECT COUNT(*) FROM md_righe r WHERE r.testa_id = t.id) righe
-                FROM md_teste t JOIN md_tipi y ON y.id = t.tipo_id WHERE y.codice IN ('FT', 'FF') ORDER BY t.id DESC LIMIT 200"); $st->execute(); esci(['ok' => true, 'documenti' => $st->fetchAll()]);
+                FROM md_teste t JOIN md_tipi y ON y.id = t.tipo_id WHERE y.fiscale <> '' ORDER BY t.id DESC LIMIT 200"); $st->execute(); esci(['ok' => true, 'documenti' => $st->fetchAll()]);
         }
         if ($c === 'rate_aperte') {   // rate dei canoni non ancora fatturate fino al mese indicato, per cliente di fatturazione
             $az = (int)($in['azienda'] ?? 1); [$y, $m] = array_map('intval', explode('-', (string)($in['mese'] ?? gmdate('Y-m')))); $ym = $y * 12 + $m - 1; $o = [];

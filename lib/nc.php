@@ -180,7 +180,7 @@ function nc_api(string $a): void
         case 'nc_documenti':   // documenti del fornitore da collegare a una NC a mano
             $u = str_richiedi(); $fo = (int)($_GET['fornitore'] ?? 0); della_azienda('fornitori', $fo, 'Fornitore');
             json_out(['documenti' => db()->query("SELECT h.id, CONCAT(t.codice, ' ', h.anno, '/', h.numero, IF(h.riferimento <> '', CONCAT(' (rif. ', h.riferimento, ')'), ''), ' del ', DATE_FORMAT(h.data, '%d/%m/%Y')) nome FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id
-                WHERE h.azienda_id = $az AND h.fornitore_id = $fo AND t.codice IN ('OF', 'DF', 'FF', 'CP') AND h.stato <> 'annullato' ORDER BY h.data DESC, h.id DESC LIMIT 80")->fetchAll()]);
+                WHERE h.azienda_id = $az AND h.fornitore_id = $fo AND (t.codice IN ('OF', 'DF', 'FF', 'CP') OR (t.fiscale <> '' AND t.ciclo = 'passivo')) AND h.stato <> 'annullato' ORDER BY h.data DESC, h.id DESC LIMIT 80")->fetchAll()]);
         case 'nc_nuova':
             $u = str_richiedi(); if (!nc_puo($u) && !puo($u, 'str_magazzino', 'M')) errore('Non hai i permessi.', 403); $in = input();
             $f = (int)($in['fornitoreId'] ?? 0); della_azienda('fornitori', $f, 'Fornitore'); $md = (int)($in['mdId'] ?? 0) ?: null; if ($md) della_azienda('md_teste', $md, 'Documento');

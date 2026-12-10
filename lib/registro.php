@@ -68,7 +68,7 @@ function reg_movimenti(int $az, int $anno, ?int $art = null): array
         ORDER BY m.articolo_id, m.data, m.id';
     $MM = db()->query($sql)->fetchAll(); $rid = array_filter(array_map(fn($m) => (int)$m['rid'], $MM)); $PR = [];
     if ($rid) foreach (db()->query("SELECT r.id, r.prezzo rp, r.sconto rs,
-            (SELECT x.prezzo * (1 - COALESCE(x.sconto, 0) / 100) FROM md_righe x JOIN md_teste xh ON xh.id = x.testa_id JOIN md_tipi xt ON xt.id = xh.tipo_id WHERE xt.codice = 'FF' AND xh.stato <> 'annullato' AND x.origine_riga_id = r.id AND x.prezzo IS NOT NULL ORDER BY x.id DESC LIMIT 1) pff,
+            (SELECT x.prezzo * (1 - COALESCE(x.sconto, 0) / 100) FROM md_righe x JOIN md_teste xh ON xh.id = x.testa_id JOIN md_tipi xt ON xt.id = xh.tipo_id WHERE (xt.codice = 'FF' OR (xt.fiscale = 'fattura' AND xt.ciclo = 'passivo')) AND xh.stato <> 'annullato' AND x.origine_riga_id = r.id AND x.prezzo IS NOT NULL ORDER BY x.id DESC LIMIT 1) pff,
             (SELECT o.prezzo * (1 - COALESCE(o.sconto, 0) / 100) FROM md_righe o WHERE o.id = r.origine_riga_id AND o.prezzo IS NOT NULL) pof
             FROM md_righe r WHERE r.id IN (" . implode(',', array_unique($rid)) . ')') as $x) $PR[(int)$x['id']] = $x;
     $o = [];

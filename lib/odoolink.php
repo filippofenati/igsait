@@ -11,7 +11,7 @@
    Nel gestionale le tabelle ol_* tengono solo i riferimenti e la copia di ciò che decide Odoo (mai inserito a mano). */
 
 const OL_GIRO_OGNI = 900;   // ritorno automatico da Odoo: ogni 15 minuti
-const OL_TIPI = ['FT' => 'attiva', 'FF' => 'passiva'];
+const OL_TIPI = ['FT' => 'attiva', 'FF' => 'passiva'];   // famiglie (v326: VI, VF, … sono FT; FA, FP, … sono FF)
 const OL_SDI = ['' => '', 'requires_user_signature' => 'da firmare', 'being_sent' => 'in invio', 'processing' => 'in invio', 'forward_attempt' => 'in consegna',
     'forwarded' => 'consegnata', 'forward_failed' => 'non consegnata', 'accepted_by_pa_partner' => 'accettata dalla PA', 'rejected_by_pa_partner' => 'rifiutata dalla PA',
     'accepted_by_pa_partner_after_expiry' => 'accettata (decorrenza termini)', 'rejected' => 'scartata dallo SDI'];
@@ -87,11 +87,13 @@ function ol_prepara(): array
     $R['x_gest_rif'] = ol_campo('account.move', 'x_gest_rif', ['ttype' => 'char', 'size' => 120, 'field_description' => 'Documento del gestionale']);
     $R['x_gest_proforma_id'] = ol_campo('account.move', 'x_gest_proforma_id', ['ttype' => 'many2one', 'relation' => 'account.move', 'on_delete' => 'set null', 'field_description' => 'Pro forma del gestionale']);
     $R['x_gest_riga_id'] = ol_campo('account.move.line', 'x_gest_riga_id', ['ttype' => 'integer', 'field_description' => 'Id riga nel gestionale']);
+    $R['x_gest_tipo'] = ol_campo('account.move', 'x_gest_tipo', ['ttype' => 'char', 'size' => 10, 'field_description' => 'Tipo documento del gestionale', 'index' => true]);   // v326: VI, VF, FA… dentro lo stesso registro IVA
     $base = ol_x('ir.model.data', 'search_read', [[['module', '=', 'account'], ['name', '=', 'view_move_form']]], ['fields' => ['res_id'], 'limit' => 1]);
     $vid = (int)($base[0]['res_id'] ?? 0); if (!$vid) throw new RuntimeException('Vista della fattura di Odoo non trovata.');
     $arch = '<data><xpath expr="//field[@name=\'partner_id\']" position="after">'
         . '<field name="x_gest_testa_id" invisible="1"/>'
         . '<field name="x_gest_rif" readonly="1" invisible="not x_gest_rif"/>'
+        . '<field name="x_gest_tipo" string="Tipo documento del gestionale" readonly="1" invisible="not x_gest_tipo"/>'
         . '<field name="x_gest_proforma_id" string="Pro forma del gestionale" invisible="move_type not in (\'in_invoice\', \'in_refund\') or x_gest_testa_id" readonly="state != \'draft\'"'
         . ' domain="[(\'x_gest_testa_id\', \'!=\', 0), (\'state\', \'=\', \'draft\'), (\'move_type\', \'in\', (\'in_invoice\', \'in_refund\')), (\'partner_id\', \'=\', partner_id), (\'id\', \'!=\', id)]"'
         . ' options="{\'no_create\': True, \'no_open\': False}" placeholder="scegli la pro forma da evadere con questa fattura"/>'
@@ -169,7 +171,7 @@ function ol_conto(string $verso, int $partner, int $company): int
 /* ---------- invio della pro forma ---------- */
 function ol_testa(int $id): array
 {
-    $st = db()->prepare('SELECT t.*, y.codice tipo_cod, y.nome tipo_nome FROM md_teste t JOIN md_tipi y ON y.id = t.tipo_id WHERE t.id = ?'); $st->execute([$id]); $t = $st->fetch();
+    $st = db()->prepare("SELECT t.*, y.codice tipo_cod, y.nome tipo_nome, y.fiscale tipo_fiscale, IF(y.fiscale <> '', IF(y.ciclo = 'attivo', 'FT', 'FF'), y.codice) tipo_fam FROM md_teste t JOIN md_tipi y ON y.id = t.tipo_id WHERE t.id = ?"); $st->execute([$id]); $t = $st->fetch();
     if (!$t) throw new RuntimeException('Documento non trovato.');
     return $t;
 }
@@ -187,7 +189,8 @@ function ol_cig_cup(array $t): array
 function ol_invia(int $testaId, string $chi): array
 {
     $T = ol_target(); $pdo = db(); $t = ol_testa($testaId);
-    $verso = OL_TIPI[$t['tipo_cod']] ?? null; if (!$verso) throw new RuntimeException('A Odoo vanno solo le fatture a cliente (FT) e di fornitore (FF).');
+    $verso = OL_TIPI[$t['tipo_fam']] ?? null; if (!$verso) throw new RuntimeException('A Odoo vanno solo le fatture e le note di credito, a clienti e di fornitori.');
+    $nota = $t['tipo_fiscale'] === 'nota';   // v326: nota di credito → rimborso in Odoo
     if (in_array($t['stato'], ['bozza', 'annullato'], true)) throw new RuntimeException('Conferma prima il documento: le bozze e gli annullati non vanno a Odoo.');
     $comp = ol_azienda_odoo((int)$t['azienda_id']);
     $genere = $verso === 'attiva' ? 'cliente' : 'fornitore'; $sid = (int)($verso === 'attiva' ? $t['cliente_id'] : $t['fornitore_id']);
@@ -219,9 +222,10 @@ function ol_invia(int $testaId, string $chi): array
     }
     if (!$linee) throw new RuntimeException('Il documento non ha righe con quantità.');
     $rif = ol_rif_doc($t); $cc = ol_cig_cup($t);
-    $v = ['move_type' => $verso === 'attiva' ? 'out_invoice' : 'in_invoice', 'partner_id' => $partner, 'company_id' => $comp, 'x_gest_testa_id' => $testaId,
+    $v = ['move_type' => ($verso === 'attiva' ? 'out_' : 'in_') . ($nota ? 'refund' : 'invoice'), 'partner_id' => $partner, 'company_id' => $comp, 'x_gest_testa_id' => $testaId, 'x_gest_tipo' => (string)$t['tipo_cod'],
         'x_gest_rif' => "Gestionale $rif", 'invoice_origin' => "Gestionale $rif", 'narration' => trim((string)$t['oggetto'] . ((string)$t['note'] !== '' ? "\n" . $t['note'] : ''))];
     if ($termini) $v['invoice_payment_term_id'] = $termini;
+    if ($j = cv_odoo('tipi', (int)$t['tipo_id'])) $v['journal_id'] = $j;   // v326: registro IVA del tipo (tabella di conversione); senza, il giornale predefinito di Odoo
     if ($verso === 'attiva') { $v['ref'] = "Pro forma $rif"; if ($cc['cig'] !== '') $v['l10n_it_cig'] = $cc['cig']; if ($cc['cup'] !== '') $v['l10n_it_cup'] = $cc['cup']; }
     else { $v['ref'] = trim((string)$t['riferimento']) !== '' ? trim((string)$t['riferimento']) : "Pro forma $rif"; $v['invoice_date'] = $t['data']; }
     if ($mid) ol_x('account.move', 'write', [[$mid], $v + ['invoice_line_ids' => array_merge([[5, 0, 0]], $linee)]]);

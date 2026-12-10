@@ -32,10 +32,10 @@ function fp_tabelle(PDO $pdo, string $T): void
 function fp_vista(PDO $pdo): void
 {
     $pdo->exec("CREATE OR REPLACE VIEW v_forn_prezzi AS
-        SELECT h.azienda_id, h.fornitore_id, r.articolo_id, h.data, ROUND(r.prezzo * (1 - COALESCE(r.sconto, 0) / 100), 4) prezzo, r.um, r.quantita, t.codice fonte, h.id testa_id, r.id riga_id,
+        SELECT h.azienda_id, h.fornitore_id, r.articolo_id, h.data, ROUND(r.prezzo * (1 - COALESCE(r.sconto, 0) / 100), 4) prezzo, r.um, r.quantita, " . (colonna_esiste('md_tipi', 'fiscale') ? "IF(t.fiscale <> '', 'FF', t.codice)" : 't.codice') . " fonte, h.id testa_id, r.id riga_id,
             CONCAT(t.codice, ' ', h.anno, '/', h.numero) rif
         FROM md_righe r JOIN md_teste h ON h.id = r.testa_id JOIN md_tipi t ON t.id = h.tipo_id
-        WHERE t.codice IN ('OF', 'DF', 'FF', 'CM') AND h.stato NOT IN ('bozza', 'annullato', 'rifiutato') AND h.fornitore_id IS NOT NULL AND r.articolo_id IS NOT NULL AND r.prezzo > 0
+        WHERE (t.codice IN ('OF', 'DF', 'FF', 'CM')" . (colonna_esiste('md_tipi', 'fiscale') ? " OR (t.fiscale = 'fattura' AND t.ciclo = 'passivo')" : '') . ") AND h.stato NOT IN ('bozza', 'annullato', 'rifiutato') AND h.fornitore_id IS NOT NULL AND r.articolo_id IS NOT NULL AND r.prezzo > 0
         UNION ALL
         SELECT a.azienda_id, p.fornitore_id, p.articolo_id, p.data, p.prezzo, COALESCE(p.um, a.um), p.quantita, 'PRJ', NULL, NULL, COALESCE(p.rif, 'Project')
         FROM forn_prezzi_project p JOIN articoli a ON a.id = p.articolo_id");

@@ -893,7 +893,7 @@ case 'rapportini':
     [$w, $p] = filtro_area($u, 'k');
     $st = db()->prepare("SELECT r.*, q.anno AS qanno, q.numero, q.oggetto, q.importo, q.budget_ore, q.categoria, q.cliente_id, c.ragione_sociale, k.nome AS cantiere, d.nome AS destinazione, (SELECT nome FROM aziende WHERE id = k.azienda_id) AS azienda,
         (SELECT ragione_sociale FROM clienti WHERE id = COALESCE(q.cliente_fatt_id, k.cliente_fatt_id, k.cliente_id)) AS cliente_fatt,
-        (SELECT CONCAT('FT ', h.anno, '/', h.numero, IF(h.riferimento <> '', CONCAT(' · n. ', h.riferimento), '')) FROM md_righe x JOIN md_teste h ON h.id = x.testa_id WHERE x.id = r.md_riga_id) AS fattura,
+        (SELECT CONCAT(t.codice, ' ', h.anno, '/', h.numero, IF(h.riferimento <> '', CONCAT(' · n. ', h.riferimento), '')) FROM md_righe x JOIN md_teste h ON h.id = x.testa_id JOIN md_tipi t ON t.id = h.tipo_id WHERE x.id = r.md_riga_id) AS fattura,
         (SELECT h.data FROM md_righe x JOIN md_teste h ON h.id = x.testa_id WHERE x.id = r.md_riga_id) AS fattura_data,
         (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce LEFT JOIN v_celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE ce.rapportino_id = r.id) AS ore,
         (SELECT COALESCE(SUM(" . sql_ore_cella() . "),0) FROM collegamenti_extra ce JOIN v_rapportini r2 ON r2.id = ce.rapportino_id LEFT JOIN v_celle_manuali cm ON cm.cantiere_id = ce.cantiere_id AND cm.anno = ce.anno AND cm.mese = ce.mese AND cm.riga = ce.riga AND cm.giorno = ce.giorno WHERE r2.richiesta_id = r.richiesta_id) AS ore_richiesta,
@@ -1009,7 +1009,7 @@ case 'extra_fattura':
             $R[] = ['descrizione' => mb_substr("Richiesta extra {$x['q']['anno']}/{$x['q']['numero']} · {$x['q']['oggetto']}", 0, 255), 'um' => '', 'quantita' => 1, 'prezzo' => round($v - ext_fatturato($qid), 2), 'cantiere_id' => $x['q']['cantiere_id'], 'note' => 'Rapportini ' . implode(', ', $x['rap'])]; }
         [$ft, $ids] = ft_crea($az, (int)$cli, $data, $R, 'Fattura degli extra', $u['username']);
         $i = 0; foreach ($Q as $x) { foreach ($x['rap'] as $rid) { $pdo->exec("UPDATE rapportini SET md_riga_id = {$ids[$i]} WHERE id = $rid"); gen_scrivi('rapportino', $rid, ['stato' => 'fatturato'], $u['username']); } $i++; }
-        $n = $pdo->query("SELECT anno, numero FROM md_teste WHERE id = $ft")->fetch(); $fatte[] = "FT {$n['anno']}/{$n['numero']}";
+        $n = $pdo->query("SELECT h.anno, h.numero, t.codice FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.id = $ft")->fetch(); $fatte[] = "{$n['codice']} {$n['anno']}/{$n['numero']}";
     }
     $pdo->commit(); registra('extra_fattura', implode(', ', $fatte) . ' (' . count($P) . ' rapportini)'); json_out(['ok' => true, 'fatture' => $fatte]);
 
@@ -6760,7 +6760,7 @@ case 'md_dati':
     $mieiMag = $fac ? [] : md_miei_magazzini($u);
     json_out(['tipi' => array_map(fn($t) => ['id' => (int)$t['id'], 'codice' => $t['codice'], 'nome' => $t['nome'], 'ciclo' => $t['ciclo'], 'intestatario' => $t['intestatario'], 'causali' => array_values(array_filter(explode(',', $t['causali']))),
         'valorizzato' => (int)$t['valorizzato'], 'evadibileDa' => array_values(array_filter(explode(',', $t['evadibile_da']))), 'destinazione' => $t['destinazione'], 'attivo' => (int)$t['attivo'], 'ordine' => (int)$t['ordine'], 'note' => $t['note'],
-        'aperti' => (int)$t['aperti'], 'totale' => (int)$t['tot'], 'soloDa' => MD_SOLO_DA[$t['codice']] ?? ''], $tipi),
+        'aperti' => (int)$t['aperti'], 'totale' => (int)$t['tot'], 'soloDa' => MD_SOLO_DA[$t['codice']] ?? '', 'fiscale' => (string)($t['fiscale'] ?? '')], $tipi),
         'causali' => array_map(fn($c) => ['id' => (int)$c['id'], 'codice' => $c['codice'], 'nome' => $c['nome'], 'daTipo' => $c['da_tipo'], 'aTipo' => $c['a_tipo'], 'attivo' => (int)$c['attivo'], 'note' => $c['note']], db()->query("SELECT * FROM md_causali WHERE azienda_id = $az ORDER BY codice")->fetchAll()),
         'documenti' => array_map(fn($h) => ['id' => (int)$h['id'], 'tipo' => $h['tc'], 'tipoNome' => $h['tn'], 'ciclo' => $h['ciclo'], 'numero' => $h['tc'] . ' ' . $h['anno'] . '/' . $h['numero'], 'data' => $h['data'], 'stato' => $h['stato'],
             'intestatario' => ($h['cli'] ?? '') ?: ($h['forn'] ?? ''), 'cantiere' => $h['kc'] ?? '', 'orig' => $h['orig'] ?? '', 'dest' => $h['dest'] ?? '', 'righe' => (int)$h['nr'], 'totale' => $h['totale'] === null ? null : (float)$h['totale'], 'riferimento' => $h['riferimento'],
@@ -6817,6 +6817,7 @@ case 'md_salva':
     $u = md_accesso('M');
     $in = input(); $az = AZ(); $id = (int)($in['id'] ?? 0); $t = md_tipo($az, (string)($in['tipo'] ?? ''));
     if ($t['codice'] === 'CON') errore('Il documento Contabilità si genera validando la contabilità del cantiere (Costi e contabilità); le righe si spostano con «Sposta righe».');
+    if (!(int)($in['id'] ?? 0) && !(int)$t['attivo']) errore("Il tipo «{$t['nome']}» non si usa più per i nuovi documenti" . (in_array($t['codice'], ['FT', 'FF'], true) ? ': scegli il tipo di fattura (es. ' . ($t['codice'] === 'FT' ? 'VI o VF' : 'FA o FP') . ').' : '.'));
     if ($t['codice'] === 'RDA') errore('La richiesta d\'acquisto si compila in Acquisti → Richieste d\'acquisto.');
     if (in_array($t['codice'], ['LIF', 'RP', 'CP', 'NS', 'RPN', 'PRN'], true)) errore(['RPN' => 'Le richieste di pernotto si gestiscono in Personale → Alloggi e pernotti.', 'PRN' => 'Le prenotazioni si gestiscono in Personale → Alloggi e pernotti.', 'LIF' => 'I listini dei fornitori si gestiscono in Acquisti → Listini fornitori.', 'RP' => 'Gli RP si preparano in Costi formazione e visite o Costi mezzi e attrezzature.', 'CP' => 'I contratti passivi si gestiscono in Acquisti → Contratti passivi.', 'NS' => 'Le note spese si gestiscono in Personale → Note spese.'][$t['codice']]);
     if ($id) { della_azienda('md_teste', $id, 'Documento'); $old = db()->query("SELECT * FROM md_teste WHERE id = $id")->fetch(); if ($old['stato'] !== 'bozza') errore('Il documento è confermato: per modificarlo riaprilo.');
@@ -6881,13 +6882,29 @@ case 'md_salva':
     if ($fpAvv !== null && $rda && ($rr = db()->query("SELECT * FROM rda WHERE id = $rda")->fetch())) rda_evento($rr, $u, 'prezzo_piu_alto', '', '', md_json($id)['numero'] . ': ' . $fpAvv);
     $pdo->commit(); registra('md_salva', $t['codice'] . " $id" . (!empty($in['conferma']) ? ' confermato' : '')); json_out(['ok' => true, 'id' => $id, 'documento' => md_json($id)]);
 
+case 'md_cambia_tipo':
+    // v326: fattura o nota in bozza passata a un altro tipo dello stesso ciclo (es. VI → VF, FA → FP): nuovo numero interno del tipo scelto
+    $u = md_accesso('M'); $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); $az = AZ();
+    $h = db()->query("SELECT h.*, t.codice tc, t.ciclo, t.fiscale FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.id = $id")->fetch();
+    if ($h['stato'] !== 'bozza') errore('Il tipo si cambia solo sulle bozze.');
+    if ($h['fiscale'] === '') errore('Il tipo si cambia solo sulle fatture e sulle note di credito.');
+    $n = md_tipo($az, (string)($in['tipo'] ?? ''));
+    if ($n['fiscale'] === '' || $n['ciclo'] !== $h['ciclo'] || !(int)$n['attivo']) errore('Scegli un tipo di fattura o nota dello stesso ciclo (' . ($h['ciclo'] === 'attivo' ? 'clienti' : 'fornitori') . ').');
+    if ((int)$n['id'] === (int)$h['tipo_id']) json_out(['ok' => true, 'documento' => md_json($id)]);
+    if ((int)db()->query("SELECT COUNT(*) FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id WHERE r.testa_id = $id")->fetchColumn()) errore('Il documento ha già documenti successivi.');
+    if (tabella_esiste('ol_doc') && (int)db()->query("SELECT COUNT(*) FROM ol_doc WHERE testa_id = $id")->fetchColumn()) errore('Il documento è già stato mandato a Odoo.');
+    $pdo = db(); $pdo->beginTransaction();
+    try { $num = md_numero_nuovo($az, (int)$n['id'], (int)$h['anno']);
+        $pdo->prepare('UPDATE md_teste SET tipo_id = ?, numero = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([(int)$n['id'], $num, $u['username'], $id]); $pdo->commit(); }
+    catch (Throwable $e) { $pdo->rollBack(); throw $e; }
+    registra('md_cambia_tipo', "{$h['tc']} {$h['anno']}/{$h['numero']} → {$n['codice']} {$h['anno']}/$num"); json_out(['ok' => true, 'documento' => md_json($id)]);
 case 'md_pagamento':
     // v215: pagamento della fattura del fornitore: richiesta all'amministrazione (email) e pagata il (chi registra i pagamenti); poi lo restituirà Project
     $u = md_accesso(); $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); $az = AZ();
-    $h = db()->query("SELECT h.*, t.codice tc, f.ragione_sociale forn FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN fornitori f ON f.id = h.fornitore_id WHERE h.id = $id")->fetch();
-    if ($h['tc'] !== 'FF') errore('Il pagamento si registra sulle fatture dei fornitori.');
+    $h = db()->query("SELECT h.*, t.codice tc, " . MD_FAM_SQL . " tfam, f.ragione_sociale forn FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN fornitori f ON f.id = h.fornitore_id WHERE h.id = $id")->fetch();
+    if ($h['tfam'] !== 'FF') errore('Il pagamento si registra sulle fatture dei fornitori.');
     if (in_array($h['stato'], ['bozza', 'annullato'], true)) errore('La fattura non è confermata.');
-    $az_ = (string)($in['azione'] ?? ''); $num = "FF {$h['anno']}/{$h['numero']}" . ($h['riferimento'] !== '' ? " (n. {$h['riferimento']}" . ($h['data_rif'] ? ' del ' . date('d/m/Y', strtotime($h['data_rif'])) : '') . ')' : '');
+    $az_ = (string)($in['azione'] ?? ''); $num = "{$h['tc']} {$h['anno']}/{$h['numero']}" . ($h['riferimento'] !== '' ? " (n. {$h['riferimento']}" . ($h['data_rif'] ? ' del ' . date('d/m/Y', strtotime($h['data_rif'])) : '') . ')' : '');
     if ($az_ === 'richiedi') {
         if (!puo($u, md_fac() ? 'documenti_cicli' : 'str_documenti', 'M') && !puo($u, 'contratti_passivi', 'M') && !puo($u, 'str_eventi', 'M') && !puo($u, 'str_eventi_mezzi', 'M')) errore('Non hai i permessi.', 403);
         if ($h['pagato_il']) errore('La fattura è già pagata.');
@@ -6923,7 +6940,7 @@ case 'md_sal_numero':
     // numero SAL nella testata del documento Contabilità o SAL (modificabile)
     $u = str_richiedi(); if (!puo($u, 'str_documenti', 'M') && !puo($u, 'str_costi', 'M')) errore('Non hai i permessi.', 403);
     $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('md_teste', $id, 'Documento');
-    $h = db()->query("SELECT h.stato, t.codice FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.id = $id")->fetch();
+    $h = db()->query("SELECT h.stato, " . MD_FAM_SQL . " codice FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.id = $id")->fetch();
     if (!in_array($h['codice'], ['CON', 'SAL', 'FT'], true) || $h['stato'] === 'annullato') errore('Il numero SAL si modifica nei documenti Contabilità, SAL e fattura non annullati.');
     $sal = (int)($in['sal'] ?? 0); if ($sal < 1) errore('Numero SAL non valido.');
     db()->prepare('UPDATE md_teste SET sal_numero = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$sal, $u['username'], $id]);

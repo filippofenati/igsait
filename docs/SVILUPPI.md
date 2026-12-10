@@ -6,6 +6,16 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v326 — 11/12/2026 — Tipi di fattura di Project (schema 197)
+
+- lib/motore_doc.php: `md_tipi.fiscale` ('', fattura, nota; CHECK solo cicli attivo/passivo); `MD_TIPI_FATTURE` (15 tipi), `md_fatture_tipi` (crea i tipi, evadibilità copiata da FT/FF: VI = FT senza DDT, VF = DDT, FA/FP/FC/F7/F8 = FF; FT e FF `attivo = 0`), `md_197`; `MD_FAM_SQL` e `md_fam()` (famiglia FT/FF); `md_tipo_fattura()`: «FT» → VI (VF dal DDT), «FF» → FA (FP con `fornitori_amm.ritenuta`), usato da `md_crea` e `md_proposta`; `md_json`/`md_proposta` restituiscono `fiscale` e `famiglia`; riepilogo del cantiere per famiglia, note in negativo.
+- api.php: `md_cambia_tipo` (solo bozze, stesso ciclo, nessun successivo né invio a Odoo; nuovo numero del tipo); `md_salva` rifiuta tipi non attivi; pagamento e numero SAL per famiglia; etichette delle fatture di rate ed extra con il codice del tipo.
+- lib/analitica.php: `an_testa_doc` con `tc` = famiglia e `tcod` = codice; note di credito con importo e quantità negativi.
+- lib/registro.php, lib/fornprezzi.php (vista `v_forn_prezzi`: fonte FF per le fatture passive), lib/nc.php, aggiorna.php: fatture per `fiscale`.
+- lib/conversioni.php: entità `tipi` (`cv_tipi`, verso Project solo i tipi che esistono in Project e per l'azienda con dati di Project; verso Odoo più tipi sullo stesso giornale), `cv_197`; abbinamento dalla migrazione: tipo → causale contabile → registro IVA → giornale (`odoo_mig_rif` tipo giornale); controlli codici e conversioni anche per i tipi.
+- lib/odoolink.php: famiglia per il verso, `out_refund`/`in_refund` per le note, `journal_id` da `cv_tipi`, campo `x_gest_tipo` (creato da `ol_prepara`, mostrato nella vista).
+- assets/app.js: famiglia al posto del codice per pagamento e riquadro Odoo; menu del tipo sulle bozze (`mdCT`); scheda «Tipi di fattura» nelle conversioni.
+
 ### v325 — 11/12/2026 — Tabelle di conversione e verifica della migrazione (schema 196)
 
 - lib/conversioni.php (nuovo): `cv_tabelle` (schema 196) crea `cv_conti`, `cv_iva` (+ `uso` vendite/acquisti), `cv_pagamenti`, `cv_banche`, `cv_clienti`, `cv_fornitori`: chiave esterna composta (riga, azienda) RESTRICT verso `pdc`, `aliquote_iva`, `pagamenti`, `banche`, `clienti`, `fornitori` (aggiunto UNIQUE (id, azienda_id) su queste); colonne calcolate `aperto`, `cod_prj`, `id_odoo` per i vincoli univoci sulle sole righe aperte (una conversione aperta per riga e sistema; codice Project unico per azienda; id Odoo unico per database); CHECK su sistema/db/id/uso e date.

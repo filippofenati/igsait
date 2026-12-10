@@ -257,7 +257,8 @@ function an_doc_livello(array $h): ?string
 /** Testata di documento con tipo, ciclo e causale. */
 function an_testa_doc(int $id): ?array
 {
-    $h = db()->query("SELECT h.*, t.codice tc, t.ciclo, c.codice cc, c.da_tipo, c.a_tipo FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN md_causali c ON c.id = h.causale_id WHERE h.id = $id")->fetch();
+    $fis = colonna_esiste('md_tipi', 'fiscale');   // v326: tc = famiglia (FT per le fatture e note a cliente, FF per quelle dei fornitori), tcod = codice del tipo
+    $h = db()->query("SELECT h.*, " . ($fis ? MD_FAM_SQL : 't.codice') . " tc, t.codice tcod, " . ($fis ? 't.fiscale' : "''") . " fiscale, t.ciclo, c.codice cc, c.da_tipo, c.a_tipo FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN md_causali c ON c.id = h.causale_id WHERE h.id = $id")->fetch();
     return $h ?: null;
 }
 /** La riga è merce che entra a magazzino (non è un costo: lo diventa allo scarico)? Articolo che movimenta e destinazione magazzino o furgone. */
@@ -326,7 +327,8 @@ function an_cmp(int $az, int $art, string $data, bool $azzera = false): ?float
 function an_doc_righe(array $h): array
 {
     $lv = an_doc_livello($h); if (!$lv || !in_array($h['stato'], AN_STATI_DOC, true)) return [];
-    $nat0 = $h['ciclo'] === 'attivo' ? 'ricavo' : 'costo'; $num = $h['tc'] . ' ' . $h['anno'] . '/' . $h['numero']; $o = [];
+    $nat0 = $h['ciclo'] === 'attivo' ? 'ricavo' : 'costo'; $num = ($h['tcod'] ?? $h['tc']) . ' ' . $h['anno'] . '/' . $h['numero']; $o = [];
+    $segno = ($h['fiscale'] ?? '') === 'nota' ? -1 : 1;   // v326: le note di credito tolgono ricavi o costi
     $NV = db()->query('SELECT id, natura FROM an_vds WHERE divisione_id = ' . (int)an_div_doc((int)$h['azienda_id'], $h['divisione_id'] === null ? null : (int)$h['divisione_id']))->fetchAll(PDO::FETCH_KEY_PAIR);
     foreach (db()->query("SELECT * FROM md_righe WHERE testa_id = {$h['id']} ORDER BY ordine, id")->fetchAll() as $r) {
         $q = (float)$r['quantita'];
@@ -339,6 +341,7 @@ function an_doc_righe(array $h): array
             if ($lv !== 'definitivo') $q = (int)$r['chiusa'] || $h['stato'] === 'chiuso' ? 0.0 : round($q - (float)$r['qta_evasa'], 3);
             if (abs($q) < 0.0005) continue;
             $imp = (float)$r['quantita'] != 0.0 ? round((float)$r['importo'] * $q / (float)$r['quantita'], 2) : (float)$r['importo']; $liv = $lv; $desc = mb_substr((string)$r['descrizione'], 0, 255);
+            if ($segno < 0) { $imp = -$imp; $q = -$q; }
         }
         [$da, $a] = an_riga_periodo($r, $h);
         $nat = $r['an_vds_id'] && isset($NV[(int)$r['an_vds_id']]) ? $NV[(int)$r['an_vds_id']] : $nat0;
@@ -363,7 +366,7 @@ function an_doc(int $id, string $chi = '', bool $scarichi = true): void
         $D = an_doc_righe($h);
         $tid = (int)db()->query("SELECT id FROM an_teste WHERE md_testa_id = $id")->fetchColumn();
         if (!$tid && !$D) return;
-        $desc = $h['tc'] . ' ' . $h['anno'] . '/' . $h['numero'];
+        $desc = ($h['tcod'] ?? $h['tc']) . ' ' . $h['anno'] . '/' . $h['numero'];
         if (!$tid) { db()->prepare("INSERT INTO an_teste (azienda_id, divisione_id, tipo, md_testa_id, data_reg, descrizione, creato_da, aggiornato, aggiornato_da) VALUES (?, ?, 'documento', ?, ?, ?, ?, UTC_TIMESTAMP(), ?)")
             ->execute([$h['azienda_id'], $div, $id, $h['data'], $desc, $chi, $chi]); $tid = (int)db()->lastInsertId(); }
         else db()->prepare('UPDATE an_teste SET data_reg = ?, descrizione = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$h['data'], $desc, $chi, $tid]);
