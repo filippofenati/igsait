@@ -10,7 +10,7 @@ android {
         // 1.28.0: numero e nome dell'APK dalla versione dell'app in app/app.js (1.28.0 → 12800), così l'app sa se c'è un APK più nuovo da installare
         def appJs = new File(rootDir, "../../app/app.js")
         def ver = (appJs.exists() ? (appJs.text =~ /const VERSIONE = "([0-9]+)\.([0-9]+)\.([0-9]+)"/) : null)
-        if (ver && ver.find()) {
+        if (ver != null && ver.find()) {
             versionCode(ver.group(1).toInteger() * 10000 + ver.group(2).toInteger() * 100 + ver.group(3).toInteger())
             versionName("${ver.group(1)}.${ver.group(2)}.${ver.group(3)}")
         } else {
