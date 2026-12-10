@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.28.0";
+const VERSIONE = "1.29.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -129,6 +129,7 @@ function testa() {
   const n = S.coda.filter(x => x.stato !== "errore").length; const r = $("rete"); if (!r) return;
   r.className = "rete" + (S.online ? "" : " off"); r.textContent = t(S.online ? "● in linea" : "○ senza rete") + (n ? " · " + t("{n} da inviare", { n }) : "");
   $("chi").textContent = S.stato ? S.stato.dipendente.nome : "";
+  const sg = $("segna"); if (sg) { sg.hidden = !(S.token && S.sbloccato); sg.onclick = () => segnalaVista() }
 }
 
 /* ---------------- avvio, accesso con utente e password, PIN ---------------- */
@@ -1718,6 +1719,31 @@ async function apkInstalla(b) {
     await FO.openFile({ path: u.uri, mimeType: "application/vnd.android.package-archive" });
     b.disabled = false; b.textContent = t("Installa di nuovo");
   } catch (x) { b.disabled = false; b.textContent = t("Riprova"); alert(t("Aggiornamento non riuscito: {e}. Se Android lo chiede, consenti a «IGSA lavoro» di installare app.", { e: x.message || x })) }
+}
+
+/* ---------------- 🐞 segnala (1.29.0) ---------------- */
+const ERR_APP = [];
+window.addEventListener("error", e => { ERR_APP.push({ quando: new Date().toISOString(), testo: String(e.message || "").slice(0, 300) }); if (ERR_APP.length > 10) ERR_APP.shift() });
+window.addEventListener("unhandledrejection", e => { ERR_APP.push({ quando: new Date().toISOString(), testo: String((e.reason && e.reason.message) || e.reason || "").slice(0, 300) }); if (ERR_APP.length > 10) ERR_APP.shift() });
+function caricaJs(src) { return new Promise((ok, ko) => { if (window.html2canvas) return ok(); const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => ko(new Error("non caricato")); document.head.appendChild(s) }) }
+async function segnalaVista() {
+  const da = S.schermata || "home", tit = ($("m").querySelector("h1") || {}).textContent || da; let foto = "";
+  try { await caricaJs("html2canvas.js"); const c = await html2canvas($("m"), { scale: 1, logging: false, useCORS: true, height: Math.min($("m").scrollHeight, 2400) }); foto = c.toDataURL("image/jpeg", 0.6) } catch (x) { }
+  vista(`<div class="card">${indietro()}<h1>🐞 ${esc(t("Segnala"))}</h1><p class="nota">${esc(t("Un problema, un errore o un'idea sull'app: arriva all'ufficio con l'immagine della schermata."))}</p>
+    <label>${esc(t("Di cosa si tratta"))}</label><select id="sgT"><option value="errore">${esc(t("Non funziona"))}</option><option value="miglioria">${esc(t("Si potrebbe fare meglio"))}</option><option value="domanda">${esc(t("Non capisco come si fa"))}</option></select>
+    <label>${esc(t("Cosa hai fatto e cosa è successo"))}</label><textarea id="sgX" rows="5"></textarea>
+    ${foto ? `<label class="riga"><input type="checkbox" id="sgF" checked> ${esc(t("Allega l'immagine della schermata"))}</label><img src="${foto}" alt="" style="max-width:100%;max-height:220px;border:1px solid #ccc;border-radius:6px">` : ""}
+    <button class="big verde" id="sgI">${esc(t("Invia"))}</button><p class="ko" id="sgE"></p></div>`, "segnala");
+  legaIndietro();
+  $("sgI").onclick = async () => {
+    const tx = $("sgX").value.trim(); if (tx.length < 5) { $("sgE").textContent = t("Scrivi qualche parola su cosa non va."); return }
+    $("sgI").disabled = true;
+    try {
+      await api("app_segnala", { body: { tipo: $("sgT").value, testo: tx, pagina: da, titolo: tit, versione: VERSIONE, foto: $("sgF") && $("sgF").checked ? foto : "",
+        contesto: { schermo: innerWidth + "x" + innerHeight, coda: S.coda.filter(x => x.stato !== "errore").length, errori: ERR_APP.slice(), piattaforma: NATIVO ? CAP.getPlatform() : "browser", build: S.agg && S.agg.vc || 0 } }, tempo: 60000 });
+      vista(`<div class="card centro"><h1>✅ ${esc(t("Segnalazione inviata"))}</h1><p>${esc(t("Grazie! L'ufficio ti risponderà."))}</p><button class="big chiaro" data-ind>${esc(t("Torna all'inizio"))}</button></div>`); legaIndietro();
+    } catch (x) { $("sgI").disabled = false; $("sgE").textContent = x instanceof ErrRete ? t("Serve la rete per inviare la segnalazione: riprova quando c'è campo.") : x.message }
+  };
 }
 
 /* ---------------- telefono e aiuto ---------------- */

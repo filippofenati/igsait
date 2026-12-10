@@ -960,3 +960,8 @@ table.perm select{font-size:12px;padding:2px 3px;width:100%;min-width:92px}
 #ambBar[hidden]{display:none}
 #ambBar .btn.small{padding:2px 8px}
 body.amb-prova [data-view="prova"],body:not(.amb-prova) [data-view="postaprova"]{display:none!important}
+
+/* v313: 🐞 segnala */
+#segnaBtn{position:fixed;left:14px;bottom:14px;z-index:1500;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);font-size:22px;cursor:pointer;padding:0}
+#segnaBtn:hover{transform:scale(1.08)}#segnaBtn[hidden]{display:none}
+@media print{#segnaBtn,#ambBar{display:none!important}}

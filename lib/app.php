@@ -604,7 +604,7 @@ function app_api(string $a): void
     app_cors();
     $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
-    $post = ['app_cod_impara', 'app_mag_evadi', 'app_mag_mancanze', 'app_inv_conta', 'app_ddt', 'app_rda_salva', 'app_art_ia', 'app_art_scelta', 'app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
+    $post = ['app_segnala', 'app_cod_impara', 'app_mag_evadi', 'app_mag_mancanze', 'app_inv_conta', 'app_ddt', 'app_rda_salva', 'app_art_ia', 'app_art_scelta', 'app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
     if ($a === 'app_accedi') app_accedi();
     if ($a === 'app_attiva') errore('Da questa versione si entra con utente e password: aggiorna l\'app e chiedi utente e password all\'ufficio.');
@@ -612,6 +612,9 @@ function app_api(string $a): void
     switch ($a) {
         case 'app_stato': json_out(app_stato($d, $disp));
         case 'app_apk': appagg_apk();   // v312: APK nuovo, scaricato dall'app
+        case 'app_segnala':   // v313: 🐞 dall'app
+            $st = db()->prepare('SELECT username FROM utenti WHERE id = ?'); $st->execute([(int)$d['utente_id']]);
+            json_out(col_segnala(['utenteId' => (int)$d['utente_id'] ?: null] + input(), null, 'app', (string)($st->fetchColumn() ?: ($d['cognome'] . ' ' . $d['nome']))));
         case 'app_rda': case 'app_rda_salva': case 'app_art_cerca': case 'app_art_ia': case 'app_art_scelta': case 'app_ia_info': app_rda_api($a, $d); break;   // v237: richieste d'acquisto e ricerca degli articoli
         case 'app_fi_test': case 'app_fi_consegna': case 'app_fi_refresh': case 'app_fi_refresh_salva': fi_app_api($a, $d); break;   // v205: formazione interna
         case 'app_password':

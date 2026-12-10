@@ -202,6 +202,17 @@ function prova_db(): PDO
     if ($v === $s) { $p = null; errore('Il database indicato per la prova è quello di produzione: copia fermata.'); }
     return $p;
 }
+/** v313: database della prova per le sole letture della produzione (segnalazioni ed esiti del collaudo): null se non configurato o non raggiungibile. */
+function prova_db_lettura(): ?PDO
+{
+    static $p = false; if ($p !== false) return $p; $p = null;
+    if (amb_prova()) return null; $c = prova_cfg(); if ($c['db_nome'] === '' || impostazione('prova_db_pass_c', '') === '') return null;
+    $C = config(); if (strtolower($c['db_nome']) === strtolower((string)$C['db_name'])) return null;
+    try { $p = new PDO(sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4', $c['db_host'], (int)$c['db_porta'], $c['db_nome']), $c['db_utente'], posta_decifra(impostazione('prova_db_pass_c', '')),
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC, PDO::ATTR_TIMEOUT => 5]); $p->exec("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci, time_zone = '+00:00'"); }
+    catch (Throwable $e) { $p = null; }
+    return $p;
+}
 /** Cartella della prova: esistente o da creare, mai la cartella della produzione né una che la contiene. */
 function prova_cartella(): string
 {
@@ -314,9 +325,10 @@ function prova_api(string $a): void
                 $p = prova_db(); $dir = prova_cartella(); $tutto = !empty($in['tutto']);
                 $T = prova_tabelle(); $tab = []; $str = []; $viste = [];
                 foreach ($T as $x) { if ($x['t'] === 'VIEW') { $viste[] = $x['n']; continue; } $tab[] = $x['n']; if (!$tutto && (int)$x['b'] > PROVA_MB_STRUTTURA * 1048576) $str[] = $x['n']; }
+                $imp = ['segnalazioni' => 0, 'esiti' => 0]; if (function_exists('col_importa_da_prova') && tabella_esiste('col_segnalazioni')) $imp = col_importa_da_prova();   // v313: prima si salvano segnalazioni ed esiti della prova
                 $nf = prova_copia_codice($dir); prova_scrivi_config($dir);
                 $piano = ['tabelle' => $tab, 'struttura' => $str, 'viste' => $viste, 'i' => 0, 'ultimo' => null, 'righe' => 0, 'inizio' => gmdate('Y-m-d H:i:s'), 'allegati' => false, 'fase' => 'tabelle', 'file' => $nf];
-                prova_imposta('prova_piano', json_encode($piano)); registra('prova_copia', 'inizio · ' . count($tab) . ' tabelle');
+                prova_imposta('prova_piano', json_encode($piano)); registra('prova_copia', 'inizio · ' . count($tab) . ' tabelle · dalla prova: ' . $imp['segnalazioni'] . ' segnalazioni, ' . $imp['esiti'] . ' esiti del collaudo');
                 json_out(['piano' => $piano]);
             }
             $piano = json_decode(impostazione('prova_piano', ''), true) ?: errore('Ricomincia la copia.');

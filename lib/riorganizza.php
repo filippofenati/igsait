@@ -219,6 +219,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 188) reg_tabelle($pdo, $T);
     if ($v < 189) mapp_tabelle($pdo, $T);
     if ($v < 190) dafare_tabelle($pdo, $T);   // v307: «Da fare» generale   // v306: codici a barre imparati   // v305: registro di magazzino e inventario (dopo le NC)   // v304: non conformità dei fornitori (dopo mag_arrivi: le righe qui sopra vanno dalla più nuova, questa dipende dalla v186)
+    if ($v < 191) col_tabelle($pdo, $T);   // v313: segnalazioni e piano di collaudo (dopo utenti)
     if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino

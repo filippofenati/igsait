@@ -1,0 +1,259 @@
+<?php
+/* ================= Collaudo e segnalazioni sul programma (v313) =================
+ * - 🐞 Segnala: da ogni pagina del gestionale e dall'app. Si raccolgono da soli pagina, utente («amministratore>utente» durante un «come»),
+ *   ambiente (prova o produzione), versione, azienda e divisione, ultimi errori e, se si vuole, l'immagine della schermata.
+ * - Piano di collaudo: voci per modulo (cosa fare, cosa deve succedere), assegnate agli utenti; ognuno le segna ✅ / ❌ / 📝.
+ *   Un ❌ apre una segnalazione collegata alla voce.
+ * - Prova e produzione: ogni ambiente salva nel suo database. La pagina della produzione mostra anche le segnalazioni e gli esiti della prova
+ *   (letti dal database della prova) e prima di ogni copia della produzione nella prova li importa, così non si perdono.
+ *   Le voci del piano e le assegnazioni si gestiscono in produzione (la copia le porta nella prova).
+ */
+defined('PREVISTO') or exit;
+
+const COL_TIPI = ['errore' => 'Non funziona', 'miglioria' => 'Miglioria', 'domanda' => 'Domanda'];
+const COL_STATI = ['aperta' => 'Aperta', 'in_lavorazione' => 'In lavorazione', 'risolta' => 'Risolta', 'non_errore' => 'Non è un errore', 'doppia' => 'Già segnalata'];
+
+function col_tabelle(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS col_voci (id INT AUTO_INCREMENT PRIMARY KEY, modulo VARCHAR(60) NOT NULL, funzione VARCHAR(120) NOT NULL DEFAULT '', titolo VARCHAR(200) NOT NULL,
+        passi TEXT NOT NULL, atteso TEXT NOT NULL, ruoli VARCHAR(200) NOT NULL DEFAULT '', link VARCHAR(80) NOT NULL DEFAULT '', ordine INT NOT NULL DEFAULT 0, attiva TINYINT(1) NOT NULL DEFAULT 1,
+        origine VARCHAR(10) NOT NULL DEFAULT 'manuale', creato DATETIME NOT NULL, creato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_colv (modulo, ordine)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS col_assegnazioni (voce_id INT NOT NULL, utente_id INT NOT NULL, assegnato_da VARCHAR(60) NOT NULL DEFAULT '', creato DATETIME NOT NULL,
+        PRIMARY KEY (voce_id, utente_id), KEY k_cola_u (utente_id),
+        CONSTRAINT fk_cola_v FOREIGN KEY (voce_id) REFERENCES col_voci(id) ON DELETE CASCADE, CONSTRAINT fk_cola_u FOREIGN KEY (utente_id) REFERENCES utenti(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS col_segnalazioni (id INT AUTO_INCREMENT PRIMARY KEY, uuid CHAR(36) NOT NULL, ambiente VARCHAR(10) NOT NULL DEFAULT 'produzione', origine VARCHAR(10) NOT NULL DEFAULT 'gestionale',
+        tipo VARCHAR(12) NOT NULL DEFAULT 'errore', testo VARCHAR(4000) NOT NULL, pagina VARCHAR(200) NOT NULL DEFAULT '', titolo_pagina VARCHAR(200) NOT NULL DEFAULT '', utente VARCHAR(60) NOT NULL DEFAULT '',
+        utente_id INT NULL, versione VARCHAR(20) NOT NULL DEFAULT '', contesto MEDIUMTEXT NULL, foto VARCHAR(120) NOT NULL DEFAULT '', voce_id INT NULL, stato VARCHAR(14) NOT NULL DEFAULT 'aperta',
+        risposta VARCHAR(2000) NOT NULL DEFAULT '', risolta_in VARCHAR(20) NOT NULL DEFAULT '', creato DATETIME NOT NULL, aggiornato DATETIME NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+        UNIQUE KEY uk_cols (uuid), KEY k_cols (stato, creato), CONSTRAINT fk_cols_v FOREIGN KEY (voce_id) REFERENCES col_voci(id) ON DELETE SET NULL,
+        CONSTRAINT fk_cols_u FOREIGN KEY (utente_id) REFERENCES utenti(id) ON DELETE SET NULL,
+        CONSTRAINT ck_cols_t CHECK (tipo IN ('errore', 'miglioria', 'domanda')), CONSTRAINT ck_cols_s CHECK (stato IN ('aperta', 'in_lavorazione', 'risolta', 'non_errore', 'doppia'))) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS col_esiti (id INT AUTO_INCREMENT PRIMARY KEY, uuid CHAR(36) NOT NULL, voce_id INT NOT NULL, utente_id INT NULL, utente VARCHAR(60) NOT NULL DEFAULT '',
+        ambiente VARCHAR(10) NOT NULL DEFAULT 'produzione', esito VARCHAR(4) NOT NULL, nota VARCHAR(1000) NOT NULL DEFAULT '', segnalazione_uuid CHAR(36) NULL, creato DATETIME NOT NULL,
+        UNIQUE KEY uk_cole (uuid), KEY k_cole (voce_id, utente_id, creato), CONSTRAINT fk_cole_v FOREIGN KEY (voce_id) REFERENCES col_voci(id) ON DELETE CASCADE,
+        CONSTRAINT fk_cole_u FOREIGN KEY (utente_id) REFERENCES utenti(id) ON DELETE SET NULL, CONSTRAINT ck_cole_e CHECK (esito IN ('ok', 'ko', 'nota'))) $T");
+    if ((int)$pdo->query('SELECT COUNT(*) FROM col_voci')->fetchColumn()) return;
+    $ins = $pdo->prepare("INSERT INTO col_voci (modulo, funzione, titolo, passi, atteso, ruoli, link, ordine, origine, creato, creato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'base', UTC_TIMESTAMP(), 'aggiornamento')");
+    foreach (COL_VOCI_BASE as $i => $v) $ins->execute([$v[0], $v[1], $v[2], $v[3], $v[4], $v[5], $v[6], $i + 1]);
+}
+
+/* Voci iniziali: solo funzioni che esistono e come funzionano oggi (dai rilasci documentati); le altre si aggiungono dalla pagina. */
+const COL_VOCI_BASE = [
+    ['1. Accesso e ambiente', 'Accesso', 'Entrare nel programma con il codice via email', "Apri https://prova.igsait.com, scrivi utente e password, poi il codice di 6 cifre arrivato via email.", "Entri nel programma; in alto c'è la fascia gialla «Ambiente di prova».", 'tutti', '', ],
+    ['1. Accesso e ambiente', 'Azienda e divisione', 'Scegliere azienda e divisione', "Dopo l'accesso scegli l'azienda e la divisione in cui lavori (se ne hai più di una).", "Il menu mostra solo le funzioni del tuo ruolo in quella divisione.", 'tutti', ''],
+    ['1. Accesso e ambiente', 'Segnalazioni', 'Inviare una segnalazione con 🐞', "Su una pagina qualsiasi premi 🐞 in basso a sinistra, scegli il tipo, descrivi cosa hai fatto e cosa non va, lascia la spunta sull'immagine e invia.", "Compare «Segnalazione inviata». Nella risposta dell'amministratore vedrai lo stato.", 'tutti', ''],
+    ['1. Accesso e ambiente', 'Vedi come / Agisci come', 'Lavorare come un altro utente (solo amministratore)', "Menu utente › «Agisci come…» (in prova) o «Vedi come…» (in produzione), scegli una persona; poi «Torna a…».", "Il menu e i permessi diventano quelli della persona scelta; in produzione non si può salvare nulla; il registro scrive «amministratore>utente».", 'admin', ''],
+    ['1. Accesso e ambiente', 'Posta di prova', 'Controllare che email e PEC non partano dalla prova', "In prova fai un'operazione che manda una email o una PEC, poi apri Amministrazione › 📬 Posta di prova.", "Il messaggio è nella posta di prova e non è arrivato al destinatario vero.", 'admin', '#postaprova'],
+    ['2. Amministrazione', 'Da fare', 'Usare il «Da fare» generale', "Amministrazione › 📝 Da fare: aggiungi una voce, segnala fatta con una nota, riaprila, eliminala.", "Ogni passaggio resta con nome e data; le voci fatte si vedono con il filtro «fatte».", 'admin', '#dafare'],
+    ['2. Amministrazione', 'Utenti', 'Assegnare un ruolo a un utente', "Amministrazione › Utenti e accessi: apri un utente, dagli un ruolo in una divisione, salva; poi controlla con «Agisci come».", "L'utente vede le funzioni del nuovo ruolo.", 'admin', '#utenti'],
+    ['2. Amministrazione', 'Permessi', 'Cambiare i permessi di un ruolo', "Amministrazione › Ruoli e permessi: cambia un permesso (N, L, M) di una funzione per un ruolo, salva e verifica con «Agisci come».", "Con L la funzione si vede ma non si modifica; con N sparisce dal menu.", 'admin', '#permessi'],
+    ['3. Anagrafiche', 'Fornitori', 'Creare e modificare un fornitore', "Apri Fornitori, crea un fornitore con ragione sociale, partita IVA e indirizzo, salva; riaprilo e cambia un dato.", "Il fornitore si trova con la ricerca; le modifiche restano nello storico.", 'acquisti, amministrazione', '#fornitori'],
+    ['3. Anagrafiche', 'Articoli', 'Creare un articolo e collegare il codice del fornitore', "Apri Articoli, crea un articolo (categoria, unità di misura), aggiungi un fornitore con il suo codice articolo, salva.", "L'articolo compare nella ricerca anche con il codice del fornitore.", 'acquisti, magazzino', '#articoli'],
+    ['4. Magazzino', 'Ricevimento merce', 'Registrare un DDT ricevuto in magazzino', "Magazzino › Ricevimento merce: nuovo DDT, fornitore, ordine se c'è, righe con quantità, controllo integrità; registra.", "La merce entra nel magazzino scelto; il DDT risulta registrato con l'esito dei controlli.", 'magazzino', '#strricevimento'],
+    ['4. Magazzino', 'Ricevimento merce', 'Ricevere merce con riserva o difforme', "In un ricevimento segna una riga con quantità diversa o merce danneggiata, con nota, e registra.", "La riga resta con riserva e si può aprire una non conformità del fornitore.", 'magazzino', '#strricevimento'],
+    ['4. Magazzino', 'Leggi il DDT con l\'IA', 'Proporre le righe del DDT con il pulsante 🤖', "In un ricevimento carica la foto o il PDF di un DDT vero e premi «🤖 Leggi il DDT».", "Compaiono le righe proposte da controllare; nulla si salva finché non registri tu.", 'magazzino', '#strricevimento'],
+    ['4. Magazzino', 'Non conformità', 'Aprire e chiudere una non conformità del fornitore', "Magazzino › Non conformità: apri una NC (da ricevimento o a mano), prepara la PEC (anche con la bozza dell'IA), inviala, poi chiudi la NC con l'esito.", "La NC segue gli stati fino alla chiusura; in prova la PEC finisce nella posta di prova.", 'magazzino, acquisti', '#strnc'],
+    ['4. Magazzino', 'Valutazione fornitori', 'Vedere la valutazione dei fornitori', "Apri la valutazione dei fornitori e controlla punteggio e classe di un fornitore con consegne e NC.", "Il punteggio tiene conto di NC, ritardi e tracciabilità; sotto le consegne minime il fornitore è «non valutabile».", 'acquisti', '#strnc'],
+    ['4. Magazzino', 'Registro di magazzino', 'Controllare il registro e il costo medio ponderato', "Magazzino › Registro: scegli anno e articolo, guarda carichi, scarichi, giacenza e costo medio.", "Il costo medio si aggiorna a ogni carico; i movimenti interni non entrano nel registro.", 'magazzino, amministrazione', '#strregistro'],
+    ['4. Magazzino', 'Inventario', 'Fare un inventario di un magazzino o di un furgone', "Magazzino › Inventario: nuovo inventario, conta gli articoli (anche dall'app), chiudi.", "Le differenze diventano rettifiche di magazzino; il registro si aggiorna.", 'magazzino', '#strinventario'],
+    ['4. Magazzino', 'Etichette QR', 'Stampare le etichette QR', "Magazzino › Inventario › «🏷 Etichette QR»: scegli articoli o furgoni e stampa su A4.", "Le etichette lette con l'app riconoscono l'articolo o il furgone.", 'magazzino', '#strinventario'],
+    ['4. Magazzino', 'Barriere', 'Gestire i codici punzonati delle barriere', "Apri la pagina dei codici punzonati, cerca un codice, guarda i suoi movimenti e il cantiere in cui si trova.", "Ogni codice ha la sua storia di carichi, scarichi e montaggi.", 'magazzino', '#strlotti'],
+    ['4. Magazzino', 'Mancanze', 'Chiedere l\'acquisto delle mancanze di una lista di prelievo', "In una lista di prelievo con articoli mancanti premi «🛒 Chiedi l'acquisto delle mancanze».", "Nasce la RdA con le quantità mancanti e i capi cantiere dell'area ricevono l'avviso.", 'magazzino', ''],
+    ['5. App', 'Accesso', 'Entrare nell\'app e scegliere il PIN', "Sul telefono apri l'app (o https://prova.igsait.com/app/), entra con utente e password, scegli il PIN.", "Vedi la pagina iniziale con le funzioni del tuo ruolo.", 'operai, capisquadra', ''],
+    ['5. App', 'Magazzino', 'Caricare il furgone da una lista di prelievo', "App › 🏭 Magazzino: apri la lista, scegli o leggi il QR del furgone, indica le quantità prelevate (anche con «Tutto»), «Carica il furgone».", "Il carico del furgone viene creato e la lista si chiude, anche in parte.", 'magazzino, capisquadra', ''],
+    ['5. App', 'Magazzino', 'Scaricare il furgone con una lista di rientro', "App › 🏭 Magazzino: apri la lista di rientro, indica cosa rientra, «Scarica il furgone».", "Nasce il reso al magazzino e la lista si chiude.", 'magazzino, capisquadra', ''],
+    ['5. App', 'Lettura codici', 'Leggere un QR o un codice a barre', "In magazzino, inventario o richieste d'acquisto premi «📷 Leggi il codice» e inquadra un'etichetta o un codice a barre.", "L'articolo viene riconosciuto; un codice sconosciuto si associa una volta e poi resta.", 'magazzino', ''],
+    ['5. App', 'DDT ricevuto', 'Registrare un DDT dal telefono', "App › 📦 DDT ricevuto: magazzino o cantiere, foto delle pagine del DDT, quantità e integrità, invia.", "Il DDT arriva al magazziniere; funziona anche senza rete e parte quando torna.", 'tutti con l\'app', ''],
+    ['5. App', 'Inventario', 'Contare un inventario dall\'app', "App › 📋 Inventario: scegli l'inventario aperto, cerca o leggi l'articolo, scrivi la quantità contata.", "Il conteggio arriva nell'inventario del gestionale con origine «app».", 'magazzino', ''],
+    ['5. App', 'Aggiornamenti', 'Aggiornare l\'app', "App › Telefono e aiuto › «Cerca aggiornamenti».", "Dice se l'app è aggiornata, se c'è un aggiornamento pronto («Aggiorna ora») o un APK da installare.", 'tutti con l\'app', ''],
+    ['5. App', 'Segnalazioni', 'Segnalare un problema dall\'app', "Nell'app premi 🐞 in alto, descrivi il problema e invia.", "Compare «Segnalazione inviata»; con la segnalazione parte l'immagine della schermata.", 'tutti con l\'app', ''],
+];
+
+function col_ambiente(): string { return amb_prova() ? 'prova' : 'produzione'; }
+function col_uuid(): string { $b = random_bytes(16); $b[6] = chr(ord($b[6]) & 0x0f | 0x40); $b[8] = chr(ord($b[8]) & 0x3f | 0x80); return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($b), 4)); }
+/** Avviso agli amministratori generali (nel database dove nasce la segnalazione). */
+function col_avvisa_admin(string $testo): void
+{
+    $ins = db()->prepare("INSERT INTO notifiche (utente_id, ts, link, testo) VALUES (?, UTC_TIMESTAMP(), '#collaudo', ?)");
+    foreach (db()->query("SELECT id FROM utenti WHERE ruolo = 'admin' AND attivo = 1")->fetchAll(PDO::FETCH_COLUMN) as $id) $ins->execute([(int)$id, mb_substr($testo, 0, 500)]);
+}
+/** Salva l'immagine della schermata (JPEG o PNG in base64, al massimo 3 MB) e restituisce il percorso relativo. */
+function col_foto_salva(string $b64, string $uuid): string
+{
+    if ($b64 === '') return '';
+    if (preg_match('#^data:image/(jpeg|png);base64,#', $b64, $m)) $b64 = substr($b64, strlen($m[0]));
+    $bin = base64_decode($b64, true); if ($bin === false || strlen($bin) > 3 * 1048576) return '';
+    $ext = str_starts_with($bin, "\x89PNG") ? 'png' : (str_starts_with($bin, "\xFF\xD8") ? 'jpg' : ''); if ($ext === '') return '';
+    $rel = 'segnalazioni/' . gmdate('Y') . "/$uuid.$ext"; $p = cartella_allegati() . '/' . $rel;
+    if (!is_dir(dirname($p))) @mkdir(dirname($p), 0750, true);
+    return file_put_contents($p, $bin) === false ? '' : $rel;
+}
+/** Nuova segnalazione (gestionale o app). $u = utente (null dall'app: si usa $chi). */
+function col_segnala(array $in, ?array $u, string $origine, string $chi = ''): array
+{
+    $tipo = array_key_exists($in['tipo'] ?? '', COL_TIPI) ? $in['tipo'] : 'errore';
+    $testo = trim((string)($in['testo'] ?? '')); if (mb_strlen($testo) < 5) errore('Descrivi il problema (almeno qualche parola).');
+    $uuid = col_uuid(); $voce = (int)($in['voceId'] ?? 0) ?: null;
+    if ($voce && !db()->query('SELECT 1 FROM col_voci WHERE id = ' . $voce)->fetchColumn()) $voce = null;
+    $ctx = is_array($in['contesto'] ?? null) ? $in['contesto'] : [];
+    $ctx['agente'] = mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 300);
+    if ($u) { $ctx['azienda'] = nome_azienda((int)($_SESSION['azienda'] ?? 0)); $ctx['divisione'] = (string)(divisione_corrente()['nome'] ?? ''); $ctx['ruolo'] = (string)($u['ruolo'] ?? ''); }
+    $foto = col_foto_salva((string)($in['foto'] ?? ''), $uuid);
+    $pdo = db();
+    $pdo->prepare('INSERT INTO col_segnalazioni (uuid, ambiente, origine, tipo, testo, pagina, titolo_pagina, utente, utente_id, versione, contesto, foto, voce_id, creato) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+        ->execute([$uuid, col_ambiente(), $origine, $tipo, mb_substr($testo, 0, 4000), mb_substr((string)($in['pagina'] ?? ''), 0, 200), mb_substr((string)($in['titolo'] ?? ''), 0, 200),
+            mb_substr($u ? chi_scrive() : $chi, 0, 60), $u ? (int)$u['id'] : (($in['utenteId'] ?? null) ?: null), mb_substr((string)($in['versione'] ?? ''), 0, 20),
+            json_encode($ctx, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE), $foto, $voce]);
+    col_avvisa_admin('🐞 ' . (COL_TIPI[$tipo]) . ($origine === 'app' ? ' dall\'app' : '') . ' da ' . ($u ? ($u['nome'] ?: $u['username']) : $chi) . ': ' . mb_substr($testo, 0, 200));
+    return ['ok' => true, 'uuid' => $uuid];
+}
+/** Segnalazioni: quelle di questo database e, in produzione, anche quelle della prova (sola lettura del database della prova). */
+function col_elenco(array $f = []): array
+{
+    $leggi = function (PDO $p, string $da) use ($f): array {
+        if (!$p->query("SHOW TABLES LIKE 'col_segnalazioni'")->fetchColumn()) return [];
+        $w = []; $a = [];
+        if (!empty($f['stato'])) { $w[] = 's.stato = ?'; $a[] = $f['stato']; }
+        if (!empty($f['aperte'])) $w[] = "s.stato IN ('aperta', 'in_lavorazione')";
+        if (!empty($f['utenteId'])) { $w[] = 's.utente_id = ?'; $a[] = (int)$f['utenteId']; }
+        $st = $p->prepare('SELECT s.*, v.titolo voce, v.modulo FROM col_segnalazioni s LEFT JOIN col_voci v ON v.id = s.voce_id' . ($w ? ' WHERE ' . implode(' AND ', $w) : '') . ' ORDER BY s.id DESC LIMIT 500');
+        $st->execute($a);
+        return array_map(fn($r) => ['uuid' => $r['uuid'], 'db' => $da, 'ambiente' => $r['ambiente'], 'origine' => $r['origine'], 'tipo' => $r['tipo'], 'testo' => $r['testo'], 'pagina' => $r['pagina'],
+            'titoloPagina' => $r['titolo_pagina'], 'utente' => $r['utente'], 'utenteId' => (int)$r['utente_id'], 'versione' => $r['versione'], 'contesto' => json_decode((string)$r['contesto'], true) ?: [],
+            'foto' => $r['foto'] !== '', 'voceId' => (int)$r['voce_id'], 'voce' => (string)($r['voce'] ?? ''), 'modulo' => (string)($r['modulo'] ?? ''), 'stato' => $r['stato'], 'risposta' => $r['risposta'],
+            'risoltaIn' => $r['risolta_in'], 'creato' => $r['creato'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']], $st->fetchAll());
+    };
+    $L = $leggi(db(), 'qui'); $err = '';
+    if (!amb_prova() && !empty($f['conProva']) && prova_cfg()['db_nome'] !== '') {
+        $P = prova_db_lettura();
+        if (!$P) $err = 'database della prova non raggiungibile';
+        else try { $gia = array_flip(array_column($L, 'uuid')); foreach ($leggi($P, 'prova') as $r) if (!isset($gia[$r['uuid']])) $L[] = $r; } catch (Throwable $e) { $err = $e->getMessage(); }
+    }
+    usort($L, fn($a, $b) => strcmp($b['creato'], $a['creato']));
+    return ['segnalazioni' => $L, 'erroreProva' => $err];
+}
+/** Aggiorna stato e risposta (nel database dove sta la segnalazione) e avvisa chi l'ha fatta. */
+function col_aggiorna(array $in, string $chi): void
+{
+    $uuid = (string)($in['uuid'] ?? ''); $stato = (string)($in['stato'] ?? '');
+    if (!preg_match('/^[0-9a-f-]{36}$/', $uuid) || !array_key_exists($stato, COL_STATI)) errore('Dati non validi.');
+    $p = ($in['db'] ?? 'qui') === 'prova' && !amb_prova() ? prova_db_lettura() : db(); if (!$p) errore('Database della prova non raggiungibile.');
+    $st = $p->prepare('SELECT * FROM col_segnalazioni WHERE uuid = ?'); $st->execute([$uuid]); $r = $st->fetch(); if (!$r) errore('Segnalazione non trovata.', 404);
+    $p->prepare('UPDATE col_segnalazioni SET stato = ?, risposta = ?, risolta_in = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE uuid = ?')
+        ->execute([$stato, mb_substr(trim((string)($in['risposta'] ?? '')), 0, 2000), mb_substr(trim((string)($in['risoltaIn'] ?? '')), 0, 20), mb_substr($chi, 0, 60), $uuid]);
+    if ($r['utente_id'] && ($stato !== $r['stato'] || trim((string)($in['risposta'] ?? '')) !== $r['risposta']))
+        $p->prepare("INSERT INTO notifiche (utente_id, ts, link, testo) VALUES (?, UTC_TIMESTAMP(), '#mycollaudo', ?)")->execute([(int)$r['utente_id'], mb_substr('🐞 La tua segnalazione «' . mb_substr($r['testo'], 0, 60) . '…» è ' . mb_strtolower(COL_STATI[$stato]) . ($in['risposta'] ?? '' ? ': ' . $in['risposta'] : ''), 0, 500)]);
+}
+/** Piano di collaudo: voci, assegnazioni ed esiti (ultimo esito per voce e utente); in produzione anche gli esiti dati in prova. */
+function col_piano(bool $conProva = true): array
+{
+    $V = db()->query('SELECT * FROM col_voci ORDER BY modulo, ordine, id')->fetchAll();
+    $A = []; foreach (db()->query('SELECT a.voce_id, a.utente_id, u.nome, u.username FROM col_assegnazioni a JOIN utenti u ON u.id = a.utente_id') as $r) $A[(int)$r['voce_id']][] = ['id' => (int)$r['utente_id'], 'nome' => $r['nome'] ?: $r['username']];
+    $E = [];
+    $leggiE = function (PDO $p) use (&$E): void { if (!$p->query("SHOW TABLES LIKE 'col_esiti'")->fetchColumn()) return;
+        foreach ($p->query('SELECT * FROM col_esiti ORDER BY creato, id') as $r) $E[$r['uuid']] = $r; };
+    $leggiE(db()); $err = '';
+    if ($conProva && !amb_prova() && prova_cfg()['db_nome'] !== '') { $P = prova_db_lettura(); if (!$P) $err = 'database della prova non raggiungibile'; else try { $leggiE($P); } catch (Throwable $e) { $err = $e->getMessage(); } }
+    $ult = []; uasort($E, fn($a, $b) => strcmp($a['creato'], $b['creato']));
+    foreach ($E as $r) $ult[(int)$r['voce_id']][(int)$r['utente_id'] . '|' . $r['utente']] = ['esito' => $r['esito'], 'nota' => $r['nota'], 'utente' => $r['utente'], 'utenteId' => (int)$r['utente_id'], 'ambiente' => $r['ambiente'], 'quando' => $r['creato'], 'segnalazione' => $r['segnalazione_uuid']];
+    return ['voci' => array_map(fn($v) => ['id' => (int)$v['id'], 'modulo' => $v['modulo'], 'funzione' => $v['funzione'], 'titolo' => $v['titolo'], 'passi' => $v['passi'], 'atteso' => $v['atteso'], 'ruoli' => $v['ruoli'],
+        'link' => $v['link'], 'ordine' => (int)$v['ordine'], 'attiva' => (int)$v['attiva'], 'assegnati' => $A[(int)$v['id']] ?? [], 'esiti' => array_values($ult[(int)$v['id']] ?? [])], $V), 'erroreProva' => $err];
+}
+/** Le voci assegnate a me, con il mio ultimo esito. */
+function col_mie(array $u): array
+{
+    $st = db()->prepare('SELECT v.* FROM col_voci v JOIN col_assegnazioni a ON a.voce_id = v.id WHERE a.utente_id = ? AND v.attiva = 1 ORDER BY v.modulo, v.ordine, v.id'); $st->execute([(int)$u['id']]);
+    $E = []; $se = db()->prepare('SELECT * FROM col_esiti WHERE utente_id = ? ORDER BY creato, id'); $se->execute([(int)$u['id']]); foreach ($se as $r) $E[(int)$r['voce_id']] = $r;
+    return array_map(fn($v) => ['id' => (int)$v['id'], 'modulo' => $v['modulo'], 'funzione' => $v['funzione'], 'titolo' => $v['titolo'], 'passi' => $v['passi'], 'atteso' => $v['atteso'], 'link' => $v['link'],
+        'esito' => isset($E[(int)$v['id']]) ? ['esito' => $E[(int)$v['id']]['esito'], 'nota' => $E[(int)$v['id']]['nota'], 'quando' => $E[(int)$v['id']]['creato']] : null], $st->fetchAll());
+}
+/** Quante voci assegnate a me non hanno ancora un esito (per il menu). */
+function col_mie_da_fare(int $uid): int
+{
+    if (!tabella_esiste('col_assegnazioni')) return 0;
+    return (int)db()->query("SELECT COUNT(*) FROM col_assegnazioni a JOIN col_voci v ON v.id = a.voce_id AND v.attiva = 1 WHERE a.utente_id = $uid AND NOT EXISTS (SELECT 1 FROM col_esiti e WHERE e.voce_id = a.voce_id AND e.utente_id = a.utente_id)")->fetchColumn();
+}
+/** Prima di copiare la produzione nella prova: segnalazioni ed esiti della prova entrano nella produzione (con le immagini), così non si perdono. */
+function col_importa_da_prova(): array
+{
+    $p = prova_db(); $n = ['segnalazioni' => 0, 'esiti' => 0];
+    if (!$p->query("SHOW TABLES LIKE 'col_segnalazioni'")->fetchColumn()) return $n;
+    $V = array_flip(array_map('intval', db()->query('SELECT id FROM col_voci')->fetchAll(PDO::FETCH_COLUMN)));
+    $U = array_flip(array_map('intval', db()->query('SELECT id FROM utenti')->fetchAll(PDO::FETCH_COLUMN)));
+    $cols = 'uuid, ambiente, origine, tipo, testo, pagina, titolo_pagina, utente, utente_id, versione, contesto, foto, voce_id, stato, risposta, risolta_in, creato, aggiornato, aggiornato_da';
+    $ins = db()->prepare("INSERT IGNORE INTO col_segnalazioni ($cols) VALUES (" . implode(', ', array_fill(0, 19, '?')) . ')');
+    $dirP = prova_cartella() . '/allegati';
+    foreach ($p->query("SELECT $cols FROM col_segnalazioni")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        $r['voce_id'] = $r['voce_id'] !== null && isset($V[(int)$r['voce_id']]) ? $r['voce_id'] : null; $r['utente_id'] = $r['utente_id'] !== null && isset($U[(int)$r['utente_id']]) ? $r['utente_id'] : null;
+        $ins->execute(array_values($r)); if ($ins->rowCount()) { $n['segnalazioni']++;
+            if ($r['foto'] !== '' && !str_contains($r['foto'], '..') && is_file("$dirP/{$r['foto']}")) { $d = cartella_allegati() . '/' . $r['foto']; if (!is_dir(dirname($d))) @mkdir(dirname($d), 0750, true); @copy("$dirP/{$r['foto']}", $d); } }
+    }
+    $ce = 'uuid, voce_id, utente_id, utente, ambiente, esito, nota, segnalazione_uuid, creato';
+    $ie = db()->prepare("INSERT IGNORE INTO col_esiti ($ce) VALUES (" . implode(', ', array_fill(0, 9, '?')) . ')');
+    foreach ($p->query("SELECT $ce FROM col_esiti")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+        if (!isset($V[(int)$r['voce_id']])) continue; $r['utente_id'] = $r['utente_id'] !== null && isset($U[(int)$r['utente_id']]) ? $r['utente_id'] : null;
+        $ie->execute(array_values($r)); $n['esiti'] += $ie->rowCount();
+    }
+    return $n;
+}
+/** Immagine di una segnalazione (dal database e dalla cartella dove sta). */
+function col_foto(string $uuid, string $da): void
+{
+    if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('Non trovata.', 404);
+    $prova = $da === 'prova' && !amb_prova(); $p = $prova ? prova_db_lettura() : db(); if (!$p) errore('Database della prova non raggiungibile.', 404);
+    $st = $p->prepare('SELECT foto FROM col_segnalazioni WHERE uuid = ?'); $st->execute([$uuid]); $f = (string)$st->fetchColumn();
+    if ($f === '' || str_contains($f, '..')) errore('Nessuna immagine.', 404);
+    $path = ($prova ? prova_cartella() . '/allegati' : cartella_allegati()) . '/' . $f; if (!is_file($path)) errore('Immagine non trovata.', 404);
+    header('Content-Type: ' . (str_ends_with($f, '.png') ? 'image/png' : 'image/jpeg')); header('Cache-Control: private, max-age=3600'); readfile($path); exit;
+}
+
+function col_api(string $a): void
+{
+    $u = richiedi();
+    switch ($a) {
+        case 'col_segnala':
+            if (come_sola_visione()) errore('In «Vedi come» non si inviano segnalazioni: torna al tuo utente.');
+            json_out(col_segnala(input(), $u, 'gestionale'));
+        case 'col_mie':
+            json_out(['voci' => col_mie($u), 'segnalazioni' => col_elenco(['utenteId' => (int)$u['id']])['segnalazioni'], 'ambiente' => col_ambiente()]);
+        case 'col_esito':
+            if (come_sola_visione()) errore('In «Vedi come» non si salva nulla.');
+            $in = input(); $v = (int)($in['voceId'] ?? 0); $e = (string)($in['esito'] ?? '');
+            if (!in_array($e, ['ok', 'ko', 'nota'], true)) errore('Esito non valido.');
+            $st = db()->prepare('SELECT 1 FROM col_assegnazioni WHERE voce_id = ? AND utente_id = ?'); $st->execute([$v, (int)$u['id']]);
+            if (!$st->fetchColumn() && !aziende_amministrate($u)) errore('Questa voce non ti è assegnata.', 403);
+            $nota = trim((string)($in['nota'] ?? '')); if ($e !== 'ok' && $nota === '' && empty($in['segnalazione'])) errore('Scrivi cosa non va o la nota.');
+            db()->prepare('INSERT INTO col_esiti (uuid, voce_id, utente_id, utente, ambiente, esito, nota, segnalazione_uuid, creato) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
+                ->execute([col_uuid(), $v, (int)$u['id'], chi_scrive(), col_ambiente(), $e, mb_substr($nota, 0, 1000), preg_match('/^[0-9a-f-]{36}$/', (string)($in['segnalazione'] ?? '')) ? $in['segnalazione'] : null]);
+            json_out(['ok' => true]);
+        case 'col_foto':
+            if (!aziende_amministrate($u)) { $st = db()->prepare('SELECT 1 FROM col_segnalazioni WHERE uuid = ? AND utente_id = ?'); $st->execute([(string)($_GET['uuid'] ?? ''), (int)$u['id']]); if (!$st->fetchColumn()) errore('Non hai accesso.', 403); }
+            col_foto((string)($_GET['uuid'] ?? ''), (string)($_GET['db'] ?? 'qui'));
+    }
+    richiedi_amministratore(); $chi = chi_scrive();
+    switch ($a) {
+        case 'col_elenco':
+            json_out(col_elenco(['stato' => (string)($_GET['stato'] ?? ''), 'conProva' => true]) + ['tipi' => COL_TIPI, 'stati' => COL_STATI, 'ambiente' => col_ambiente()]);
+        case 'col_aggiorna':
+            col_aggiorna(input(), $chi); registra('col_aggiorna', (string)(input()['uuid'] ?? '')); json_out(['ok' => true]);
+        case 'col_piano':
+            json_out(col_piano() + ['utenti' => db()->query("SELECT id, nome, username FROM utenti WHERE attivo = 1 AND ruolo <> 'admin' ORDER BY nome, username")->fetchAll(), 'ambiente' => col_ambiente()]);
+        case 'col_voce_salva':
+            $in = input(); $id = (int)($in['id'] ?? 0);
+            $V = [testo($in['modulo'] ?? '', 60, true, 'Modulo'), testo($in['funzione'] ?? '', 120, false, 'Funzione'), testo($in['titolo'] ?? '', 200, true, 'Titolo'), testo($in['passi'] ?? '', 4000, true, 'Cosa fare'),
+                testo($in['atteso'] ?? '', 4000, true, 'Cosa deve succedere'), testo($in['ruoli'] ?? '', 200, false, 'Ruoli')];
+            $l = (string)($in['link'] ?? ''); if ($l !== '' && !preg_match('/^#[a-z0-9]{2,40}$/', $l)) $l = ''; $V[] = $l; $V[] = !empty($in['attiva']) || !isset($in['attiva']) ? 1 : 0;
+            if ($id) db()->prepare('UPDATE col_voci SET modulo = ?, funzione = ?, titolo = ?, passi = ?, atteso = ?, ruoli = ?, link = ?, attiva = ? WHERE id = ?')->execute([...$V, $id]);
+            else { db()->prepare("INSERT INTO col_voci (modulo, funzione, titolo, passi, atteso, ruoli, link, attiva, ordine, creato, creato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(x.ordine), 0) + 1 FROM col_voci x), UTC_TIMESTAMP(), ?)")->execute([...$V, $chi]); $id = (int)db()->lastInsertId(); }
+            registra('col_voce_salva', "voce $id"); json_out(['ok' => true, 'id' => $id]);
+        case 'col_voce_elimina':
+            $id = (int)(input()['id'] ?? 0); db()->prepare('DELETE FROM col_voci WHERE id = ?')->execute([$id]); registra('col_voce_elimina', "voce $id"); json_out(['ok' => true]);
+        case 'col_assegna':   // assegna (o toglie) un insieme di voci a un insieme di utenti
+            $in = input(); $V = array_map('intval', (array)($in['voci'] ?? [])); $U = array_map('intval', (array)($in['utenti'] ?? [])); $togli = !empty($in['togli']);
+            if (!$V || !$U) errore('Scegli voci e persone.');
+            $pdo = db(); $q = $togli ? $pdo->prepare('DELETE FROM col_assegnazioni WHERE voce_id = ? AND utente_id = ?') : $pdo->prepare('INSERT IGNORE INTO col_assegnazioni (voce_id, utente_id, assegnato_da, creato) VALUES (?, ?, ?, UTC_TIMESTAMP())');
+            $n = 0; foreach ($V as $v) foreach ($U as $x) { $q->execute($togli ? [$v, $x] : [$v, $x, $chi]); $n += $q->rowCount(); }
+            if (!$togli && $n) { $ins = $pdo->prepare("INSERT INTO notifiche (utente_id, ts, link, testo) VALUES (?, UTC_TIMESTAMP(), '#mycollaudo', ?)"); foreach ($U as $x) $ins->execute([$x, '📋 Hai nuove prove da fare nel collaudo del programma (' . count($V) . ' voci).']); }
+            registra('col_assegna', ($togli ? 'tolte ' : '') . "$n assegnazioni"); json_out(['ok' => true, 'n' => $n]);
+    }
+}

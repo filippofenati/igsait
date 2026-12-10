@@ -6,6 +6,18 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v313 — 10/12/2026 — Collaudo e segnalazioni (schema 191, app 1.29.0)
+
+- lib/collaudo.php (nuovo):
+  - tabelle `col_voci`, `col_assegnazioni`, `col_segnalazioni` (uuid), `col_esiti` (uuid); `COL_VOCI_BASE` (28 voci);
+  - `col_segnala` (immagine in `allegati/segnalazioni/<anno>/<uuid>.jpg|png`, al massimo 3 MB), `col_elenco` (con `prova_db_lettura`), `col_aggiorna` (notifica a chi ha segnalato), `col_piano`, `col_mie`, `col_mie_da_fare`, `col_importa_da_prova` (INSERT IGNORE per uuid, con copia delle immagini), `col_foto`;
+  - API `col_segnala`, `col_mie`, `col_esito`, `col_foto`, più quelle da amministratore: `col_elenco`, `col_aggiorna`, `col_piano`, `col_voce_salva`, `col_voce_elimina`, `col_assegna`.
+- lib/prova.php: `prova_db_lettura` (PDO senza `errore()`, null se manca); a inizio copia `col_importa_da_prova`.
+- lib/app.php: `app_segnala`. aggiorna.php: `col_segnalazioni`, che elenca e con `aggiorna` aggiorna.
+- api.php: `me.collaudo`.
+- JS: `segnaApri` (html2canvas 1.4.1, MIT, in assets/html2canvas.min.js caricato al bisogno), `ERRORI_RECENTI` (errori JS e risposte API non riuscite), viste `mycollaudo` (`mycBox`) e `collaudo` (`colBox`).
+- App 1.29.0: pulsante 🐞 nell'intestazione, `segnalaVista` (app/html2canvas.js).
+
 ### v312 — 10/12/2026 — Aggiornamenti dell'app dall'app (schema 190, app 1.28.0)
 
 - lib/appagg.php (nuovo):

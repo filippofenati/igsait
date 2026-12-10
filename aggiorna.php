@@ -115,6 +115,13 @@ case 'app_rilascio_stato':
     require_once __DIR__ . '/lib/core.php';
     esci(['stato' => appagg_stato(), 'info' => appagg_info()]);
 
+case 'col_segnalazioni':   // v313: segnalazioni sul programma (produzione e prova) per chi fa i rilasci; con aggiorna = {uuid, db, stato, risposta, risoltaIn} le aggiorna
+    if (!defined('PREVISTO')) define('PREVISTO', 1);
+    require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    if (!empty($in['aggiorna'])) { $GLOBALS['APP_CTX'] = ['az' => 1, 'u' => ['username' => 'aggiornamento']]; col_aggiorna((array)$in['aggiorna'], (string)($in['chi'] ?? 'Claude (rilasci)')); esci(['ok' => true]); }
+    $R = col_elenco(['stato' => (string)($in['stato'] ?? ''), 'aperte' => !empty($in['aperte']), 'conProva' => true]);
+    esci(['ok' => true] + $R);
+
 case 'pulisci_backup':   // v311: applica subito i limiti (database: ultime 10 copie; file: ultimi 20 rilasci)
     require_once __DIR__ . '/lib/backup_db.php';
     $dirDb = dirname($BK) . '/backup_db'; $L = glob("$dirDb/db_*.sql.gz*") ?: []; sort($L); $tolti = 0;

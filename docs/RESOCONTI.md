@@ -2,6 +2,19 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v313 — 10/12/2026 — 🐞 Segnalazioni e piano di collaudo (app 1.29.0)
+
+- **🐞 in basso a sinistra in ogni pagina del gestionale, e in alto nell'app:**
+  - si sceglie il tipo (non funziona, miglioria, domanda) e si scrive cosa è successo;
+  - partono da soli l'immagine della schermata, la pagina, chi la invia (anche «filippo.fenati>utente» durante «Agisci come»), l'ambiente (prova o produzione), la versione, l'azienda, la divisione e gli ultimi errori;
+  - gli amministratori ricevono l'avviso.
+- **Amministrazione › 🐞 Collaudo e segnalazioni:**
+  - **Segnalazioni:** quelle della produzione e quelle della prova insieme, con immagine, errori, stato, risposta e versione in cui è risolta. Chi ha segnalato riceve l'avviso della risposta.
+  - **Piano di collaudo:** 28 voci iniziali in 5 moduli (accesso e ambiente, amministrazione, anagrafiche, magazzino, app), ognuna con «Cosa fare» e «Cosa deve succedere». Si aggiungono e si modificano voci. Con «👥 Assegna» si danno le voci alle persone e si vede l'avanzamento per modulo (✅/❌).
+- **Menu utente › 📋 Il mio collaudo:** ognuno vede le prove assegnate e le segna ✅ Funziona, ❌ Non va (apre la segnalazione collegata alla voce) o 📝 Nota. Vede anche le sue segnalazioni con le risposte.
+- **Prova e produzione:** segnalazioni ed esiti fatti in prova si vedono in produzione e, prima di ogni copia della produzione nella prova, vengono salvati in produzione, così non si perdono.
+- **App 1.29.0** arrivata con l'aggiornamento automatico, senza reinstallare.
+
 ## v312 — 10/12/2026 — L'app si aggiorna da sola (app 1.28.0)
 
 - **Pagine dell'app (quasi tutti gli aggiornamenti):** l'app controlla da sola se c'è una versione nuova, la scarica in silenzio e la usa alla riapertura. Sulla pagina iniziale compare anche «✨ Aggiornamento dell'app pronto – Aggiorna ora».
