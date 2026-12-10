@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v320 — 10/12/2026 — Tolto il banco di prova (schema 195)
+
+- Tolti: `banco_applica`/`banco_ripristina`/`banco_controlla`/`banco_api` e BANCO_MAX (lib/prova.php), l'aggancio in `avvia_sessione` (lib/core.php), le route banco_* e `banco_controlla` (api.php), `PANNELLO` e l'intestazione X-Come-Pannello, la vista `banco` (bcApri/bcRender) e le varianti della fascia nel riquadro (assets/app.js), voce e sezione (index.html), regole CSS.
+
 ### v319 — 10/12/2026 — Grafica delle righe dei documenti (schema 195)
 
 - assets/app.css: `#mdForm td .ss` / `.ss-btn` / `select` con max-width 380px; assets/app.js: contenitore della tabella delle righe con overflow-x:auto.

@@ -2,6 +2,11 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v320 — 10/12/2026 — Tolto il banco di prova a più riquadri
+
+- Su indicazione di Filippo il **banco di prova** (v316) è stato tolto del tutto: per provare come un'altra persona basta «Agisci come» nell'ambiente di prova, che resta com'era.
+- Tolti la voce «🧪 Banco di prova», la pagina, i riquadri e il codice sul server. Il banco non salvava dati: non c'è nulla da cancellare nel database.
+
 ## v319 — 10/12/2026 — Righe dei documenti: la tabella resta dentro la scheda
 
 - Con articoli o voci dal nome lungo la riga del documento si allargava oltre la scheda e spingeva fuori Descrizione, quantità e prezzi.
