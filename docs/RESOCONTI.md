@@ -2,6 +2,24 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v323 — 10/12/2026 — Controllo dei rallentamenti in tutto il programma
+
+Dopo la richiesta d'acquisto, controllate le altre pagine con molte voci, misurando i tempi su una copia con i dati veri.
+- **Menu con migliaia di voci** (articoli, cantieri): nella pagina il menu contiene solo la voce scelta; l'elenco intero si apre dalla ricerca, con le prime 300 voci e «scrivi per cercare». Vale per:
+  - righe dei documenti (ordini, DDT, fatture, magazzino) e loro evasione libera;
+  - ricevimento della merce, documenti prestazione e materiale della programmazione;
+  - distinte della segnaletica, magazzino;
+  - richieste d'acquisto (articoli, cantiere e filtro dei cantieri) e contestazioni.
+- Tempi misurati:
+  - documento con 8 righe: da 0,75 secondi a 0,02 a ogni cambio di articolo;
+  - apertura del menu degli articoli: circa 0,09 secondi.
+- **Elenco degli articoli:** prima disegnava tutti i 13.600 articoli a ogni lettera scritta (quasi 2 secondi per tasto). Ora:
+  - mostra 300 righe per volta («Mostra altri 300»);
+  - la ricerca parte quando si smette di scrivere;
+  - trova tutte le parole in qualsiasi ordine («dado inox»).
+- **Ricerca** di fornitori, cantieri delle Strade, utenti dell'app e gestione documentale: si aggiorna quando si smette di scrivere, non a ogni tasto.
+- Le altre pagine si aprono in meno di 0,3 secondi; scrivendo nelle ricerche non ci sono più blocchi.
+
 ## v322 — 10/12/2026 — Richieste d'acquisto: articolo scelto subito, righe in ordine
 
 - Scegliendo l'articolo di una riga il programma ridisegnava tutta la richiesta, con oltre 13.600 articoli per riga e 12.300 cantieri: per questo si notava un'attesa. Ora si aggiornano solo descrizione e unità di misura della riga, subito.

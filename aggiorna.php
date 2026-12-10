@@ -255,6 +255,13 @@ case 'txt_rileggi':
     if (!empty($in['esegui'])) { $pdo->exec("DELETE FROM arc_testi WHERE $w"); $set('txt_consegne', '{}'); $log('txt_rileggi', "$n file rimessi in coda (agente {$ag[0]} $ver)"); }
     esci(['ok' => true, 'agente' => $ag[0] ?? '', 'versione' => $ver, 'file' => $n, 'eseguito' => !empty($in['esegui'])]);
 
+case 'txt_estratti':
+    // v323: riepilogo delle informazioni estratte dai testi (solo conteggi per tipo, stato e campo; nessun testo)
+    esci(['ok' => true, 'tipi' => $pdo->query("SELECT tipo, stato, COUNT(*) n, COUNT(DISTINCT COALESCE(att_id, aq_id)) contratti FROM arc_estratti GROUP BY tipo, stato ORDER BY tipo, stato")->fetchAll(),
+        'campi' => $pdo->query("SELECT JSON_UNQUOTE(JSON_EXTRACT(dati, '$.campo')) campo, COUNT(*) n FROM arc_estratti WHERE tipo = 'campo' GROUP BY campo")->fetchAll(),
+        'eventi' => $pdo->query("SELECT JSON_UNQUOTE(JSON_EXTRACT(dati, '$.evento')) evento, COUNT(*) n FROM arc_estratti WHERE tipo = 'evento' GROUP BY evento")->fetchAll(),
+        'origini' => $pdo->query("SELECT origine, COUNT(*) n FROM arc_estratti GROUP BY origine")->fetchAll()]);
+
 case 'txt_errori':
     // v318: file in errore nella lettura dei testi, raggruppati per causa ed estensione (solo lettura, con 3 esempi di percorso per gruppo)
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php';

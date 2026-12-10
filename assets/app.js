@@ -2548,6 +2548,18 @@ $("anXls").onclick=()=>{if(typeof XLSX==="undefined"){toast("Libreria Excel non 
    Ogni <select> con molte voci viene affiancato da un campo con ricerca per lettere della descrizione.
    Il <select> originale resta nel documento (nascosto): valore, eventi "change" e codice esistente funzionano come prima. */
 const SS_MIN=9;
+/* v323: ricerca negli elenchi: si ridisegna quando si smette di scrivere (220 ms), non a ogni tasto; poi il cursore torna nel campo */
+const RIT={};function ritarda(k,fn,ms=220){clearTimeout(RIT[k]);RIT[k]=setTimeout(fn,ms)}
+function ricerca(id,fn){ritarda(id,()=>{fn();const q=$(id);if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}})}
+/* v323: elenchi lunghi (articoli, cantieri: migliaia di voci). Nella pagina il menu contiene solo la voce scelta; l'elenco intero sta in memoria
+   (SS_LISTE) e si apre dal riquadro di ricerca. Così disegnare un documento con molte righe non costa più centinaia di millisecondi. */
+const SS_LISTE={},SS_MAPPE={},SS_FONTI={};
+/** Registra (o riusa) l'elenco «nome» costruito da arr con fn(x) → [valore, testo]; filtro facoltativo. Si ricostruisce solo se cambia l'array. */
+function ssLst(nome,arr,fn,filtro){arr=arr||[];if(SS_FONTI[nome]!==arr||!SS_LISTE[nome]){const L=[];for(const x of arr)if(!filtro||filtro(x))L.push(fn(x));SS_LISTE[nome]=L;SS_MAPPE[nome]=new Map(L.map(o=>[String(o[0]),o[1]]));SS_FONTI[nome]=arr}return nome}
+/** Menu leggero: voce vuota, voce scelta (anche se fuori elenco: extra = [valore, testo]) e il riferimento all'elenco intero. */
+function ssSel(nome,arr,fn,val,vuoto,attr,filtro,extra){ssLst(nome,arr,fn,filtro);const v=val==null||val===0||val===""?"":String(val);
+  const t=v?(SS_MAPPE[nome].get(v)??(extra&&String(extra[0])===v?extra[1]:null)):null;
+  return `<select ${attr||""} data-lista="${nome}">${vuoto?`<option value="${esc(String(vuoto[0]))}" ${t==null?"selected":""}>${esc(vuoto[1])}</option>`:""}${t!=null?`<option value="${esc(v)}" selected>${esc(t)}</option>`:""}</select>`}
 const ssNorm=t=>String(t||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 const ssProto=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value"),ssIdx=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"selectedIndex");
 let ssAperto=null;
@@ -2555,7 +2567,7 @@ function ssEtichetta(sel){const o=sel.options[sel.selectedIndex];return o?o.text
 function ssAggiorna(sel){const b=sel._ssBtn;if(!b)return;b.textContent=ssEtichetta(sel)||" ";b.disabled=sel.disabled;b.title=b.textContent;
   b.classList.toggle("on",sel.classList.contains("on"));b.parentElement.hidden=sel.hidden}
 function ssPotenzia(sel){
-  if(sel._ssBtn||sel.multiple||sel.dataset.nosearch||sel.options.length<SS_MIN)return;
+  if(sel._ssBtn||sel.multiple||sel.dataset.nosearch||(sel.options.length<SS_MIN&&!sel.dataset.lista))return;
   const w=document.createElement("span");w.className="ss";const b=document.createElement("button");b.type="button";b.className="ss-btn";
   b.setAttribute("aria-haspopup","listbox");const lab=sel.labels&&sel.labels[0];b.setAttribute("aria-label",sel.getAttribute("aria-label")||(lab?lab.textContent.trim():"Scegli"));
   if(sel.style.cssText)w.style.cssText=sel.style.cssText;
@@ -2578,16 +2590,25 @@ function ssApri(sel,iniziale=""){
   if(su)p.style.bottom=(window.innerHeight-r.top+2)+"px";else p.style.top=(r.bottom+2)+"px";
   p.style.maxHeight=Math.min(380,(su?r.top:hDisp)-6)+"px";
   const q=p.querySelector(".ss-q"),ul=p.querySelector("ul");let att=-1,voci=[];
-  const disegna=()=>{const parole=ssNorm(q.value).split(/\s+/).filter(Boolean);let h="",gr=null;voci=[];
-    for(const o of sel.options){const t=o.textContent,g=o.parentElement.tagName==="OPTGROUP"?o.parentElement.label:null;
-      if(parole.length&&!parole.every(w=>ssNorm(t+" "+(g||"")).includes(w)))continue;
-      if(g!==gr){gr=g;if(g)h+=`<li class="ss-g">${esc(g)}</li>`}
-      voci.push(o);h+=`<li role="option" data-i="${voci.length-1}" class="${o.selected?"sel":""}${o.disabled?" dis":""}" aria-selected="${o.selected}">${esc(t)||"&nbsp;"}</li>`}
-    ul.innerHTML=h||`<li class="ss-vuoto">Nessuna voce trovata</li>`;att=Math.max(0,voci.findIndex(o=>o.selected));if(parole.length)att=0;evid()};
+  const LST=sel.dataset.lista?SS_LISTE[sel.dataset.lista]:null,MAPPA=LST?SS_MAPPE[sel.dataset.lista]:null,MAXV=300;
+  // voci: {value, t, g, sel, dis}; con un elenco leggero prima le voci del menu fuori elenco (la voce vuota), poi l'elenco intero
+  const fonte=()=>{const out=[];for(const o of sel.options){if(LST&&MAPPA.has(o.value))continue;out.push({value:o.value,t:o.textContent,g:o.parentElement.tagName==="OPTGROUP"?o.parentElement.label:null,dis:o.disabled})}
+    if(LST)for(const x of LST)out.push({value:String(x[0]),t:x[1],g:null,dis:false});return out};
+  const tutte=fonte();
+  const disegna=()=>{const parole=ssNorm(q.value).split(/\s+/).filter(Boolean);let h="",gr=null,oltre=0;voci=[];const cur=sel.value;
+    for(const o of tutte){
+      if(parole.length&&!parole.every(w=>ssNorm(o.t+" "+(o.g||"")).includes(w)))continue;
+      if(voci.length>=MAXV&&o.value!==cur){oltre++;continue}
+      if(o.g!==gr){gr=o.g;if(o.g)h+=`<li class="ss-g">${esc(o.g)}</li>`}
+      o.sel=o.value===cur;voci.push(o);h+=`<li role="option" data-i="${voci.length-1}" class="${o.sel?"sel":""}${o.dis?" dis":""}" aria-selected="${o.sel}">${esc(o.t)||"&nbsp;"}</li>`}
+    if(oltre)h+=`<li class="ss-vuoto">… e altre ${oltre} voci: scrivi per cercare</li>`;
+    ul.innerHTML=h||`<li class="ss-vuoto">Nessuna voce trovata</li>`;att=Math.max(0,voci.findIndex(o=>o.sel));if(parole.length)att=0;evid()};
   const evid=()=>{ul.querySelectorAll("li.act").forEach(x=>x.classList.remove("act"));const li=ul.querySelector(`li[data-i="${att}"]`);if(!li)return;li.classList.add("act");
     // scorrimento solo dentro l'elenco (scrollIntoView farebbe scorrere anche la pagina)
     if(li.offsetTop<ul.scrollTop)ul.scrollTop=li.offsetTop;else if(li.offsetTop+li.offsetHeight>ul.scrollTop+ul.clientHeight)ul.scrollTop=li.offsetTop+li.offsetHeight-ul.clientHeight};
-  const scegli=i=>{const o=voci[i];if(!o||o.disabled)return;ssChiudi();b.focus();if(o.value!==sel.value||!o.selected){sel.value=o.value;sel.dispatchEvent(new Event("input",{bubbles:true}));sel.dispatchEvent(new Event("change",{bubbles:true}))}};
+  const scegli=i=>{const o=voci[i];if(!o||o.dis)return;ssChiudi();b.focus();
+    if(LST&&![...sel.options].some(x=>x.value===o.value))sel.add(new Option(o.t,o.value));   // elenco leggero: la voce scelta entra nel menu
+    if(o.value!==sel.value){sel.value=o.value;sel.dispatchEvent(new Event("input",{bubbles:true}));sel.dispatchEvent(new Event("change",{bubbles:true}))}};
   q.addEventListener("input",disegna);
   q.addEventListener("keydown",e=>{if(e.key==="ArrowDown"){e.preventDefault();att=Math.min(voci.length-1,att+1);evid()}else if(e.key==="ArrowUp"){e.preventDefault();att=Math.max(0,att-1);evid()}
     else if(e.key==="Enter"){e.preventDefault();scegli(att)}else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();ssChiudi();b.focus()}else if(e.key==="Tab"){ssChiudi()}});
@@ -4189,7 +4210,7 @@ function renderGestDoc(){
      :`<tr><td colspan="${7+colAtt.length}" class="empty">Nessun documento con i filtri scelti.</td></tr>`}</tbody></table></div>${L.length>1000?`<p class="note">Mostrati i primi 1000: restringi i filtri.</p>`:""}`;
 }
 ["dcCat","dcSub","dcOri","dcScad"].forEach(id=>$(id).addEventListener("change",()=>{if(id==="dcCat")dcFiltriOpzioni();renderGestDoc()}));
-$("dcTxt").addEventListener("input",renderGestDoc);
+$("dcTxt").addEventListener("input",()=>ritarda("dcTxt",renderGestDoc));
 $("dcOggFil").addEventListener("change",()=>{dcAltriLbl();renderGestDoc()});
 $("dcAltri").onclick=()=>{$("dcAltriBox").hidden=!$("dcAltriBox").hidden;dcAltriLbl()};
 $("dcColBtn").onclick=()=>{$("dcColBox").hidden=!$("dcColBox").hidden};
@@ -4377,7 +4398,7 @@ $("acUtBox").addEventListener("submit",async e=>{if(e.target.id!=="acUtForm")ret
 /* ---------- utenti dell'app «IGSA lavoro» (operai e capisquadra): utente con password provvisoria, ruolo, telefono collegato ---------- */
 async function apriAppUtenti(){try{await accStruttura();const sel=$("acDivU"),cur=+sel.value||S.user.divisioneId,L=S.accDiv.filter(d=>d.codice==="strade");
   sel.innerHTML=L.map(d=>`<option value="${d.id}">${esc(accDivLbl(d))}</option>`).join("");sel.value=L.some(d=>d.id===cur)?cur:(L[0]||{}).id||"";await caricaAppUtenti()}catch(err){toast(err.message)}}
-$("acDivU").addEventListener("change",caricaAppUtenti);$("auQ").addEventListener("input",()=>renderAppUtenti());$("auF").addEventListener("change",()=>renderAppUtenti());
+$("acDivU").addEventListener("change",caricaAppUtenti);$("auQ").addEventListener("input",()=>ritarda("auQ",renderAppUtenti));$("auF").addEventListener("change",()=>renderAppUtenti());
 async function caricaAppUtenti(){const id=+$("acDivU").value;if(!id){$("auBox").innerHTML=`<div class="empty">Nessuna divisione Strade e autostrade amministrabile.</div>`;return}
   try{S.au=await api("appu_dati",undefined,"&divisione="+id);renderAppUtenti()}catch(err){toast(err.message)}}
 function renderAppUtenti(){const A=S.au;if(!A)return;const q=$("auQ").value.trim().toLowerCase(),f=$("auF").value,RA=A.ruoli.filter(r=>r.app),rn=c=>(A.ruoli.find(r=>r.codice===c)||{}).nome||c||"—";
@@ -4882,7 +4903,7 @@ $("scaBox").addEventListener("input",e=>{const t=e.target;
   if(t.dataset.klvq){const l=t.dataset.klvq,q=t.value.trim().toLowerCase(),E=S.stEd,sel=t.closest("label").querySelector("select");if(q.length<2)return;
     const opts=S.st.contratti.filter(n=>n.committenteId===+E.committenteId&&n.tipo===l&&`${n.codice} ${n.codiceCommittente} ${n.descrizione}`.toLowerCase().includes(q)).slice(0,100);
     sel.innerHTML=`<option value="">— ${opts.length} trovati: scegli —</option>`+opts.map(x=>`<option value="${x.id}">${esc(x.codice)} · ${esc(x.descrizione)}${x.codiceCommittente?" ("+esc(x.codiceCommittente)+")":""}</option>`).join("");return}
-  if(t.id==="kQS"){S.stF={...S.stF,kQ:t.value};renderStrCant();const q=$("kQS");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+  if(t.id==="kQS"){S.stF={...S.stF,kQ:t.value};ricerca("kQS",renderStrCant)}
   if(t.id==="kzC_lavoro"){const m=t.value.match(/^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$/);$("kMap").innerHTML=m?`<a href="https://www.google.com/maps?q=${m[1]},${m[2]}" target="_blank" rel="noopener">📍 Apri sulla mappa</a>`:"Coordinate in gradi decimali (WGS84)."}});
 $("scaBox").addEventListener("change",e=>{const t=e.target,F=S.stF||{};
   const fl={kCommS:"kComm",kNodoS:"kNodo",kAreaS:"kArea",kStatoS:"kStato"};if(fl[t.id]){S.stF={...F,[fl[t.id]]:t.value,...(t.id==="kCommS"?{kNodo:""}:{})};renderStrCant();return}
@@ -5215,7 +5236,7 @@ function renderPsDoc(){
       h=`<table class="simple"><tr><th>${tp==="personale"?"Dipendente":tp==="mezzo"?"Mezzo":"Attrezzatura"}</th><th class="num">Ore</th>${tp==="mezzo"?`<th class="num" title="km percorsi per questa prestazione (costo del gasolio); vuoto = dal GPS di Record">Km</th>`:""}<th>Note</th><th></th></tr>${h}<tr><td class="num"><b>Totale ore</b></td><td class="num"><b>${fmtQ(sum(RR.map(([r])=>+r.quantita||0)))}</b></td><td colspan="${tp==="mezzo"?3:2}"></td></tr></table>`;
     }else{
       h=R.map(([r,i])=>`<tr data-psr="${i}">${tp==="materiale"?`<td><select data-pf="origine" ${ro?"disabled":""}>${Object.entries(PS_ORIGINI).map(([a,b])=>`<option value="${a}" ${a===r.origine?"selected":""}>${b}</option>`).join("")}</select>${r.origine==="mezzo"?`<br><select data-pf="mezzoId" ${ro?"disabled":""}>${opt(T.mezzi,r.mezzoId,x=>`${x.codice} · ${x.descrizione}`)}</select>`:""}</td>
-          <td><select data-pf="articoloId" ${ro?"disabled":""}><option value="">— articolo di magazzino —</option>${T.articoli.map(x=>`<option value="${x.id}" ${x.id===+r.articoloId?"selected":""}>${esc(x.codice)} · ${esc(x.descrizione)}</option>`).join("")}</select><br><input data-pf="descrizione" value="${esc(r.descrizione||"")}" placeholder="descrizione (se non è un articolo)" ${ro?"disabled":""}>${psLottoHtml(r,T,D,ro)}</td>`
+          <td>${ssSel("psArt",T.articoli,x=>[x.id,x.codice+" · "+x.descrizione],r.articoloId,["","— articolo di magazzino —"],`data-pf="articoloId" ${ro?"disabled":""}`)}<br><input data-pf="descrizione" value="${esc(r.descrizione||"")}" placeholder="descrizione (se non è un articolo)" ${ro?"disabled":""}>${psLottoHtml(r,T,D,ro)}</td>`
           :`<td colspan="2"><input data-pf="descrizione" value="${esc(r.descrizione||"")}" placeholder="cosa è stato noleggiato" ${ro?"disabled":""}></td>`}
         <td><input data-pf="quantita" inputmode="decimal" value="${r.quantita?esc(String(r.quantita).replace(".",",")):""}" style="width:70px;text-align:right" ${ro?"disabled":""}></td><td><input data-pf="um" value="${esc(r.um||"")}" style="width:50px" ${ro?"disabled":""}></td>
         <td><input data-pf="costoUnitario" inputmode="decimal" value="${r.costoUnitario!=null?esc(String(r.costoUnitario).replace(".",",")):""}" style="width:80px;text-align:right" ${ro?"disabled":""}></td>
@@ -6015,7 +6036,7 @@ function renderFornEd(){
   allCaricaTutti($("sfoBox"));
 }
 function fnLeggi(){const E=S.fnEd;if(!E)return;$("sfoBox").querySelectorAll("[data-sf]").forEach(el=>{E[el.dataset.sf]=el.type==="checkbox"?el.checked:el.value});E.tipi=[...$("sfoBox").querySelectorAll("[data-ftipo]:checked")].map(x=>+x.dataset.ftipo)}
-$("sfoBox").addEventListener("input",e=>{if(e.target.id==="foQ"){S.fnF={...S.fnF,q:e.target.value};renderForn();const q=$("foQ");q.focus();q.setSelectionRange(q.value.length,q.value.length)}
+$("sfoBox").addEventListener("input",e=>{if(e.target.id==="foQ"){S.fnF={...S.fnF,q:e.target.value};ricerca("foQ",renderForn)}
   const t=e.target,tr=t.closest("tr[data-ci]");if(tr&&S.fnEd){const c=S.fnEd.contatti[+tr.dataset.ci];if(t.dataset.cf)c[t.dataset.cf]=t.value;if(t.dataset.cs)c.scopi=t.checked?[...new Set([...(c.scopi||[]),t.dataset.cs])]:(c.scopi||[]).filter(x=>x!==t.dataset.cs)}});
 $("sfoBox").addEventListener("change",e=>{if(e.target.id==="foAtt"){S.fnF={...S.fnF,att:e.target.checked};renderForn()}if(e.target.id==="foTipo"){S.fnF={...S.fnF,tipo:e.target.value};renderForn()}});
 $("sfoBox").addEventListener("click",async e=>{
@@ -6062,7 +6083,8 @@ function renderArt(){
   const box=$("artBox");if(S.arEd){renderArtEd();return}
   const F=S.arF||{},q=(F.q||"").toLowerCase(),M=anM(),fac=S.an.divisione==="facility";
   const att=F.att===undefined?"1":F.att;
-  const L=S.an.articoli.filter(a=>(!q||`${a.codice} ${a.descrizione} ${a.note} ${a.fornitori.map(f=>f.codice).join(" ")}`.toLowerCase().includes(q))&&(!F.tipo||a.tipoId===+F.tipo)&&(F.mov===undefined||F.mov===""||String(a.movimenta)===F.mov)&&(att===""||String(a.attivo)===att)
+  const qp=q.split(/\s+/).filter(Boolean);   // v323: tutte le parole, in qualsiasi ordine («dado inox»)
+  const L=S.an.articoli.filter(a=>(!qp.length||(t=>qp.every(w=>t.includes(w)))(`${a.codice} ${a.descrizione} ${a.note} ${a.fornitori.map(f=>f.codice).join(" ")}`.toLowerCase()))&&(!F.tipo||a.tipoId===+F.tipo)&&(F.mov===undefined||F.mov===""||String(a.movimenta)===F.mov)&&(att===""||String(a.attivo)===att)
     &&(!F.dpi||a.dpi)&&(!F.forn||a.fornitori.some(f=>f.fornitoreId===+F.forn))&&(!fac||F.conto===undefined||F.conto===""||String(a.contoId||0)===F.conto));
   const conto=id=>{const c=S.an.conti.find(x=>x.id===id);return c?`${c.codice} · ${c.descrizione}`:""};
   box.innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Articoli</h2><span class="actions"><button class="btn" type="button" id="arXlsN">Scarica Excel</button>${M?`<button class="btn primary" type="button" id="arNuovo">+ Nuovo articolo</button>`:""}</span></div>
@@ -6076,11 +6098,12 @@ function renderArt(){
      <label for="arAttN">Stato<select id="arAttN" data-nosearch="1"><option value="">Tutti</option><option value="1" ${att==="1"?"selected":""}>Attivi</option><option value="0" ${att==="0"?"selected":""}>Non attivi</option></select></label>
 </div></div>
    <div class="cardwide"><table class="list"><thead><tr><th>Codice</th><th>Descrizione</th><th>UM</th><th>Tipologia</th>${fac?"<th>Voce di spesa</th>":""}<th title="Genera movimenti di magazzino">Mag.</th><th>Fornitori (codice)</th><th>Schede</th><th>Stato</th></tr></thead><tbody>
-   ${L.map(a=>`<tr class="click" data-arid="${a.id}"><td><b>${esc(a.codice)}</b></td><td>${esc(a.descrizione)}</td><td>${esc(a.um)}</td><td>${a.dpi?`<span class="pill warn">DPI</span>`:esc(tipoArt(a.tipoId).nome)}</td>${fac?`<td class="note">${esc(conto(a.contoId))}</td>`:""}
+   ${L.slice(0,S.arMax||AR_PAG).map(a=>`<tr class="click" data-arid="${a.id}"><td><b>${esc(a.codice)}</b></td><td>${esc(a.descrizione)}</td><td>${esc(a.um)}</td><td>${a.dpi?`<span class="pill warn">DPI</span>`:esc(tipoArt(a.tipoId).nome)}</td>${fac?`<td class="note">${esc(conto(a.contoId))}</td>`:""}
      <td>${a.movimenta?"✔":""}</td><td class="note">${a.fornitori.map(f=>`${f.preferito?"★ ":""}${esc((S.anForn.get(f.fornitoreId)||{}).nome||"")}${f.codice?` (${esc(f.codice)})`:""}`).join("<br>")}</td>
      <td class="note">${a.nTecnica?"tecnica ":""}${a.nSicurezza?"sicurezza":""}</td><td>${a.attivo?"Attivo":`<span class="pill bad">non attivo</span>`}</td></tr>`).join("")||`<tr><td colspan="${fac?9:8}" class="empty">Nessun articolo.</td></tr>`}</tbody></table></div>
-   <p class="note">${L.length} di ${S.an.articoli.length} articoli.</p></div>`;
+   <p class="note">${L.length} di ${S.an.articoli.length} articoli${L.length>(S.arMax||AR_PAG)?` · ne vedi ${S.arMax||AR_PAG}: restringi con la ricerca e i filtri, oppure <button class="btn small" type="button" data-armore="1">Mostra altri ${AR_PAG}</button>`:""}.</p></div>`;
 }
+const AR_PAG=300;   // v323: righe dell'elenco degli articoli disegnate per volta (erano tutte, oltre 13.000: quasi 2 secondi a ogni tasto)
 function renderArtEd(){
   const E=S.arEd,ro=!anM(),fac=S.an.divisione==="facility",pz=S.an.prezzi;
   const fopt=sel=>`<option value="">— scegli —</option>`+S.an.fornitori.filter(f=>f.attivo||f.id===sel).map(f=>`<option value="${f.id}" ${f.id===sel?"selected":""}>${esc(f.nome)}</option>`).join("");
@@ -6127,10 +6150,11 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-codt
 function arLeggi(){const E=S.arEd;if(!E)return;$("artBox").querySelectorAll("[data-af]").forEach(el=>{E[el.dataset.af]=el.type==="checkbox"?el.checked:el.value});
   if($("artBox").querySelector("[data-afb]")){E.barriera=E.barriera||{};$("artBox").querySelectorAll("[data-afb]").forEach(el=>{const k=el.dataset.afb,n=(AR_BAR.find(x=>x[0]===k)||[])[3];E.barriera[k]=n?(el.value.trim()===""?null:parseImp(el.value)):el.value.trim()})}
   $("artBox").querySelectorAll("tr[data-afi]").forEach(tr=>{const f=E.fornitori[+tr.dataset.afi];tr.querySelectorAll("[data-aff]").forEach(el=>f[el.dataset.aff]=el.value);f.fornitoreId=+f.fornitoreId||0;if(f.prezzo!==undefined&&typeof f.prezzo==="string")f.prezzo=f.prezzo.trim()===""?null:parseImp(f.prezzo);f.preferito=tr.querySelector("[data-afpref]").checked?1:0})}
-$("artBox").addEventListener("input",e=>{if(e.target.id==="arQ"){S.arF={...S.arF,q:e.target.value};renderArt();const q=$("arQ");q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
-$("artBox").addEventListener("change",e=>{const t=e.target,m={arTipoN:"tipo",arMovN:"mov",arContoN:"conto",arFornN:"forn",arAttN:"att"};if(m[t.id]){S.arF={...S.arF,[m[t.id]]:t.value};renderArt()}
+$("artBox").addEventListener("input",e=>{if(e.target.id==="arQ"){S.arF={...S.arF,q:e.target.value};S.arMax=AR_PAG;ricerca("arQ",renderArt)}});
+$("artBox").addEventListener("change",e=>{const t=e.target,m={arTipoN:"tipo",arMovN:"mov",arContoN:"conto",arFornN:"forn",arAttN:"att"};if(m[t.id]){S.arF={...S.arF,[m[t.id]]:t.value};S.arMax=AR_PAG;renderArt()}
   if(t.dataset.af==="tracciato"&&S.arEd){arLeggi();renderArtEd();return}
   if(t.dataset.af==="tipoId"&&S.arEd){arLeggi();const tp=tipoArt(+t.value);S.arEd.movimenta=tp.movimenta;renderArtEd()}});
+$("artBox").addEventListener("click",e=>{if(e.target.closest("[data-armore]")){S.arMax=(S.arMax||AR_PAG)+AR_PAG;renderArt()}});
 $("artBox").addEventListener("click",async e=>{
   const tr=e.target.closest("tr[data-arid]");if(tr){await iaInfoCarica();S.arEd=clone(S.an.articoli.find(a=>a.id===+tr.dataset.arid));renderArt();scrollTo(0,0);return}
   const b=e.target.closest("button");if(!b||b.dataset.dup)return;
@@ -6182,7 +6206,7 @@ function renderRdaLista(){
    <div class="toolbar" style="border:0;padding:0 0 8px;background:none"><div class="filters">
      <label for="rdQ">Cerca<input id="rdQ" type="search" value="${esc(F.q||"")}" placeholder="numero, oggetto, richiedente…"></label>
      <label for="rdSt">Stato<select id="rdSt" data-nosearch="1"><option value="">Tutti</option>${Object.entries(D.stati).map(([k,v])=>`<option value="${k}" ${k===F.stato?"selected":""}>${esc(v)}</option>`).join("")}</select></label>
-     <label for="rdCant">Cantiere<select id="rdCant"><option value="">Tutti</option>${D.cantieri.map(k=>`<option value="${k.id}" ${String(k.id)===String(F.cant||"")?"selected":""}>${esc(k.nome)}</option>`).join("")}</select></label>
+     <label for="rdCant">Cantiere${ssSel("rdCantF",D.cantieri,k=>[k.id,k.nome],F.cant,["","Tutti"],'id="rdCant"')}</label>
      <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="rdAperte" ${F.aperte?"checked":""}> solo aperte</label>
      <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="rdTocca" ${F.tocca?"checked":""}> da fare da me</label>
      <label class="chk" style="flex-direction:row;align-items:center"><input type="checkbox" id="rdMie" ${F.mie?"checked":""}> solo mie</label></div></div>
@@ -6214,12 +6238,12 @@ function renderRdaDett(){
   const R=S.rdaDett,A=R.azioni,dopo=A.includes("modifica")&&S.rdaMod===R.id,ed=A.includes("salva")||dopo,mg=A.includes("salva_magazzino"),of=A.includes("salva_offerte");
   const verif=R.righe.some(x=>x.qtaDisp!==null)||mg;
   const daAcq=x=>Math.max(0,x.qta-(x.qtaDisp||0));
-  // v322: le opzioni di articoli e cantieri (migliaia) si preparano una volta sola; il valore scelto si imposta dopo il disegno
-  const artTxt=a=>`${esc(a.codice)} · ${esc(a.descrizione)}${a.dpi?" (DPI)":""}`,artBase=S.rd._artH||(S.rd._artH=S.rd.articoli.filter(a=>a.attivo).map(a=>`<option value="${a.id}">${artTxt(a)}</option>`).join(""));
-  const artOpt=sel=>{const a=sel?S.rd.articoli.find(x=>x.id===sel):null;return `<option value="0">— descrizione libera —</option>`+(a&&!a.attivo?`<option value="${a.id}">${artTxt(a)}</option>`:"")+artBase};
-  const cantBase=S.rd._cantH||(S.rd._cantH=S.rd.cantieri.filter(k=>k.attivo).map(k=>`<option value="${k.id}">${esc(k.nome)}</option>`).join("")),cantX=R.cantiereId?S.rd.cantieri.find(k=>k.id===R.cantiereId&&!k.attivo):null;
+  // v323: articoli e cantieri (migliaia) in elenchi leggeri: nel menu solo la voce scelta, l'elenco intero si apre dalla ricerca
+  const artTxt=a=>`${a.codice} · ${a.descrizione}${a.dpi?" (DPI)":""}`;
+  const artSel=sel=>{const a=sel?S.rd.articoli.find(x=>x.id===sel):null;return ssSel("rdArt",S.rd.articoli,a=>[a.id,artTxt(a)],sel,["0","— descrizione libera —"],'data-rr="articoloId"',a=>a.attivo,a&&!a.attivo?[a.id,artTxt(a)]:null)};
+  const cantX=R.cantiereId?S.rd.cantieri.find(k=>k.id===R.cantiereId&&!k.attivo):null;
   const righe=ed?`<table class="simple rdrighe" id="rdRighe"><tr><th>Articolo</th><th>Descrizione</th><th>UM</th><th>Quantità</th><th>Note</th><th></th></tr>
-     ${R.righe.map((x,i)=>`<tr data-ri="${i}"><td><div style="display:flex;gap:4px;align-items:center"><select data-rr="articoloId">${artOpt(x.articoloId)}</select><button class="btn small" type="button" data-rdtrova="${i}" title="Trova l'articolo: ricerca con parole tue e aiuto dell'IA">🔎</button></div></td><td><input data-rr="descrizione" value="${esc(x.descrizione)}" maxlength="255"></td><td><input data-rr="um" value="${esc(x.um)}" style="width:60px" maxlength="10"></td>
+     ${R.righe.map((x,i)=>`<tr data-ri="${i}"><td><div style="display:flex;gap:4px;align-items:center">${artSel(x.articoloId)}<button class="btn small" type="button" data-rdtrova="${i}" title="Trova l'articolo: ricerca con parole tue e aiuto dell'IA">🔎</button></div></td><td><input data-rr="descrizione" value="${esc(x.descrizione)}" maxlength="255"></td><td><input data-rr="um" value="${esc(x.um)}" style="width:60px" maxlength="10"></td>
        <td><input data-rr="qta" inputmode="decimal" value="${esc(typeof x.qta==="number"?qf(x.qta):x.qta)}" style="width:80px"></td><td><input data-rr="note" value="${esc(x.note)}"></td><td>${x.bloccata?`<span class="note" title="Il magazzino ha già messo a disposizione ${qf(x.qtaDisp)}: la quantità non scende sotto e la riga non si toglie">🔒</span>`:`<button class="btn small danger" type="button" data-rrdel="${i}" aria-label="Togli riga">✕</button>`}</td></tr>`).join("")}</table>
      <button class="btn small" type="button" id="rdAddR" style="margin-top:6px">+ Riga</button>`
     :`<table class="simple rdrighe" id="rdRighe"><tr><th>Articolo / descrizione</th><th>UM</th><th class="num">Richiesta</th>${R.strade&&(mg||verif)?`<th class="num">Giacenza nel centrale</th>`:""}${verif?`<th class="num">Disponibile in magazzino</th><th class="num">Da acquistare</th>`:""}${R.strade&&R.righe.some(x=>x.evasa)?`<th class="num">Evasa</th>`:""}<th>Note</th></tr>
@@ -6241,7 +6265,7 @@ function renderRdaDett(){
    <div class="card rdsez"><div class="rowflex"><h3 style="margin:0">Richiesta</h3>${ed?`<span class="actions">${dopo?`<button class="btn" type="button" id="rdModOff">Annulla le modifiche</button>`:""}<button class="btn ${dopo?"primary":""}" type="button" data-rdsave="1">${dopo?"Salva le modifiche":"Salva bozza"}</button></span>`:""}</div>
     ${dopo?`<p class="note">Stai modificando una richiesta già inserita: chi la sta lavorando viene avvisato e vede riga per riga cosa è cambiato.</p>`:""}
     <div class="frm">${ed?`<label class="wide">Oggetto<input id="rdOgg" value="${esc(R.oggetto)}" maxlength="200" required placeholder="es. Materiale per rifacimento segnaletica km 12"></label>
-      <label>Cantiere<select id="rdCantSel" ${dopo?"disabled title=\"Il cantiere non si cambia dopo l'inserimento\"":""}><option value="0">— nessuno (uso generale) —</option>${cantX?`<option value="${cantX.id}">${esc(cantX.nome)}</option>`:""}${cantBase}</select></label>
+      <label>Cantiere${ssSel("rdCant",S.rd.cantieri,k=>[k.id,k.nome],R.cantiereId,["0","— nessuno (uso generale) —"],`id="rdCantSel" ${dopo?"disabled title=\"Il cantiere non si cambia dopo l'inserimento\"":""}`,k=>k.attivo,cantX?[cantX.id,cantX.nome]:null)}</label>
       <label>Data di esecuzione della lavorazione<input type="date" id="rdEsec" value="${esc(R.dataEsecuzione)}"></label>
       <label>Fornitore proposto<select id="rdFpSel"><option value="0">— nessuno / scrivo il nome —</option>${S.rd.fornitori.filter(f=>f.attivo||f.id===R.fornitorePropId).map(f=>`<option value="${f.id}" ${f.id===R.fornitorePropId?"selected":""}>${esc(f.nome)}</option>`).join("")}</select></label>
       ${R.fornitorePropId?"":`<label>…oppure nome del fornitore<input id="rdFpTxt" value="${esc(R.fornitoreProp)}" maxlength="200"></label>`}
@@ -6261,8 +6285,6 @@ function renderRdaDett(){
    </div>
    <div class="card rdsez"><h3 style="margin:0 0 6px">Storico</h3><table class="simple"><tr><th>Quando</th><th>Chi</th><th>Cosa</th><th>Stato</th><th>Nota</th></tr>
     ${R.eventi.map(e=>`<tr><td class="note" style="white-space:nowrap">${esc(itDateTime(e.ts))}</td><td>${esc(e.utente)}</td><td>${esc(RDA_EV[e.azione]||e.azione)}</td><td class="note">${e.a?`${esc(S.rd.stati[e.da]||e.da)} → <b>${esc(S.rd.stati[e.a]||e.a)}</b>`:""}</td><td class="note" style="white-space:pre-wrap">${esc(e.nota)}</td></tr>`).join("")}</table></div>`;
-  if($("rdCantSel"))$("rdCantSel").value=String(R.cantiereId||0);
-  document.querySelectorAll('#rdRighe tr[data-ri] [data-rr="articoloId"]').forEach(el=>{el.value=String(R.righe[+el.closest("tr").dataset.ri].articoloId||0)});
 }
 /* confronto offerte: righe da acquistare × fornitori interpellati */
 /* v242: modifiche del richiedente dopo l'inserimento */
@@ -7079,7 +7101,7 @@ function mgFormHtml(){const P=S.mg.dati,E=S.mg.ed,M=P.modifica,dis=M?"":"disable
    ${E.tipo!=="carico"?`<label>Mezzo / furgone<select id="mgMz" ${dis}><option value="">—</option>${P.mezzi.map(x=>`<option value="${x.id}" ${x.id===E.mezzoId?"selected":""}>${esc(x.nome)}${x.capo?" · "+esc(x.capo):""}</option>`).join("")}</select></label>
    <label>Caposquadra<select id="mgCs" ${dis}><option value="">—</option>${P.capisquadra.map(x=>`<option value="${x.id}" ${x.id===E.caposquadraId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select></label>`:""}
    <div class="wide"><table class="simple" style="width:100%"><tr><th>Articolo</th><th class="num">Quantità</th><th>Note</th><th></th></tr>
-   ${E.righe.map((r,i)=>`<tr><td><select data-mgr="${i}" data-mgf="articoloId" ${dis}><option value="">— articolo —</option>${P.articoli.map(a=>`<option value="${a.id}" ${a.id===r.articoloId?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></td>
+   ${E.righe.map((r,i)=>`<tr><td>${ssSel("mgArt",P.articoli,a=>[a.id,a.nome],r.articoloId,["","— articolo —"],`data-mgr="${i}" data-mgf="articoloId" ${dis}`)}</td>
      <td class="num"><input data-mgr="${i}" data-mgf="quantita" inputmode="decimal" value="${r.quantita!=null?esc(String(r.quantita).replace(".",",")):""}" style="width:90px;text-align:right" ${dis}> <span class="note">${esc((P.articoli.find(a=>a.id===r.articoloId)||{}).um||"")}</span></td>
      <td><input data-mgr="${i}" data-mgf="note" value="${esc(r.note||"")}" ${dis}></td><td>${M?`<button class="btn small" type="button" data-mgdel="${i}">✕</button>`:""}</td></tr>`).join("")}</table>${M?`<button class="btn small" type="button" id="mgAdd">+ Articolo</button>`:""}</div>
    <label class="wide">Note<input id="mgNote" value="${esc(E.note||"")}" ${dis}></label>
@@ -7180,7 +7202,7 @@ function mdEdRender(){if(S.md.ed.ciclo==="attivo"&&S.md.ed.cantiereId&&!(S.md.vo
     ${E.arrivoId?`<p class="wide note">📦 Da <a href="#strricevimento/${E.arrivoId}">DDT ricevuto n. ${E.arrivoId}</a>: foto del DDT, controlli di accettazione ed esito.</p>`:""}
     ${E.ciclo==="attivo"&&E.cantiereId?`<p class="wide note">${M.voci&&M.voci[E.cantiereId]?(M.voci[E.cantiereId].listino?`Elenco prezzi del cantiere: <b>${esc(M.voci[E.cantiereId].listino)}</b> — scegli la voce nella riga per descrizione, U.M. e prezzo.`:"Il cantiere non ha un elenco prezzi."):"Carico l'elenco prezzi del cantiere…"}</p>`:""}
     <div class="wide" style="overflow-x:auto"><table class="simple"><tr>${E.ciclo==="attivo"&&!D.facility?`<th>Voce di elenco prezzi</th>`:""}<th>Articolo</th><th>Descrizione</th><th class="num">Quantità</th><th>U.M.</th>${E.origTipo==="magazzino"&&E.id?`<th class="num">Giacenza</th>`:""}${V?`<th class="num">Prezzo</th><th class="num">Sc. %</th><th class="num">IVA %</th><th class="num">Importo</th>`:""}${E.id&&E.stato!=="bozza"?`<th class="num">Evasa</th>`:""}${E.ciclo==="passivo"||E.tipo==="CM"?`<th title="merce riservata al cantiere nel magazzino">Riservata al cantiere</th>`:""}<th>Note</th><th></th></tr>
-     ${E.righe.map((r,i)=>`<tr data-mdr="${i}" ${D.analitica?'class="anr1"':""} ${r.segnaletica?'style="background:#fff4e0"':""}>${E.ciclo==="attivo"&&!D.facility?`<td style="min-width:200px"><select data-mf="voceId" ${dis}><option value="">—</option>${r.voceId&&!((M.voci&&M.voci[E.cantiereId]||{}).voci||[]).some(v=>v.id===+r.voceId)?`<option value="${r.voceId}" selected>${esc((r.descrizione||"").slice(0,60))}</option>`:""}${((M.voci&&M.voci[E.cantiereId]||{}).voci||[]).map(v=>`<option value="${v.id}" ${v.id===+r.voceId?"selected":""}>${esc(v.nome)}</option>`).join("")}</select></td>`:""}<td style="min-width:220px"><select data-mf="articoloId" ${dis}><option value="">—</option>${C.articoli.map(a=>`<option value="${a.id}" ${a.id===+r.articoloId?"selected":""}>${esc(a.nome)}</option>`).join("")}</select>${mdLottoHtml(r,i,E,cs,dis)}</td>
+     ${E.righe.map((r,i)=>`<tr data-mdr="${i}" ${D.analitica?'class="anr1"':""} ${r.segnaletica?'style="background:#fff4e0"':""}>${E.ciclo==="attivo"&&!D.facility?`<td style="min-width:200px"><select data-mf="voceId" ${dis}><option value="">—</option>${r.voceId&&!((M.voci&&M.voci[E.cantiereId]||{}).voci||[]).some(v=>v.id===+r.voceId)?`<option value="${r.voceId}" selected>${esc((r.descrizione||"").slice(0,60))}</option>`:""}${((M.voci&&M.voci[E.cantiereId]||{}).voci||[]).map(v=>`<option value="${v.id}" ${v.id===+r.voceId?"selected":""}>${esc(v.nome)}</option>`).join("")}</select></td>`:""}<td style="min-width:220px">${ssSel("mdArt",C.articoli,a=>[a.id,a.nome],r.articoloId,["","—"],`data-mf="articoloId" ${dis}`)}${mdLottoHtml(r,i,E,cs,dis)}</td>
        <td><input data-mf="descrizione" value="${esc(r.descrizione||"")}" ${r.articoloId?"disabled":dis}></td><td class="num"><input data-mf="quantita" inputmode="decimal" value="${r.quantita!=null?esc(String(r.quantita).replace(".",",")):""}" style="width:80px;text-align:right" ${dis}></td>
        <td><input data-mf="um" value="${esc(r.um||"")}" style="width:50px" ${dis}></td>${E.origTipo==="magazzino"&&E.id?`<td class="num ${r.libera!=null&&r.libera<r.quantita?"over":""}">${r.giacenza!=null?fmtQ(r.giacenza):""}${r.libera!=null&&r.libera!==r.giacenza?`<br><span class="note" title="al netto della merce riservata ad altri cantieri">libera ${fmtQ(r.libera)}</span>`:""}</td>`:""}
        ${V?`<td class="num"><input data-mf="prezzo" inputmode="decimal" value="${r.prezzo!=null?esc(String(r.prezzo).replace(".",",")):""}" style="width:80px;text-align:right" ${dis}></td><td class="num"><input data-mf="sconto" inputmode="decimal" value="${r.sconto!=null?esc(String(r.sconto).replace(".",",")):""}" style="width:50px;text-align:right" ${dis}></td><td class="num"><input data-mf="iva" inputmode="decimal" value="${r.iva!=null?esc(String(r.iva).replace(".",",")):""}" style="width:45px;text-align:right" ${dis}></td><td class="num">${r.prezzo!=null?strEur((+r.quantita||0)*r.prezzo*(1-(+r.sconto||0)/100)):""}</td>`:""}
@@ -7334,7 +7356,7 @@ function mdFlRender(){const F=S.md.fl,E=F.sal,C=S.md.cfg,RS={};E.righe.forEach((
        return `<tr><td>${r.n}. ${esc((r.articolo||r.descrizione).slice(0,70))}${r.cantiereRiga?`<br><span class="note">${esc(r.cantiereRiga)}</span>`:""}</td><td class="num"><input data-floq="${gi}|${oi}" inputmode="decimal" value="${esc(String(o.q).replace(".",","))}" style="width:70px;text-align:right" ${+o.q>max+0.0005?'class="over"':""}> ${esc(r.um)}<br><span class="note">residuo ${fmtQ(max)}</span></td><td class="num" data-floimp="${oi}">${strEur(x.oImp[oi])}</td><td><button class="btn small" type="button" data-flodel="${gi}|${oi}">✕</button></td></tr>`}).join("")}</table>
        ${libere.length?`<select data-floadd="${gi}" data-nosearch="1" style="max-width:100%"><option value="">+ riga del SAL…</option>${libere.map(r=>`<option value="${r.id}">${RS[r.id].n}. ${esc((r.articolo||r.descrizione).slice(0,60))} (residuo ${fmtQ(r3(mdFlRes(r)-mdFlUsata(r.id)))} ${esc(r.um)})</option>`).join("")}</select>`:""}</div>
       <div><b style="font-size:12.5px">Righe di fattura</b><table class="simple"><tr><th>Articolo</th><th>Descrizione</th><th class="num">Q.tà</th><th>U.M.</th><th class="num">Prezzo</th><th class="num">Sc.%</th><th class="num">IVA%</th><th class="num">Importo</th><th></th></tr>
-       ${g.r.map((f,fi)=>`<tr data-flr="${gi}|${fi}"><td style="min-width:160px"><select data-flf="articoloId"><option value="">—</option>${C.articoli.map(a=>`<option value="${a.id}" ${a.id===+f.articoloId?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></td>
+       ${g.r.map((f,fi)=>`<tr data-flr="${gi}|${fi}"><td style="min-width:160px">${ssSel("mdArt",C.articoli,a=>[a.id,a.nome],f.articoloId,["","—"],'data-flf="articoloId"')}</td>
          <td><input data-flf="descrizione" value="${esc(f.descrizione||"")}" ${f.articoloId?'placeholder="(dall\'articolo)"':""}></td><td><input data-flf="quantita" inputmode="decimal" value="${f.quantita!=null?esc(String(f.quantita).replace(".",",")):""}" style="width:64px;text-align:right"></td><td><input data-flf="um" value="${esc(f.um||"")}" style="width:42px"></td>
          <td><input data-flf="prezzo" inputmode="decimal" value="${f.prezzo!=null?esc(String(f.prezzo).replace(".",",")):""}" style="width:80px;text-align:right"></td><td><input data-flf="sconto" inputmode="decimal" value="${f.sconto!=null?esc(String(f.sconto).replace(".",",")):""}" style="width:44px;text-align:right"></td><td><input data-flf="iva" inputmode="decimal" value="${f.iva!=null?esc(String(f.iva).replace(".",",")):""}" style="width:40px;text-align:right"></td>
          <td class="num" data-flimp="${fi}">${strEur(x.fImp[fi])}</td><td><button class="btn small" type="button" data-flrdel="${gi}|${fi}">✕</button></td></tr>`).join("")}</table>
@@ -7700,7 +7722,7 @@ function rcSchedaRender(){const E=S.rc.ed,d=S.rc.d,C=S.rc.cfg||{articoli:[],forn
    <label class="wide">Nostro ordine<select id="rcOf" data-nosearch="1" ${dis}><option value="0">— senza ordine (segnalazione agli acquisti) —</option>${(E.ofAperti||[]).map(o=>`<option value="${o.id}" ${o.id===E.ofId?"selected":""}>${esc(o.numero)} del ${esc(itDate(o.data))}${o.cantiere?" · "+esc(o.cantiere):""}</option>`).join("")}${E.ofId&&!(E.ofAperti||[]).some(o=>o.id===E.ofId)?`<option value="${E.ofId}" selected>${esc(E.of)}</option>`:""}</select></label>
    <div class="wide"><div class="rowflex"><b style="font-size:13px">Righe del DDT</b>${ro?"":`<span class="actions">${ordR.length?`<button class="btn small" type="button" id="rcDaOrd">Righe dall'ordine (residuo)</button>`:""}<button class="btn small" type="button" id="rcAdd">+ Riga</button></span>`}</div>
     <table class="simple"><tr><th>Articolo</th><th class="num">Quantità</th><th>U.M.</th><th>Riga dell'ordine</th><th>Letto sul DDT</th><th>Note</th><th></th></tr>
-    ${E.righe.map((r,i)=>{const a=rcArt(r.articoloId),tr=a&&a.tracciato;return `<tr data-rcr="${i}"><td style="min-width:260px"><select data-rf="articoloId" ${dis}><option value="0">— articolo —</option>${(C.articoli||[]).map(x=>`<option value="${x.id}" ${x.id===+r.articoloId?"selected":""}>${esc(x.nome)}</option>`).join("")}</select>
+    ${E.righe.map((r,i)=>{const a=rcArt(r.articoloId),tr=a&&a.tracciato;return `<tr data-rcr="${i}"><td style="min-width:260px">${ssSel("rcArt",C.articoli,x=>[x.id,x.nome],r.articoloId,["0","— articolo —"],`data-rf="articoloId" ${dis}`)}
       ${r.articoloId?"":`<br><input data-rf="descrizione" value="${esc(r.descrizione||"")}" placeholder="descrizione (se non è un articolo)" ${dis}>`}${tr?`<br><input data-rf="lottoCodice" value="${esc(r.lottoCodice||"")}" placeholder="codice punzonato (// se manca)" style="width:170px;margin-top:3px" ${dis}>`:""}</td>
       <td class="num"><input data-rf="quantita" inputmode="decimal" value="${r.quantita!=null?esc(String(r.quantita).replace(".",",")):""}" style="width:80px;text-align:right" ${dis}></td><td><input data-rf="um" value="${esc(r.um||"")}" style="width:50px" ${dis}></td>
       <td><select data-rf="ordineRigaId" data-nosearch="1" ${dis}><option value="0">—</option>${ordR.map(o=>`<option value="${o.id}" ${o.id===+r.ordineRigaId?"selected":""}>${esc(o.articolo||o.descrizione)} · residuo ${fmtQ(o.residuo)}</option>`).join("")}</select>${(()=>{const o=ordR.find(x=>x.id===+r.ordineRigaId);return o&&r.quantita!=null&&+r.quantita>o.residuo+0.0005?`<br><span class="over">più del residuo (${fmtQ(o.residuo)})</span>`:""})()}</td>
@@ -8040,7 +8062,7 @@ async function crSoste(dip,nome){const C=S.cr;let r;try{r=await api("cr_soste",u
   d.onclick=e=>{if(e.target.closest("[data-x]"))d.close()};if(!d.open)d.showModal()}
 /* v296: segnaletica di cantiere: distinta degli schemi, abbinamenti, materiale della squadra */
 const sgmFoto=a=>a&&a.foto?`<img src="api.php?a=allegato&id=${a.foto}" alt="" style="height:34px;vertical-align:middle;margin-right:6px">`:"";
-function sgmSel(D,v,attr){return `<select ${attr}><option value="">— articolo —</option>${D.articoli.map(a=>`<option value="${a.id}" ${a.id===+v?"selected":""}>${esc(a.codice)} · ${esc(a.descrizione)}</option>`).join("")}</select>`}
+function sgmSel(D,v,attr){return ssSel("sgmArt",D.articoli,a=>[a.id,a.codice+" · "+a.descrizione],v,["","— articolo —"],attr)}
 function sgmDlg(id,w){let d=$(id);if(!d){d=document.createElement("dialog");d.id=id;d.className="evdlg";d.style.width=w;document.body.appendChild(d)}return d}
 async function sgmDistDlg(rid){let D;try{D=await api("sgm_dati",undefined,`&riga=${rid}`)}catch(err){strErr(err);return}
   const d=sgmDlg("sgmDist","min(860px,97vw)"),R=D.riga,M=D.modifica,A=Object.fromEntries(D.articoli.map(a=>[a.id,a]));let L=R.distinta.map(x=>({...x}));
@@ -8274,7 +8296,7 @@ function pgAgeBarriere(L,sid,Dc){return `<div style="display:flex;flex-direction
 function pgMatHtml(s,M){const P=S.pg,D=P.dati,E=P.matEd[s.id];const dis=M?"":"disabled";
   return `<div class="pg-mat" style="border:2px solid var(--accent);border-radius:10px;padding:8px;margin-top:6px"><b style="font-size:13px">📦 Materiale necessario</b> <span class="note">alla validazione si crea la richiesta al magazzino, che il magazziniere trasforma in lista di prelievo e poi in BT verso il furgone del caposquadra</span>
    <table class="simple"><tr><th>Articolo di magazzino</th><th>oppure descrizione</th><th class="num">Quantità</th><th>U.M.</th><th>Note</th><th></th></tr>
-   ${E.map((r,i)=>`<tr><td style="min-width:240px"><select data-pgma="${s.id}|${i}" ${dis}><option value="">—</option>${D.articoli.map(a=>`<option value="${a.id}" ${a.id===r.articoloId?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></td>
+   ${E.map((r,i)=>`<tr><td style="min-width:240px">${ssSel("pgArt",D.articoli,a=>[a.id,a.nome],r.articoloId,["","—"],`data-pgma="${s.id}|${i}" ${dis}`)}</td>
      <td><input data-pgmf="${s.id}|${i}|descrizione" value="${esc(r.descrizione||"")}" ${r.articoloId?"disabled":""} ${dis}></td><td><input data-pgmf="${s.id}|${i}|quantita" inputmode="decimal" value="${r.quantita!=null?esc(String(r.quantita).replace(".",",")):""}" style="width:80px;text-align:right" ${dis}></td>
      <td><input data-pgmf="${s.id}|${i}|um" value="${esc(r.um||"")}" style="width:55px" ${dis}></td><td><input data-pgmf="${s.id}|${i}|note" value="${esc(r.note||"")}" ${dis}></td><td>${M?`<button class="btn small danger" type="button" data-pgmdel="${s.id}|${i}">✕</button>`:""}</td></tr>`).join("")}</table>
    ${M?`<div class="actions" style="justify-content:flex-start"><button class="btn small" type="button" data-pgmadd="${s.id}">+ Articolo</button><span style="flex:1"></span><button class="btn small" type="button" data-pgmchiudi="${s.id}">Chiudi</button><button class="btn small primary" type="button" data-pgmsalva="${s.id}">Salva materiale</button></div>`:""}
@@ -12228,7 +12250,7 @@ function cdNuova(){const D=S.cd.dati;S.cd.sel=[];
     <div class="frm" style="grid-template-columns:1fr 1fr;gap:8px 14px">
       <div style="grid-column:span 2"><span>Persone</span><div id="cdSelP" style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0"></div><input type="search" id="cdCercaP" placeholder="scrivi il cognome…" autocomplete="off"><div id="cdListaP" style="max-height:150px;overflow:auto"></div></div>
       <label>Data del fatto<input type="date" id="cdND" max="${cdOggi()}" value="${cdOggi()}"></label><label>Ora<input type="time" id="cdNO"></label>
-      <label>Cantiere<select id="cdNK"><option value="0">—</option>${D.cantieri.map(k=>`<option value="${k.id}">${esc(k.codice)} ${esc(k.descrizione)}</option>`).join("")}</select></label><label>Luogo (autostrada, km, carreggiata…)<input id="cdNL" maxlength="200"></label>
+      <label>Cantiere${ssSel("cdK",D.cantieri,k=>[k.id,k.codice+" "+k.descrizione],0,["0","—"],'id="cdNK"')}</label><label>Luogo (autostrada, km, carreggiata…)<input id="cdNL" maxlength="200"></label>
       <label style="grid-column:span 2">Esposizione precisa del fatto<textarea id="cdNF" rows="7" maxlength="8000"></textarea></label>
       <label>Testimoni<input id="cdNT" maxlength="400" placeholder="nomi di chi era presente"></label>
       <label class="chk" style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="cdNG"> la prova viene da GPS, telecamere o altri strumenti di controllo</label></div>

@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v323 — 10/12/2026 — Elenchi leggeri e ricerche ritardate (schema 195)
+
+- assets/app.js: `SS_LISTE`/`SS_MAPPE`, `ssLst`, `ssSel` (menu con la sola voce scelta e `data-lista`); `ssPotenzia` attiva anche i menu leggeri; `ssApri` legge le voci dall'elenco, ne disegna al massimo 300 e aggiunge al menu la voce scelta. Usati in mdEdRender, mdFlRender, rcRender, renderPsDoc, mgFormHtml, sgmSel, materiale della programmazione, renderRdaDett, renderRdaLista, cdNuova (tolta la cache di v322 in renderRdaDett).
+- `ritarda`/`ricerca` (220 ms) per arQ, foQ, kQS, auQ, dcTxt; elenco articoli a pagine di `AR_PAG` (300) con «Mostra altri», ricerca per parole.
+- aggiorna.php: `txt_estratti` (solo conteggi delle informazioni estratte dai testi).
+
 ### v322 — 10/12/2026 — Richieste d'acquisto più rapide (schema 195)
 
 - assets/app.js: cambio dell'articolo nella riga della RdA senza `renderRdaDett()` (si scrivono descrizione e UM nella riga); in `renderRdaDett` opzioni di articoli e cantieri attivi preparate una volta (`S.rd._artH`, `S.rd._cantH`, si rifanno a ogni caricamento di rda_dati) e valori impostati dopo il disegno. assets/app.css: larghezze massime nella colonna Articolo di `#rdRighe`.
