@@ -9,13 +9,14 @@
     "ios": "npm run www && npx cap sync ios && npx cap open ios"
   },
   "dependencies": {
+    "@capacitor-community/background-geolocation": "^1.2.0",
     "@capacitor/android": "^7.0.0",
     "@capacitor/core": "^7.0.0",
-    "@capacitor/ios": "^7.0.0",
-    "@capacitor/geolocation": "^7.0.0",
     "@capacitor/filesystem": "^7.0.0",
-    "@capacitor-community/background-geolocation": "^1.2.0",
-    "@capawesome-team/capacitor-file-opener": "^7.0.0"
+    "@capacitor/geolocation": "^7.0.0",
+    "@capacitor/ios": "^7.0.0",
+    "@capawesome-team/capacitor-file-opener": "^7.0.0",
+    "@capawesome/capacitor-live-update": "^7.5.2"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0"

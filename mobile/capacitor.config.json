@@ -2,6 +2,19 @@
   "appId": "it.igsasrl.lavoro",
   "appName": "IGSA lavoro",
   "webDir": "www",
-  "android": { "allowMixedContent": false },
-  "ios": { "contentInset": "always" }
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "always"
+  },
+  "plugins": {
+    "LiveUpdate": {
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAkwPkHAGv0WT6eHYT5Tx4\nbPT392r7Fvd7Xyz2DMQksrNNmCsJLSQwMAaVtWfddCNVLakFudMapC/gqqA2Z1pW\nLLZ2EH76fhPVh/59bLsHzwVCxpa3caui1t6hfldOVD5ocmt4pD2FKxL0y/mi6Wpv\n4EoeGldvSLyYQeOkIzKs+eWPzBLK7NGToETkfXcKo48nZZ44CYRt7yZuEx4hoOxD\njiQoQqapzPKn1L5gW0nNbgCp57mLIen4Ed4Dy5wkUnLhlj7tfwe4Kt9Yq/Q+vGV/\n6k//wTw7lbFttu9zdwqBcOiOamWFWhmyIOLZdcnxmZN/oPyfe9b85SRlKfIGH93b\nYIJvDdVZBiX8LtUe2pSfRAsOtpco+VA1L+9vnQIiZfoqSjz65ra+yEkhDSxrSheY\n0vhIL+6ZyXnxShfmyFCxWr8Bv16wNfR/mrcKpq9jEFCElq3Fx7+yy/N916WX/uJ/\nGVyevKmCkCQxdWqQ9cBD4SsW5Y/PXcQhIJ6lMMNPAISPAgMBAAE=\n-----END PUBLIC KEY-----",
+      "readyTimeout": 15000,
+      "autoDeleteBundles": true,
+      "autoBlockRolledBackBundles": true,
+      "autoUpdateStrategy": "none"
+    }
+  }
 }

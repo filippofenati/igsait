@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.27.1";
+const VERSIONE = "1.28.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -144,6 +144,7 @@ async function avvio() {
   setInterval(() => { if (!document.hidden && S.sbloccato) aggiorna() }, 120000);
   setInterval(() => { if (S.sbloccato) gpsControlla() }, 60000);
   testa();
+  if (LU) { LU.ready().catch(() => { }); setTimeout(() => aggControlla(), 4000); setInterval(() => aggControlla(), 6 * 3600000) }   // 1.28.0: le pagine si confermano buone; poi si cercano gli aggiornamenti
   const comeB = new URLSearchParams(location.search).get("come");   // ambiente di prova: app aperta dall'amministratore «come» un dipendente
   if (comeB) {
     history.replaceState(null, "", location.pathname);
@@ -387,7 +388,7 @@ function home() {
     ${ha("formazione_docente") && st.formazione && (st.formazione.refresh || []).length ? `<button class="big chiaro" id="fir"><span class="ic">🎓</span>Refresh formativi<small>${(st.formazione.refresh || []).filter(r => r.stato === "programmato").length}</small></button>` : ""}
     <button class="big chiaro" id="imp"><span class="ic">⚙️</span>Telefono e aiuto</button></div>`;
   if (ha("sicurezza") && ha("timbratura")) h += `<p class="nota centro" style="margin-top:12px">All'inizio del lavoro compili i «3 minuti per la sicurezza» e la checklist.</p>`;
-  vista(h, "home");
+  vista(h, "home"); aggBanner();
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
@@ -1668,15 +1669,68 @@ async function storicoVista() {
   if (S.schermata === "storico") disegna(D, false);
 }
 
+/* ---------------- aggiornamenti dell'app (1.28.0) ----------------
+   Pagine dell'app: pacchetto firmato da IGSA (il telefono controlla la firma con la chiave pubblica dentro l'app), scaricato in silenzio e
+   applicato alla riapertura o con «Aggiorna ora». Se il pacchetto richiede un'app installata più recente (nativoMin) si propone l'APK.
+   APK (solo Android): si scarica con il token e si apre l'installazione; Android lo accetta solo se firmato come l'app installata. */
+const LU = NATIVO ? PLUG("LiveUpdate") : null;
+const verNum = v => String(v || "0").split(".").reduce((s, x) => s * 100 + (+x || 0), 0);
+async function aggControlla() {
+  if (!LU) return null;
+  let I; try { const r = await fetch(BASE + "api.php?a=appagg_info", { cache: "no-store" }); if (!r.ok) return null; I = await r.json() } catch (x) { return null }
+  let vc = 0; try { vc = +((await LU.getVersionCode()).versionCode) || 0 } catch (x) { }
+  const A = { vc, apk: I.apk && I.apk.versionCode > vc && CAP.getPlatform() === "android" ? I.apk : null, pronto: null, errore: "" }, B = I.bundle;
+  if (B && verNum(B.versione) > verNum(VERSIONE)) {
+    if (B.nativoMin && vc < B.nativoMin) A.serveApk = B.versione;   // le pagine nuove richiedono l'app installata più recente
+    else try {
+      const nx = (await LU.getNextBundle()).bundleId;
+      if (nx !== B.versione) {
+        const gia = ((await LU.getBundles()).bundleIds || []).includes(B.versione);
+        if (!gia) await LU.downloadBundle({ url: BASE + B.url, bundleId: B.versione, signature: B.firma });
+        await LU.setNextBundle({ bundleId: B.versione });
+      }
+      A.pronto = B.versione;
+    } catch (x) { A.errore = x.message || String(x) }
+  }
+  S.agg = A; aggBanner(); return A;
+}
+function aggBanner() {
+  const A = S.agg; if (!A || S.schermata !== "home" || !$("m")) return; const v = $("aggBox"); if (v) v.remove();
+  if (!A.pronto && !A.apk) return;
+  const d = document.createElement("div"); d.id = "aggBox"; d.className = "card"; d.style.border = "2px solid #0f4c5c";
+  d.innerHTML = A.apk ? `<b>📲 ${esc(t("Nuova versione dell'app da installare"))}</b><p class="nota">${esc(A.apk.versione)}${A.apk.note ? " · " + esc(A.apk.note) : ""}</p><button class="btn" id="aggApk">${esc(t("Scarica e installa"))}</button>`
+    : `<b>✨ ${esc(t("Aggiornamento dell'app pronto"))}</b><p class="nota">${esc(t("Versione {v}: si applica alla prossima apertura, oppure adesso.", { v: A.pronto }))}</p><button class="btn" id="aggOra">${esc(t("Aggiorna ora"))}</button>`;
+  $("m").prepend(d); traduci(d);
+  if ($("aggOra")) $("aggOra").onclick = () => aggApplica();
+  if ($("aggApk")) $("aggApk").onclick = e => apkInstalla(e.currentTarget);
+}
+async function aggApplica() {
+  const n = S.coda.filter(x => x.stato !== "errore").length;
+  if (n && !(await conferma(t("Ci sono {n} azioni da inviare: restano nel telefono e partono dopo l'aggiornamento. Aggiornare adesso?", { n }), "Aggiorna", "Dopo"))) return;
+  try { await LU.reload() } catch (x) { }
+}
+async function apkInstalla(b) {
+  const FS = PLUG("Filesystem"), FO = PLUG("FileOpener"), A = S.agg && S.agg.apk; if (!FS || !FO || !A || !S.token) return;
+  b.disabled = true; b.textContent = t("Scarico l'aggiornamento…");
+  try {
+    await FS.downloadFile({ url: BASE + A.url, path: "IGSA-lavoro.apk", directory: "CACHE", headers: { "X-App-Token": S.token, "X-App-Versione": VERSIONE } });
+    const u = await FS.getUri({ path: "IGSA-lavoro.apk", directory: "CACHE" });
+    await FO.openFile({ path: u.uri, mimeType: "application/vnd.android.package-archive" });
+    b.disabled = false; b.textContent = t("Installa di nuovo");
+  } catch (x) { b.disabled = false; b.textContent = t("Riprova"); alert(t("Aggiornamento non riuscito: {e}. Se Android lo chiede, consenti a «IGSA lavoro» di installare app.", { e: x.message || x })) }
+}
+
 /* ---------------- telefono e aiuto ---------------- */
 async function impostazioniVista() {
   const st = S.stato;
   vista(`<div class="card">${indietro()}<h1>Telefono e aiuto</h1><p><span class="nota">Utente</span><br><b>${esc(st.dipendente.nome)}</b>${st.profilo ? " · " + esc(t(st.profilo)) : ""}<br><span class="nota no-tr">${esc(st.utente || "")}</span></p><p><span class="nota">Azienda</span><br>${esc(st.dipendente.azienda)}</p>
-    <p><span class="nota">App</span><br>versione ${VERSIONE}${NATIVO ? " · " + esc(CAP.getPlatform()) : " · dal browser"}</p>
+    <p><span class="nota">App</span><br>versione ${VERSIONE}${NATIVO ? " · " + esc(CAP.getPlatform()) + (S.agg && S.agg.vc ? " · build " + S.agg.vc : "") : " · dal browser"}${LU ? `<br><button class="btn chiaro piccolo" id="aggCerca">${esc(t("Cerca aggiornamenti"))}</button> <span class="nota" id="aggEsito"></span>` : ""}</p>
     <p><span class="nota">Posizione</span><br>${st.gps && st.gps.periodico ? esc(t("alla timbratura di inizio e di fine e, mentre lavori, ogni {ore} ore. Fuori dal lavoro mai.", { ore: ore(st.gps.ore) })) : "solo alla timbratura di inizio e di fine."}</p>
     <button class="btn" id="agg">Aggiorna i dati adesso</button>${(st.lingue || []).length > 1 ? `<button class="btn chiaro" id="lng">${esc(t("🌐 Lingua"))} · <span class="no-tr">${esc(((st.lingue || []).find(x => x.codice === L.cod) || {}).nativo || "Italiano")}</span></button>` : ""}<button class="btn chiaro" id="pin">Cambia il PIN</button><button class="btn chiaro" id="pwd">Cambia la password</button><button class="btn rosso" id="esci">Esci dall'app su questo telefono</button></div>`);
   legaIndietro();
   $("agg").onclick = async () => { $("agg").textContent = t("Aggiorno…"); await aggiorna(); if (S.token && S.stato) impostazioniVista() };
+  if ($("aggCerca")) $("aggCerca").onclick = async () => { $("aggEsito").textContent = t("Cerco…"); const A = await aggControlla();
+    $("aggEsito").textContent = !A ? t("Server non raggiungibile.") : A.errore ? t("Aggiornamento non riuscito: {e}", { e: A.errore }) : A.apk ? t("C'è una nuova versione da installare: torna alla pagina iniziale.") : A.serveApk ? t("Per la versione {v} serve l'app aggiornata.", { v: A.serveApk }) : A.pronto ? t("Aggiornamento {v} pronto: torna alla pagina iniziale e premi «Aggiorna ora».", { v: A.pronto }) : t("L'app è aggiornata.") };
   $("pin").onclick = () => pinVista("nuovo"); $("pwd").onclick = () => passwordVista(null, impostazioniVista, impostazioniVista);
   if ($("lng")) $("lng").onclick = () => linguaVista(impostazioniVista);
   $("esci").onclick = async () => {

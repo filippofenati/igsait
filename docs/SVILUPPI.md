@@ -6,6 +6,24 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v312 — 10/12/2026 — Aggiornamenti dell'app dall'app (schema 190, app 1.28.0)
+
+- lib/appagg.php (nuovo):
+  - stato nell'impostazione `app_rilascio`; file in `allegati/app_rilasci`, gli ultimi 3 per tipo;
+  - `appagg_info`, `appagg_pubblico` (`appagg_info`, `appagg_bundle` con l'intestazione `X-Signature`, senza token);
+  - `appagg_apk` (`app_apk`, con il token dell'app);
+  - `appagg_carica`: caricamento a pezzi da aggiorna.php `app_rilascio_carica`, con controllo sha256; anche `app_rilascio_stato`.
+- app/app.js 1.28.0:
+  - `LU` = `@capawesome/capacitor-live-update` 7.5.2; `LU.ready()` all'avvio;
+  - `aggControlla` (dopo 4 s e ogni 6 ore): `downloadBundle` firmato, `setNextBundle`, `nativoMin` contro `getVersionCode`;
+  - `aggBanner`, `aggApplica` (`LU.reload`), `apkInstalla` (`Filesystem.downloadFile` con `X-App-Token`, `FileOpener` con il tipo APK);
+  - in Telefono e aiuto, «Cerca aggiornamenti».
+- mobile:
+  - `capacitor.config.json`: `LiveUpdate` con `publicKey` (RSA 3072), `readyTimeout` 15000, `autoDeleteBundles`, `autoBlockRolledBackBundles`;
+  - Manifest `REQUEST_INSTALL_PACKAGES`;
+  - build.gradle: `versionCode` e `versionName` letti da `const VERSIONE` in app/app.js (major·10000 + minor·100 + patch). Il workflow non cambia: il token non può modificare i workflow.
+- deploy/app_rilascio.py, fuori dal repository: zip della cartella app/ (senza sw.js, con config.js del server), firma SHA256withRSA con la chiave privata (solo nel deploy), verifica, caricamento; `apk <versione>` dalla release GitHub. Se la chiave privata andasse persa, si pubblica un APK con una chiave nuova: l'APK passa dal canale degli APK, che non dipende da quella chiave.
+
 ### v311 — 10/12/2026 — Limiti dei backup (schema 190)
 
 - lib/backup_db.php: costante `BACKUP_DB_TENERE` = 10 (prima 30).

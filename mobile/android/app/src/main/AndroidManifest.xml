@@ -49,4 +49,6 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <!-- foto delle anomalie dei mezzi -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- 1.28.0: aggiornamento dell'app scaricato dall'app stessa (si apre l'installazione di Android) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 </manifest>

@@ -103,6 +103,18 @@ case 'prova_codice':   // v308: dopo un rilascio, il programma dell'ambiente di 
     if (impostazione('prova_cfg', '') === '') esci(['ok' => true, 'file' => 0, 'nota' => 'ambiente di prova non configurato']);
     $dir = prova_cartella(); $n = prova_copia_codice($dir); prova_scrivi_config($dir); $log('prova_codice', "$n file"); esci(['ok' => true, 'file' => $n]);
 
+case 'app_rilascio_carica':   // v312: pacchetto delle pagine dell'app (firmato fuori dal server) o APK, a pezzi
+    if (!defined('PREVISTO')) define('PREVISTO', 1);
+    require_once __DIR__ . '/lib/core.php';
+    try { $r = appagg_carica($in); } catch (Throwable $e) { agg_errore($e->getMessage()); }
+    if (!empty($r['pubblicato'])) $log('app_rilascio', ($in['tipo'] ?? '') . ' ' . ($in['versione'] ?? ''));
+    esci($r);
+
+case 'app_rilascio_stato':
+    if (!defined('PREVISTO')) define('PREVISTO', 1);
+    require_once __DIR__ . '/lib/core.php';
+    esci(['stato' => appagg_stato(), 'info' => appagg_info()]);
+
 case 'pulisci_backup':   // v311: applica subito i limiti (database: ultime 10 copie; file: ultimi 20 rilasci)
     require_once __DIR__ . '/lib/backup_db.php';
     $dirDb = dirname($BK) . '/backup_db'; $L = glob("$dirDb/db_*.sql.gz*") ?: []; sort($L); $tolti = 0;

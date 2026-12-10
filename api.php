@@ -37,6 +37,7 @@ if (is_file(__DIR__ . '/install.php') && !is_file(__DIR__ . '/installato.lock'))
 }
 
 // app degli operai: autenticata dal token del telefono, senza la sessione del gestionale
+if (in_array((string)($_GET['a'] ?? ''), ['appagg_info', 'appagg_bundle'], true)) { appagg_pubblico((string)$_GET['a']); exit; }   // v312: aggiornamenti dell'app (senza token)
 if (str_starts_with((string)($_GET['a'] ?? ''), 'app_')) { aggiorna_schema(); app_api((string)$_GET['a']); exit; }
 avvia_sessione();
 aggiorna_schema();

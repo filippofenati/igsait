@@ -7,8 +7,16 @@ android {
         applicationId "it.igsasrl.lavoro"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer)   // ogni APK di prova ha un numero più alto del precedente
-        versionName "1.1"
+        // 1.28.0: numero e nome dell'APK dalla versione dell'app in app/app.js (1.28.0 → 12800), così l'app sa se c'è un APK più nuovo da installare
+        def appJs = new File(rootDir, "../../app/app.js")
+        def ver = (appJs.exists() ? (appJs.text =~ /const VERSIONE = "([0-9]+)\.([0-9]+)\.([0-9]+)"/) : null)
+        if (ver && ver.find()) {
+            versionCode(ver.group(1).toInteger() * 10000 + ver.group(2).toInteger() * 100 + ver.group(3).toInteger())
+            versionName("${ver.group(1)}.${ver.group(2)}.${ver.group(3)}")
+        } else {
+            versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer)
+            versionName "1.1"
+        }
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

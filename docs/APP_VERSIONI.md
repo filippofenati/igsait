@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.28.0 | v312 | 10/12/2026 | Aggiornamenti dall'app: pagine scaricate da sole (firmate da IGSA, controllate dal telefono) e applicate alla riapertura o con «Aggiorna ora»; APK nuovo scaricato e installato dall'app; «Cerca aggiornamenti» in Telefono e aiuto. Numero dell'APK dalla versione (12800) |
 | 1.27.1 | v309 | 10/12/2026 | Ambiente di prova: l'app si apre «come» un dipendente da «Agisci come» del gestionale di prova (biglietto monouso, senza password) |
 | 1.27.0 | v306 | 10/12/2026 | «🏭 Magazzino»: liste di prelievo e carico del furgone, liste di rientro e scarico del furgone, mancanze; «📷 Leggi il codice» (QR e codici a barre) in magazzino, inventario e richieste d'acquisto; barriere sul furgone per codice punzonato nella prestazione |
 | 1.26.0 | v305 | 10/12/2026 | «📋 Inventario»: inventari aperti, ricerca dell'articolo, quantità contata, codice punzonato per le barriere, costo per l'inventario iniziale, anche senza rete |

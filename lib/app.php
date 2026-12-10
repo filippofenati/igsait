@@ -611,6 +611,7 @@ function app_api(string $a): void
     [$disp, $d] = app_dispositivo(); $dip = (int)$d['id']; $az = (int)$d['azienda_id']; app_contesto($d);
     switch ($a) {
         case 'app_stato': json_out(app_stato($d, $disp));
+        case 'app_apk': appagg_apk();   // v312: APK nuovo, scaricato dall'app
         case 'app_rda': case 'app_rda_salva': case 'app_art_cerca': case 'app_art_ia': case 'app_art_scelta': case 'app_ia_info': app_rda_api($a, $d); break;   // v237: richieste d'acquisto e ricerca degli articoli
         case 'app_fi_test': case 'app_fi_consegna': case 'app_fi_refresh': case 'app_fi_refresh_salva': fi_app_api($a, $d); break;   // v205: formazione interna
         case 'app_password':

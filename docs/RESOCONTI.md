@@ -2,6 +2,20 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v312 — 10/12/2026 — L'app si aggiorna da sola (app 1.28.0)
+
+- **Pagine dell'app (quasi tutti gli aggiornamenti):** l'app controlla da sola se c'è una versione nuova, la scarica in silenzio e la usa alla riapertura. Sulla pagina iniziale compare anche «✨ Aggiornamento dell'app pronto – Aggiorna ora».
+  - Niente da installare e niente da chiedere ai dipendenti.
+  - Le azioni non ancora inviate restano nel telefono e partono dopo l'aggiornamento.
+  - Se una versione nuova non parte, l'app torna da sola a quella di prima.
+- **Sicurezza:** ogni pacchetto è **firmato da IGSA** con una chiave che sul server non c'è. Il telefono controlla la firma e scarta tutto il resto, anche se arrivasse dal nostro server.
+- **APK nuovo (solo quando cambia la parte del telefono: permessi, fotocamera, GPS):** sulla pagina iniziale compare «📲 Nuova versione dell'app da installare – Scarica e installa».
+  - L'app scarica il file dal gestionale e apre l'installazione di Android.
+  - La prima volta Android chiede di consentire a «IGSA lavoro» di installare app.
+  - Android accetta solo un APK firmato come quello già installato.
+- **Telefono e aiuto:** «Cerca aggiornamenti» e numero di build dell'app installata.
+- **Una sola volta:** l'APK 1.28.0 va installato a mano sui telefoni, perché le versioni precedenti non sanno aggiornarsi. Da lì in poi gli aggiornamenti arrivano dall'app.
+
 ## v311 — 10/12/2026 — Meno spazio per i backup della produzione
 
 - **Copie del database:** se ne tengono le ultime **10** invece di 30. Ognuna è cifrata e pesa circa 55 MB. Restano anche i backup giornalieri di Hostinger.
