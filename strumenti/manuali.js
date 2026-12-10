@@ -18,12 +18,17 @@ h2{color:#14313b;border-left:6px solid #0f4c5c;padding-left:10px;margin-top:34px
 
 (async () => {
   const b = await chromium.launch();
-  const p = await login(b, 'filippo.fenati', 'Admin12345x', 'IGSA', 'Strade');
-  await p.setViewportSize({ width: 1280, height: 760 });
-  const voci = await p.evaluate(async () => (await api('col_piano')).voci.filter(v => v.attiva && (v.guida || []).length));
-  const mod = [...new Set(voci.map(v => v.modulo))];
+  const p0 = await login(b, 'filippo.fenati', 'Admin12345x', 'IGSA', 'Strade');
+  await p0.setViewportSize({ width: 1280, height: 760 });
+  const voci = await p0.evaluate(async () => (await api('col_piano')).voci.filter(v => v.attiva && (v.guida || []).length));
+  const mod = [...new Set(voci.map(v => v.modulo))].filter(m => !process.env.MOD || new RegExp(process.env.MOD).test(m));   // MOD: solo alcuni moduli
+  let pF = null;   // le funzioni del Facility si vedono solo nella sua divisione
   for (const m of mod) {
     let corpo = '';
+    let p = p0;
+    if (/Facility/.test(m)) { if (!pF) { pF = await login(b, 'filippo.fenati', 'Admin12345x', 'IGSA', 'Facility'); await pF.setViewportSize({ width: 1280, height: 760 }); } p = pF; p.on('pageerror', e => console.log('STACK', (e.stack || '').slice(0, 400))); }
+    // dati personali dei dipendenti (anche le ore nel Facility): nelle immagini dei moduli Personale e Facility gli elenchi sono sfocati (i manuali li vedono tutti)
+    await p.evaluate(on => { let st = document.getElementById('manBlur'); if (!st) { st = document.createElement('style'); st.id = 'manBlur'; document.head.appendChild(st) } st.textContent = on ? '.view.active tbody td,.view.active .cal-body,.view.active [class*=cal] [class*=ev],.view.active .card ul li{filter:blur(5px)}' : '' }, /Personale|Facility/.test(m));
     for (const v of voci.filter(x => x.modulo === m)) {
       await p.evaluate(() => { location.hash = '#home' }); await p.waitForTimeout(900);
       await p.evaluate(v => guidaAvvia(v.titolo, v.guida, null), v);
@@ -40,6 +45,7 @@ h2{color:#14313b;border-left:6px solid #0f4c5c;padding-left:10px;margin-top:34px
     fs.writeFileSync(`${OUT}/${slug(titolo)}.html`, pagina(titolo, 'Per chi: ' + [...new Set(voci.filter(x => x.modulo === m).flatMap(x => String(x.ruoli || '').split(',')).map(x => x.trim()).filter(Boolean))].join(', '), corpo));
     console.log('manuale', m);
   }
+  if (process.env.MOD) { await b.close(); return; }
   // manuale dell'app (telefono)
   const ctx = await b.newContext({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 1 }); const a = await ctx.newPage();
   await a.goto('http://127.0.0.1:8090/app/'); await a.waitForSelector('#usr');

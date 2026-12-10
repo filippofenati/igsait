@@ -2,6 +2,20 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v317 — 10/12/2026 — Prove guidate e manuali per gli altri moduli
+
+- **26 voci nuove nel piano di collaudo**, ognuna con la sua prova guidata «🎓 Guidami», provate una per una sullo schermo:
+  - **Programmazione:** preparare e validare il giorno, invio ai centri e programma giornaliero, squadre tipo, la mia giornata, documenti prestazione, produzioni attese ed eseguite;
+  - **Personale:** anagrafica e scadenze, ferie e permessi, calendario formazione e visite, test di formazione del mese, richieste all'ufficio personale;
+  - **Contratti e cantieri:** accordi quadro, attuativi e ODL, cantieri, scadenze dei contratti;
+  - **Mezzi e logistica:** mezzi e documenti, calendario, anomalie, gasolio;
+  - **Facility:** contratti e report ore, preventivi, segnalazioni, richieste extra, rapportini e fatture degli extra, rilevazione ore, rate da fatturare (le guide del Facility si usano nella divisione Facility Management);
+  - **Acquisti:** richieste d'acquisto.
+- Per ogni voce sono indicati i ruoli che hanno quella funzione, presi dai permessi attuali.
+- **📘 Manuali** nuovi per gli stessi moduli, in «📋 Il mio collaudo». Nelle immagini del manuale del Personale gli elenchi sono sfocati, perché i manuali li vedono tutti.
+- I moduli del piano sono in ordine numerico (1, 2 … 10, 11).
+- Le voci nuove vanno assegnate alle persone dal piano di collaudo, come le altre.
+
 ## v316 — 10/12/2026 — Banco di prova a più riquadri
 
 - **🧪 Banco di prova** (Amministrazione, solo nell'ambiente di prova e solo per l'amministratore generale): nella stessa pagina più riquadri affiancati, ognuno è il gestionale **come una persona diversa**, nello stesso momento.

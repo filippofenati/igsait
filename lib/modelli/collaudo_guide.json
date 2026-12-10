@@ -177,5 +177,503 @@
    "t": "Il «📝 Da fare» della pagina raccoglie quello che resta da completare.",
    "sel": "#ltNote"
   }
+ ],
+ "Preparare e validare la programmazione del giorno": [
+  {
+   "menu": "strprog",
+   "t": "La programmazione è in Operativo › Programmazione squadre."
+  },
+  {
+   "vai": "strprog",
+   "t": "Scegli il giorno da programmare con le frecce o con la data.",
+   "sel": "#pgData"
+  },
+  {
+   "t": "«Copia dal giorno prima» copia le squadre del giorno precedente sul giorno scelto, dopo la conferma.",
+   "sel": "#pgCopia"
+  },
+  {
+   "t": "Quando le squadre sono pronte, «Valida tutte» valida quelle in bozza; prima ti dice quante sono e se ci sono incongruenze.",
+   "sel": "#pgValTutte"
+  }
+ ],
+ "Inviare il programma ai centri e scaricare il programma giornaliero": [
+  {
+   "menu": "strprog",
+   "t": "Apri Operativo › Programmazione squadre."
+  },
+  {
+   "vai": "strprog",
+   "t": "«📧 Invia ai centri»: una email per centro di esercizio con le squadre provvisorie, per chiedere i SIV.",
+   "sel": "#pgCe"
+  },
+  {
+   "t": "«📊 Programma giornaliero»: l'Excel per i referenti dei centri, con le attività programmate di questo giorno ed eseguite il giorno precedente.",
+   "sel": "#pgGg"
+  },
+  {
+   "t": "«Stampa» stampa la programmazione del giorno.",
+   "sel": "#pgStampa"
+  }
+ ],
+ "Preparare una squadra tipo": [
+  {
+   "menu": "strsqtipo",
+   "t": "Le squadre tipo sono in Operativo › Squadre tipo."
+  },
+  {
+   "vai": "strsqtipo",
+   "t": "Filtra per area e per tipo di lavorazione.",
+   "sel": "#sqtArea"
+  },
+  {
+   "t": "«+ Squadra tipo» ne crea una nuova: nome, tipo di lavorazione, area, poi persone, sostituti e mezzi.",
+   "sel": "#sqtNuova"
+  },
+  {
+   "t": "«⚡ Urgenza» imposta l'urgenza dei rapportini in programmazione per tipo di lavorazione e giorni di anticipo sulla fine prevista.",
+   "sel": "#sqtUrg"
+  }
+ ],
+ "Vedere la propria giornata e il documento prestazione": [
+  {
+   "menu": "strgiornata",
+   "t": "È in Operativo › La mia giornata (programma, timbra, prestazione)."
+  },
+  {
+   "vai": "strgiornata",
+   "t": "Scegli il giorno con le frecce o con la data.",
+   "sel": "#giData"
+  },
+  {
+   "t": "«📝 Documento prestazione» apre il documento della prestazione del giorno scelto.",
+   "sel": "#giPrest"
+  }
+ ],
+ "Cercare e creare un documento prestazione": [
+  {
+   "menu": "strprestazioni",
+   "t": "I documenti prestazione sono in Operativo › Documenti prestazione."
+  },
+  {
+   "vai": "strprestazioni",
+   "t": "Imposta il periodo (dal, al).",
+   "sel": "#psDal"
+  },
+  {
+   "t": "Cerca per cantiere o rapportino e premi «Cerca».",
+   "sel": "#psQ"
+  },
+  {
+   "t": "«+ Nuovo documento» apre un documento prestazione nuovo.",
+   "sel": "#psNuova"
+  }
+ ],
+ "Confrontare produzioni attese ed eseguite": [
+  {
+   "menu": "strobiettivi",
+   "t": "È in Operativo › Produzioni: obiettivo ed eseguito."
+  },
+  {
+   "vai": "strobiettivi",
+   "t": "Imposta il periodo.",
+   "sel": "#obrDal"
+  },
+  {
+   "t": "Filtra per capo.",
+   "sel": "#obrCapo"
+  },
+  {
+   "t": "«Scarica Excel» scarica l'elenco in un foglio.",
+   "sel": "#obrXls"
+  }
+ ],
+ "Cercare un dipendente e i documenti in scadenza": [
+  {
+   "menu": "strpersonale",
+   "t": "L'anagrafica è in Personale › Anagrafica dipendenti."
+  },
+  {
+   "vai": "strpersonale",
+   "t": "Cerca per nome, matricola o codice fiscale.",
+   "sel": "#pdQ"
+  },
+  {
+   "t": "Qui scegli chi vedere: in forza, assunzione programmata, potenziali (candidati), cessati, tutti.",
+   "sel": "#pdCess"
+  },
+  {
+   "t": "Filtro delle scadenze: documenti scaduti, scaduti o entro 60 giorni, formazioni da fare.",
+   "sel": "#pdScad"
+  },
+  {
+   "t": "«+ Nuovo dipendente» apre la scheda vuota; «Esporta in Excel» scarica l'elenco filtrato.",
+   "sel": "#pdNuovo"
+  }
+ ],
+ "Chiedere ferie o un permesso": [
+  {
+   "menu": "strferie",
+   "t": "Ferie e permessi sono in Personale › Ferie e permessi."
+  },
+  {
+   "vai": "strferie",
+   "t": "Scegli se chiedi ferie (giornata intera) o un permesso a ore.",
+   "sel": "[data-fermodo]"
+  },
+  {
+   "t": "Puoi segnare i giorni sul calendario oppure scrivere dal… al… e premere «Aggiungi il periodo».",
+   "sel": "#ferPer"
+  },
+  {
+   "t": "Con «Richiedi» la richiesta parte verso chi la autorizza.",
+   "sel": "[data-ferinvia]"
+  },
+  {
+   "t": "Nelle schede trovi le tue richieste, quelle da autorizzare e, per l'ufficio personale, tutte le richieste.",
+   "sel": "[data-fertab=miei]"
+  }
+ ],
+ "Inserire un evento nel calendario del personale": [
+  {
+   "menu": "strcalendario",
+   "t": "Il calendario è in Personale › Calendario formazione e visite."
+  },
+  {
+   "vai": "strcalendario",
+   "t": "«+ Nuovo evento» inserisce una formazione o una visita.",
+   "sel": "#calNuovo"
+  },
+  {
+   "t": "Scegli la vista: giorno, settimana o mese.",
+   "sel": "[data-cvista]"
+  },
+  {
+   "t": "Stampa il giorno o la settimana.",
+   "sel": "[data-cstampa]"
+  }
+ ],
+ "Assegnare i test di formazione del mese": [
+  {
+   "menu": "strformazione",
+   "t": "La formazione interna è in Personale › Formazione interna."
+  },
+  {
+   "vai": "strformazione",
+   "t": "Scegli il mese.",
+   "sel": "#fiMese"
+  },
+  {
+   "t": "«Assegna i test del mese» assegna il test a chi non l'ha ancora.",
+   "sel": "#fiAssegna"
+  },
+  {
+   "t": "Le altre schede: azioni correttive, refresh formativi, materiale e domande.",
+   "sel": "[data-fitab=azioni]"
+  }
+ ],
+ "Chiedere una valutazione di un CV o una ricerca di personale": [
+  {
+   "menu": "strrichieste",
+   "t": "È in Personale › Richieste all'ufficio personale."
+  },
+  {
+   "vai": "strrichieste",
+   "t": "«+ Valutazione di un CV» per far valutare un candidato.",
+   "sel": "[data-hrnew=cv]"
+  },
+  {
+   "t": "«+ Ricerca e selezione» per chiedere una ricerca di personale.",
+   "sel": "[data-hrnew=ricerca]"
+  },
+  {
+   "t": "Qui filtri per stato: in corso, inviata, presa in carico, colloquio…",
+   "sel": "#hrFst"
+  }
+ ],
+ "Cercare un contratto e aggiungere un cantiere": [
+  {
+   "menu": "strcontratti",
+   "t": "I contratti sono in Anagrafiche › Accordi quadro, attuativi e ODL."
+  },
+  {
+   "vai": "strcontratti",
+   "t": "Le schede separano accordi quadro, attuativi e ODL, con il numero di ciascuno.",
+   "sel": "[data-cttipo]"
+  },
+  {
+   "t": "Cerca per codice, descrizione o CIG.",
+   "sel": "#ctQS"
+  },
+  {
+   "t": "«+ Nuovo Accordo quadro» crea un accordo quadro nuovo.",
+   "sel": "#ndNuovo"
+  }
+ ],
+ "Cercare un cantiere per stato": [
+  {
+   "menu": "strcantieri",
+   "t": "I cantieri sono in Anagrafiche › Cantieri."
+  },
+  {
+   "vai": "strcantieri",
+   "t": "Filtra per stato del cantiere.",
+   "sel": "#kStatoS"
+  },
+  {
+   "t": "Cerca per codice o descrizione.",
+   "sel": "#kQS"
+  },
+  {
+   "t": "«+ Nuovo cantiere» apre la scheda di un cantiere nuovo.",
+   "sel": "#kNuovo"
+  }
+ ],
+ "Controllare le scadenze dei contratti": [
+  {
+   "menu": "strscadctr",
+   "t": "Le scadenze sono in Qualità, legale, assicurazioni › Scadenze dei contratti."
+  },
+  {
+   "vai": "strscadctr",
+   "t": "La scheda «Scadenze» elenca le scadenze dei contratti.",
+   "sel": "[data-flutab=scadenze]"
+  },
+  {
+   "t": "In «Giorni e solleciti» si impostano i giorni di preavviso e i solleciti.",
+   "sel": "[data-flutab=regole]"
+  },
+  {
+   "t": "Modelli di lettera e destinatari interni degli avvisi.",
+   "sel": "[data-flutab=modelli]"
+  }
+ ],
+ "Cercare un mezzo e i documenti in scadenza": [
+  {
+   "menu": "strrisorse",
+   "t": "Mezzi e attrezzature sono in Mezzi e logistica › Mezzi e attrezzature."
+  },
+  {
+   "vai": "strrisorse",
+   "t": "Scegli mezzi o attrezzature.",
+   "sel": "[data-srsg]"
+  },
+  {
+   "t": "Cerca per targa, codice, modello o cespite.",
+   "sel": "#srsQ"
+  },
+  {
+   "t": "«📄 Riepilogo documenti» mostra documenti e scadenze per tipo (libretto, bollo, revisione…).",
+   "sel": "#srsDoc"
+  },
+  {
+   "t": "«+ Nuovo mezzo» apre la scheda di un mezzo nuovo.",
+   "sel": "#srsNuovo"
+  }
+ ],
+ "Inserire un evento nel calendario dei mezzi": [
+  {
+   "menu": "strcalmezzi",
+   "t": "Il calendario è in Mezzi e logistica › Calendario mezzi e attrezzature."
+  },
+  {
+   "vai": "strcalmezzi",
+   "t": "«+ Nuovo evento» inserisce un evento di un mezzo o di un'attrezzatura.",
+   "sel": "#calNuovo"
+  },
+  {
+   "t": "Scegli la vista: giorno, settimana o mese.",
+   "sel": "[data-cvista]"
+  }
+ ],
+ "Segnalare e seguire un'anomalia di un mezzo": [
+  {
+   "menu": "stranomalie",
+   "t": "Le anomalie sono in Mezzi e logistica › Anomalie mezzi e attrezzature."
+  },
+  {
+   "vai": "stranomalie",
+   "t": "«+ Segnala» registra un'anomalia di un mezzo o di un'attrezzatura.",
+   "sel": "#anNuova"
+  },
+  {
+   "t": "Filtra per stato: aperte e in lavorazione, aperta, in lavorazione, risolta, tutte.",
+   "sel": "#anStato"
+  },
+  {
+   "t": "Cerca per targa o descrizione.",
+   "sel": "#anQ"
+  }
+ ],
+ "Controllare il registro del gasolio": [
+  {
+   "menu": "strgasolio",
+   "t": "Il gasolio è in Mezzi e logistica › Gasolio: registro, consumi, accise e Dogane."
+  },
+  {
+   "vai": "strgasolio",
+   "t": "Le schede: registro, consumi, controlli, cisterne, adempimenti, mezzi e badge, Titano, importazione.",
+   "sel": "[data-gastab=registro]"
+  },
+  {
+   "t": "Scegli il tipo di movimento (carico, erogazione, travaso, calo tecnico, rettifica).",
+   "sel": "#gfTi"
+  },
+  {
+   "t": "«+ Movimento» registra un movimento a mano.",
+   "sel": "[data-gasnuovo]"
+  }
+ ],
+ "Cercare un contratto del Facility e fare il report ore": [
+  {
+   "menu": "contratti",
+   "t": "Nella divisione Facility Management: i contratti del Facility sono in Operativo › Contratti (canoni, budget ore, assunzioni)."
+  },
+  {
+   "vai": "contratti",
+   "t": "Filtra per stato: bozza, inviato, firmato (in vigore), scaduto, disdetto, annullato.",
+   "sel": "#ctStato"
+  },
+  {
+   "t": "Cerca per oggetto, cliente o numero.",
+   "sel": "#kTxt"
+  },
+  {
+   "t": "Seleziona dei contratti e usa «Report ore dei selezionati» (o con il canone, o in Excel).",
+   "sel": "#ctRepSel"
+  },
+  {
+   "t": "«+ Nuovo contratto» apre un contratto nuovo.",
+   "sel": "#ctNuovo"
+  }
+ ],
+ "Cercare e creare un preventivo": [
+  {
+   "menu": "preventivi",
+   "t": "Nella divisione Facility Management: i preventivi sono in Operativo › Preventivi."
+  },
+  {
+   "vai": "preventivi",
+   "t": "Filtra per stato: richiesto, fatto, inviato, accettato, non accettato, standby.",
+   "sel": "#pvStato"
+  },
+  {
+   "t": "Cerca per oggetto, cliente o protocollo.",
+   "sel": "#pvTxt"
+  },
+  {
+   "t": "«+ Nuovo preventivo» apre un preventivo nuovo.",
+   "sel": "#pvNuovo"
+  }
+ ],
+ "Registrare e seguire una segnalazione del cliente": [
+  {
+   "menu": "segnalazioni",
+   "t": "Nella divisione Facility Management: le segnalazioni sono in Operativo › Segnalazioni."
+  },
+  {
+   "vai": "segnalazioni",
+   "t": "Filtra per stato: da risolvere, aperta, presa in carico, in lavorazione, risolta…",
+   "sel": "#sgStato"
+  },
+  {
+   "t": "Filtra per tipo (reclamo, non conformità, guasto, sicurezza…) e priorità.",
+   "sel": "#sgTipo"
+  },
+  {
+   "t": "«+ Nuova segnalazione» la registra.",
+   "sel": "#sgNuova"
+  }
+ ],
+ "Registrare una richiesta extra del cliente": [
+  {
+   "menu": "richieste",
+   "t": "Nella divisione Facility Management: le richieste extra sono in Operativo › Richieste extra."
+  },
+  {
+   "vai": "richieste",
+   "t": "Filtra per stato: da controllare (email), aperte, chiuse.",
+   "sel": "#qStato"
+  },
+  {
+   "t": "«Posta in arrivo» mostra le email da cui creare una richiesta.",
+   "sel": "#qPostaBtn"
+  },
+  {
+   "t": "«+ Nuova richiesta» la registra a mano.",
+   "sel": "#qNew"
+  }
+ ],
+ "Fatturare gli extra dai rapportini": [
+  {
+   "menu": "rapportini",
+   "t": "Nella divisione Facility Management: i rapportini sono in Operativo › Rapportini."
+  },
+  {
+   "vai": "rapportini",
+   "t": "Filtra per stato: in corso, lavoro eseguito, fatturabile, fatturato.",
+   "sel": "#rStato"
+  },
+  {
+   "t": "Spunta i rapportini e premi «Genera le fatture degli extra»: il pulsante dice quanti sono.",
+   "sel": "#rFattExtra"
+  }
+ ],
+ "Inserire le ore del mese e segnarle come inserite": [
+  {
+   "menu": "previsto",
+   "t": "Nella divisione Facility Management: è in Rilevazione ore › Rilevazione ore."
+  },
+  {
+   "vai": "previsto",
+   "t": "Scegli il mese con le frecce.",
+   "sel": "#mNext"
+  },
+  {
+   "t": "Filtra per stato: da inserire, inserito, controllato.",
+   "sel": "#fStato"
+  },
+  {
+   "t": "Nelle caselle dei giorni scrivi le ore; poi «Segna Inserito» sul cantiere.",
+   "sel": "[data-stato=inserito]"
+  }
+ ],
+ "Generare la fattura dalle rate": [
+  {
+   "menu": "rate",
+   "t": "Nella divisione Facility Management: le rate sono in Contabilità › Rate da fatturare."
+  },
+  {
+   "vai": "rate",
+   "t": "Scegli il cliente.",
+   "sel": "#raCli"
+  },
+  {
+   "t": "«Includi rate arretrate non fatturate» mostra anche le rate dei mesi passati non ancora fatturate.",
+   "sel": "#raArr"
+  },
+  {
+   "t": "Seleziona le rate e premi «Genera la fattura»: il pulsante dice quante sono.",
+   "sel": "#raFatt"
+  }
+ ],
+ "Creare una richiesta d'acquisto e seguire le proprie": [
+  {
+   "menu": "rda",
+   "t": "Le richieste d'acquisto sono in Acquisti › Richieste d'acquisto."
+  },
+  {
+   "vai": "rda",
+   "t": "«+ Nuova richiesta» apre una richiesta nuova.",
+   "sel": "#rdNuova"
+  },
+  {
+   "t": "Filtra per stato.",
+   "sel": "#rdSt"
+  },
+  {
+   "t": "«da fare da me» mostra solo le richieste che aspettano te.",
+   "sel": "#rdTocca"
+  }
  ]
 }

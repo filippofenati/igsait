@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v317 — 10/12/2026 — Prove guidate e manuali degli altri moduli (schema 194)
+
+- lib/collaudo.php: 26 voci aggiunte a `COL_VOCI_BASE` (moduli 6–11); `col_194()` inserisce le voci base mancanti (per titolo) con la guida da `collaudo_guide.json`, senza toccare quelle esistenti; `col_piano`/`col_mie` ordinano i moduli con `CAST(modulo AS UNSIGNED)`.
+- lib/modelli/collaudo_guide.json: 26 guide, selettori verificati sulla copia locale (tutti i passi trovano l'elemento; Facility nella sua divisione).
+- assets/app.js: `guidaPasso` aspetta l'elemento fino a 8 secondi (pagine lente come le RdA).
+- strumenti/manuali.js: moduli del Facility generati nella divisione Facility; nel modulo Personale gli elenchi sono sfocati nelle immagini.
+
 ### v316 — 10/12/2026 — Banco di prova a più riquadri (schema 193)
 
 - lib/prova.php: `banco_applica()` (chiamata da `avvia_sessione()` subito dopo `session_start()`): con l'intestazione `X-Come-Pannello` valida, per quella richiesta la sessione diventa «Agisci come» l'utente del riquadro (azienda e divisione del riquadro); `banco_ripristina()` (shutdown, registrata prima delle altre che chiudono la sessione) salva azienda/divisione nel riquadro e rimette quelle vere. `banco_controlla()` in api.php: riquadro scaduto → 401; login, OTP, logout, come_* e banco_* vietati dal riquadro. `banco_api()`: `banco_apri` (max `BANCO_MAX` 6, durata `COME_ORE`), `banco_chiudi`, `banco_elenco` (GET). Riquadri in `$_SESSION['pannelli']`.

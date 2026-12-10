@@ -13507,7 +13507,7 @@ async function guidaPasso(){const G=S.guida;if(!G)return;const p=G.passi[G.i];
     if(!vis()){showView(p.menu);await new Promise(r=>setTimeout(r,300))}   // il menu giusto si vede solo nella sua divisione: prima ci si va
     const it=vis(),grp=it&&it.closest(".grp");if(grp)grp.classList.add("open");el=it||null;await new Promise(r=>setTimeout(r,60))}
   if(p.apri)$(p.apri.slice(1))&&$(p.apri.slice(1)).classList.add("open");
-  if(!el&&p.sel){for(let k=0;k<25&&!el;k++){el=[...document.querySelectorAll(p.sel)].find(x=>x.offsetParent!==null)||null;if(!el)await new Promise(r=>setTimeout(r,200))}}
+  if(!el&&p.sel){for(let k=0;k<40&&!el;k++){el=[...document.querySelectorAll(p.sel)].find(x=>x.offsetParent!==null)||null;if(!el)await new Promise(r=>setTimeout(r,200))}}
   let ov=$("guidaOv"),bub=$("guidaBub");if(!ov){ov=document.createElement("div");ov.id="guidaOv";document.body.appendChild(ov)}if(!bub){bub=document.createElement("div");bub.id="guidaBub";document.body.appendChild(bub)}
   if(el){el.scrollIntoView({block:"center",behavior:"instant"});await new Promise(r=>setTimeout(r,80))}
   let r=el?el.getBoundingClientRect():null;if(r&&r.width<2&&r.height<2){r=null;el=null}

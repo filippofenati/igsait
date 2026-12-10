@@ -222,6 +222,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 191) col_tabelle($pdo, $T);   // v313: segnalazioni e piano di collaudo (dopo utenti)
     if ($v < 192) ass_tabelle($pdo, $T);   // v314: assistenza da remoto nell'app
     if ($v < 193) col_193($pdo);   // v315: prove guidate nel collaudo
+    if ($v < 194) col_194($pdo);   // v317: voci e prove guidate degli altri moduli
     if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino
