@@ -2,6 +2,25 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v325 — 11/12/2026 — Tabelle di conversione verso Project e Odoo, verifica della migrazione
+
+- In **Amministrazione › Collegamento Odoo** ci sono due nuovi riquadri.
+- **🔁 Tabelle di conversione** per piano dei conti, codici IVA, pagamenti, banche, clienti e fornitori:
+  - per ogni riga del gestionale si vedono il codice di **Project** e il record di **Odoo** abbinati;
+  - ricerca su gestionale, Project e Odoo; filtri «senza conversione verso Odoo / Project»; storico di ogni riga;
+  - un abbinamento cambiato non si cancella: si chiude con la data di fine e se ne apre uno nuovo;
+  - un codice esterno vale per una sola riga del gestionale (vincolo nel database);
+  - gli abbinamenti verso Odoo si scelgono dove il collegamento funziona (ambiente di prova con il database demo; in produzione quando il collegamento sarà attivo).
+- Già caricate: 3.070 conversioni verso Project (tutte le righe con codice) e 2.448 abbinamenti verso Odoo presi dalla migrazione di prova; gli abbinamenti dei clienti e fornitori creati dal collegamento demo sono passati nelle stesse tabelle.
+- **🚦 Verifica migrazione**: controlli registrati con semaforo (verde, giallo se accettato con nota, rosso), differenze riga per riga, Excel. Il registro non si modifica e non si cancella.
+  - Da Project al gestionale: codici presenti nei due sensi, contenuto campo per campo, riferimenti risolti, conversioni identiche ai codici.
+  - Dal gestionale a Odoo (migrazione di prova): conversioni mancanti, abbinamenti di più codici sullo stesso record di Odoo, saldi 2026 per conto.
+- Prime differenze trovate sulla copia dei dati:
+  - 5 fornitori di Project non ancora nel gestionale; 18 campi diversi (es. 3 IBAN, un indirizzo);
+  - 105 riferimenti a codici che il gestionale non ha (es. pagamento B00D);
+  - nella migrazione di prova 15 casi di più codici Project sullo stesso record di Odoo, tra cui IVA 023 (indetraibile 100%) e 02A (detraibile) sulla stessa imposta.
+- Il collegamento con Odoo usa ora queste tabelle per clienti, fornitori, IVA e pagamenti.
+
 ## v324 — 10/12/2026 — Migrazione a Odoo: il piano dei conti diventa una vera tabella di transcodifica
 
 - Nella tabella «Piano dei conti» della migrazione c'è la colonna **«Conto in Odoo»**:

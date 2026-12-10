@@ -50,6 +50,8 @@ Si uniforma **la base dati**, non le funzioni né le visibilità: i funzionament
 - 4B (v132, schema 84): rilevazione Facility con i dipendenti per id: `assenze_giornata.dipendente_id` al posto del nome; tolto il nome ripetuto da `celle_manuali`, `assunzioni`, `righe_mese` (si legge dall'anagrafica con le viste `v_assenze_giornata`, `v_celle_manuali`, `v_assunzioni`, `v_righe_mese`). ✔
 - 4C (v133, schema 85): registro unico `ore_registro` (azienda, divisione, dipendente, cantiere, giorno, ore, codice, valore, origine rilevazione/prestazione, riga della griglia o riga del documento): sostituisce `celle_manuali` e contiene le ore del personale dei documenti prestazione; viste `v_celle_manuali`, `v_str_prest_righe`. **Fase 4 completa.** ✔
 
+- Odoo-1 (v325, schema 196): tabelle di conversione per entità (`cv_*`) con chiave esterna composta e storico per validità; registro delle verifiche della migrazione (`ver_*`). Il codice Project di clienti e fornitori resta in `clienti_amm`/`fornitori_amm` finché la verifica conferma che le conversioni sono identiche, poi si toglie. ✔
+
 ## Fase 1 — anagrafiche
 
 Struttura di arrivo:

@@ -6,6 +6,16 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v325 — 11/12/2026 — Tabelle di conversione e verifica della migrazione (schema 196)
+
+- lib/conversioni.php (nuovo): `cv_tabelle` (schema 196) crea `cv_conti`, `cv_iva` (+ `uso` vendite/acquisti), `cv_pagamenti`, `cv_banche`, `cv_clienti`, `cv_fornitori`: chiave esterna composta (riga, azienda) RESTRICT verso `pdc`, `aliquote_iva`, `pagamenti`, `banche`, `clienti`, `fornitori` (aggiunto UNIQUE (id, azienda_id) su queste); colonne calcolate `aperto`, `cod_prj`, `id_odoo` per i vincoli univoci sulle sole righe aperte (una conversione aperta per riga e sistema; codice Project unico per azienda; id Odoo unico per database); CHECK su sistema/db/id/uso e date.
+- Registro delle verifiche: `ver_esecuzioni`, `ver_controlli` (dettaglio JSON, max 5.000 differenze), `ver_accettazioni` (una per controllo, nota obbligatoria); nessuna funzione modifica o cancella.
+- Caricamento: `cv_allinea_project` (anche dopo ogni importazione definitiva di tabelle di base e soggetti, `prji_corsa`), `cv_copia_abbinamenti` da `odoo_mig_rif` (che resta come storico); `ol_partner` copiata in `cv_clienti`/`cv_fornitori` e tolta.
+- lib/odoolink.php: `ol_partner`, `ol_tassa`, `ol_termini` leggono `cv_odoo()` (database del collegamento, poi quello di riferimento); `ol_rif` tolta.
+- Verifica: passi `project_gestionale` (codici, contenuto con `prji_basi`/`prji_soggetti` in prova, riferimenti, conversioni) e `gestionale_odoo` (conversioni mancanti, molti a uno, saldi con `om_quadrature`). API `cv_*`, `vm_*` (amministratori).
+- lib/vincoli.php: `fk_figli` considera solo le colonne che puntano a `id` (le chiavi composte non contano l'azienda come uso).
+- assets/app.js: riquadri `cvBox` (elenco a pagine di 100, ricerca lato server con attesa, abbinamento con ricerca in Odoo, storico) e `vmBox` (semaforo, differenze filtrabili, Excel, accettazione con nota).
+
 ### v324 — 10/12/2026 — Transcodifica dei conti Project → Odoo (schema 195)
 
 - lib/odoomig.php: `om_dati` tipo conto restituisce `odooId` (da odoo_mig_rif) per riga e `contiOdoo` (account.account del database della migrazione); `om_salva` accetta per i conti la decisione `{azione: 'usa', odooId, odooCodice}`; `om_esegui` fase conti registra l'abbinamento senza creare il conto.

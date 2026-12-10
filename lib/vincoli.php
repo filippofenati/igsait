@@ -162,7 +162,8 @@ function vincoli_applica(PDO $pdo, string $T): void
 
 /* ---------------- database → programma ---------------- */
 /** Etichette delle tabelle per i messaggi (dove sono usati i record). */
-const TAB_ETICHETTE = [
+const TAB_ETICHETTE = ['cv_conti' => 'conversioni (Project, Odoo)', 'cv_iva' => 'conversioni (Project, Odoo)', 'cv_pagamenti' => 'conversioni (Project, Odoo)', 'cv_banche' => 'conversioni (Project, Odoo)', 'cv_clienti' => 'conversioni (Project, Odoo)', 'cv_fornitori' => 'conversioni (Project, Odoo)',
+    
     'docaz_testi' => 'testi della documentazione aziendale', 'docaz_revisioni' => 'revisioni della documentazione aziendale',
     'fi_test' => 'test mensili sulla sicurezza', 'azioni_correttive' => 'azioni correttive (formazione, accessori di sollevamento, visite in cantiere)', 'vs_visite' => 'visite di sicurezza in cantiere', 'vs_righe' => 'voci verificate nelle visite in cantiere', 'vs_voci' => 'voci della checklist delle visite', 'fi_refresh' => 'refresh formativi', 'fi_refresh_part' => 'esiti dei refresh formativi', 'fi_domande' => 'domande della formazione modificate o aggiunte',
     'md_teste' => 'documenti', 'md_righe' => 'righe di documenti', 'cantieri' => 'cantieri', 'dipendenti' => 'dipendenti', 'documenti_personale' => 'documenti del personale',
@@ -181,7 +182,7 @@ function fk_figli(string $tab): array
     if ($c === null) { $c = [];
         foreach (db()->query("SELECT k.TABLE_NAME t, k.COLUMN_NAME c, k.REFERENCED_TABLE_NAME p FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r
             ON r.CONSTRAINT_SCHEMA = k.TABLE_SCHEMA AND r.CONSTRAINT_NAME = k.CONSTRAINT_NAME AND r.TABLE_NAME = k.TABLE_NAME
-            WHERE k.TABLE_SCHEMA = DATABASE() AND k.REFERENCED_TABLE_NAME IS NOT NULL AND r.DELETE_RULE IN ('RESTRICT', 'NO ACTION')") as $r) $c[$r['p']][] = [$r['t'], $r['c']]; }
+            WHERE k.TABLE_SCHEMA = DATABASE() AND k.REFERENCED_TABLE_NAME IS NOT NULL AND k.REFERENCED_COLUMN_NAME = 'id' AND r.DELETE_RULE IN ('RESTRICT', 'NO ACTION')") as $r) $c[$r['p']][] = [$r['t'], $r['c']]; }
     return $c[$tab] ?? [];
 }
 /** Messaggio chiaro per un errore di vincolo del database (null se non è un errore di vincolo). */

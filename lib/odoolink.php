@@ -36,8 +36,7 @@ function ol_tabelle(PDO $pdo, string $T): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS ol_orfani (db VARCHAR(100) NOT NULL, odoo_id INT NOT NULL, azienda_id INT NULL, tipo VARCHAR(12) NOT NULL, numero VARCHAR(64) NOT NULL DEFAULT '', data DATE NULL,
         partner VARCHAR(200) NOT NULL DEFAULT '', piva VARCHAR(32) NOT NULL DEFAULT '', totale DECIMAL(14,2) NULL, residuo DECIMAL(14,2) NULL, sdi_stato VARCHAR(40) NOT NULL DEFAULT '',
         aggiornato DATETIME NOT NULL, PRIMARY KEY (db, odoo_id)) $T");
-    $pdo->exec("CREATE TABLE IF NOT EXISTS ol_partner (db VARCHAR(100) NOT NULL, genere VARCHAR(10) NOT NULL, locale_id INT NOT NULL, odoo_id INT NOT NULL, aggiornato DATETIME NOT NULL,
-        PRIMARY KEY (db, genere, locale_id), CONSTRAINT ck_olpa_g CHECK (genere IN ('cliente', 'fornitore'))) $T");
+    // v325: gli abbinamenti dei clienti e fornitori con Odoo sono nelle tabelle di conversione (cv_clienti, cv_fornitori)
 }
 
 /** Database Odoo del collegamento operativo: in prova solo quello dimostrativo, mai quello vero; in produzione solo se attivato. */
@@ -105,27 +104,19 @@ function ol_prepara(): array
 }
 
 /* ---------- anagrafiche: cliente/fornitore, IVA, pagamenti ---------- */
-function ol_rif(string $tipo, string $codice): int
-{
-    $T = ol_target(); if ($T['rif'] === '' || $codice === '') return 0;
-    $st = db()->prepare('SELECT odoo_id FROM odoo_mig_rif WHERE db = ? AND tipo = ? AND codice = ?'); $st->execute([$T['rif'], $tipo, $codice]);
-    return (int)$st->fetchColumn();
-}
 function ol_piva(string $p): string { $p = strtoupper(preg_replace('/\s+/', '', $p)); return preg_match('/^\d{11}$/', $p) ? "IT$p" : $p; }
-/** Cliente o fornitore in Odoo: dalla tabella dei collegamenti, dal codice di Project della migrazione, dalla partita IVA o dal codice fiscale; se manca si crea. */
+/** Cliente o fornitore in Odoo: dalla tabella di conversione (v325), dalla partita IVA o dal codice fiscale; se manca si crea. L'abbinamento si registra nella conversione. */
 function ol_partner(string $genere, int $id): int
 {
-    $T = ol_target(); $pdo = db();
-    $st = $pdo->prepare('SELECT odoo_id FROM ol_partner WHERE db = ? AND genere = ? AND locale_id = ?'); $st->execute([$T['db'], $genere, $id]);
-    if ($o = (int)$st->fetchColumn()) { if (ol_x('res.partner', 'search_count', [[['id', '=', $o]]])) return $o; }
+    $T = ol_target(); $pdo = db(); $e = $genere === 'cliente' ? 'clienti' : 'fornitori';
     $tab = $genere === 'cliente' ? 'clienti' : 'fornitori'; $k = $genere === 'cliente' ? 'cliente_id' : 'fornitore_id';
     $st = $pdo->prepare("SELECT x.*, a.codice_project FROM $tab x LEFT JOIN {$tab}_amm a ON a.$k = x.id WHERE x.id = ?"); $st->execute([$id]); $c = $st->fetch();
     if (!$c) throw new RuntimeException(ucfirst($genere) . ' non trovato.');
-    $o = ol_rif('soggetto', (string)($c['codice_project'] ?? ''));
+    $o = cv_odoo($e, $id);
     if ($o && !ol_x('res.partner', 'search_count', [[['id', '=', $o]]])) $o = 0;
-    $piva = ol_piva((string)$c['partita_iva']); $cf = strtoupper(trim((string)$c['codice_fiscale']));
+    $piva = ol_piva((string)$c['partita_iva']); $cf = strtoupper(trim((string)$c['codice_fiscale'])); $come = 'trovato per partita IVA';
     if (!$o && $piva !== '') $o = (int)(ol_x('res.partner', 'search', [[['vat', '=', $piva], ['parent_id', '=', false]]], ['limit' => 1])[0] ?? 0);
-    if (!$o && $cf !== '') $o = (int)(ol_x('res.partner', 'search', [[['l10n_it_codice_fiscale', '=', $cf], ['parent_id', '=', false]]], ['limit' => 1])[0] ?? 0);
+    if (!$o && $cf !== '') { $o = (int)(ol_x('res.partner', 'search', [[['l10n_it_codice_fiscale', '=', $cf], ['parent_id', '=', false]]], ['limit' => 1])[0] ?? 0); $come = 'trovato per codice fiscale'; }
     if (!$o) {
         $it = (int)(ol_x('res.country', 'search', [[['code', '=', 'IT']]])[0] ?? 0);
         $v = ['name' => (string)$c['ragione_sociale'], 'is_company' => true, 'street' => (string)$c['indirizzo'], 'zip' => (string)$c['cap'], 'city' => (string)$c['citta'],
@@ -133,19 +124,18 @@ function ol_partner(string $genere, int $id): int
         if ($piva !== '') $v['vat'] = $piva; if ($cf !== '') $v['l10n_it_codice_fiscale'] = $cf;
         if (!empty($c['pec'])) $v['l10n_it_pec_email'] = (string)$c['pec'];
         if (!empty($c['codice_sdi'])) $v['l10n_it_pa_index'] = (string)$c['codice_sdi'];
-        $o = (int)ol_x('res.partner', 'create', [$v]);
+        $o = (int)ol_x('res.partner', 'create', [$v]); $come = 'creato dal collegamento';
     }
-    $pdo->prepare('INSERT INTO ol_partner (db, genere, locale_id, odoo_id, aggiornato) VALUES (?, ?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE odoo_id = VALUES(odoo_id), aggiornato = VALUES(aggiornato)')
-        ->execute([$T['db'], $genere, $id, $o]);
+    if ($o !== cv_odoo($e, $id)) cv_odoo_registra($e, (int)$c['azienda_id'], $id, $o, '', 'collegamento', $come, $T['db'], (string)($c['codice_project'] ?? '') ?: null, (string)$c['ragione_sociale']);
     return $o;
 }
-/** Imposta di Odoo per una riga: dal codice IVA del cliente/fornitore (tabella della migrazione), altrimenti per aliquota (quella chiamata «22%»). */
+/** Imposta di Odoo per una riga: dal codice IVA del cliente/fornitore (tabella di conversione), altrimenti per aliquota (quella chiamata «22%»). */
 function ol_tassa(string $uso, float $al, int $aliqId, int $company): int
 {
     static $C = [];
     if ($aliqId) {
         $st = db()->prepare('SELECT codice, aliquota FROM aliquote_iva WHERE id = ?'); $st->execute([$aliqId]); $a = $st->fetch();
-        if ($a && abs((float)$a['aliquota'] - $al) < 0.001 && ($t = ol_rif('iva', $a['codice'] . '|' . ($uso === 'sale' ? 'V' : 'A')))) return $t;
+        if ($a && abs((float)$a['aliquota'] - $al) < 0.001 && ($t = cv_odoo('iva', $aliqId, $uso === 'sale' ? 'vendite' : 'acquisti'))) return $t;
     }
     $k = "$uso|$al|$company"; if (isset($C[$k])) return $C[$k];
     if ($al < 0.001) throw new RuntimeException('Riga con IVA 0: indica nel ' . ($uso === 'sale' ? 'cliente' : 'fornitore') . ' il codice IVA con la natura dell\'esenzione (dati amministrativi).');
@@ -159,8 +149,8 @@ function ol_tassa(string $uso, float $al, int $aliqId, int $company): int
 function ol_termini(string $genere, int $id): int
 {
     $tab = $genere === 'cliente' ? 'clienti_amm' : 'fornitori_amm'; $k = $genere === 'cliente' ? 'cliente_id' : 'fornitore_id';
-    $st = db()->prepare("SELECT p.codice FROM $tab a JOIN pagamenti p ON p.id = a.pagamento_id WHERE a.$k = ?"); $st->execute([$id]);
-    return ol_rif('pagamento', (string)$st->fetchColumn());
+    $st = db()->prepare("SELECT a.pagamento_id FROM $tab a WHERE a.$k = ?"); $st->execute([$id]);
+    return cv_odoo('pagamenti', (int)$st->fetchColumn());
 }
 
 /** Conto di ricavo o di costo per le righe: quello dell'ultima fattura registrata in Odoo dello stesso cliente/fornitore (come lo usava Project),

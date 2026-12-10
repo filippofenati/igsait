@@ -574,6 +574,7 @@ function prji_corsa(int $az, string $archivio, bool $definitiva, string $chi): a
     try {
         if ($definitiva) $pdo->beginTransaction();
         $n = ['cdc' => 'prji_cdc', 'centri' => 'prji_centri', 'basi' => 'prji_basi', 'soggetti' => 'prji_soggetti', 'articoli' => 'prji_articoli', 'mezzi' => 'prji_mezzi', 'dipendenti' => 'prji_dipendenti'][$archivio]($az, $definitiva, $chi, $riga);
+        if ($definitiva && in_array($archivio, ['basi', 'soggetti'], true)) $n['conversioni'] = cv_allinea_project($az, $chi);   // v325: conversioni verso Project allineate ai codici
         if ($definitiva) $pdo->commit();
         $flush();
         $pdo->prepare("UPDATE prj_corse SET durata = ?, riepilogo = ?, esito = 'ok' WHERE id = ?")->execute([round(microtime(true) - $t, 1), json_encode($n), $id]);
