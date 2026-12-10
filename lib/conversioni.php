@@ -275,7 +275,7 @@ function cv_chiudi_odoo(int $az, string $e, int $rid, string $uso, string $chi):
 }
 
 /* ---------- verifica della migrazione ---------- */
-const VM_PASSI = ['project_gestionale' => 'Da Project al gestionale', 'gestionale_odoo' => 'Dal gestionale a Odoo (migrazione di prova)'];
+const VM_PASSI = ['project_gestionale' => 'Da Project al gestionale', 'gestionale_odoo' => 'Dal gestionale a Odoo (migrazione di prova)', 'odoo_gestionale' => 'Da Odoo al gestionale (collegamento, ogni giorno)'];
 const VM_MAX_DIFF = 5000;
 /** Controlli di un passo: [chiave, titolo, funzione che restituisce [confrontati, differenze (elenco), messaggio]]. */
 function vm_controlli(string $passo): array
@@ -291,7 +291,49 @@ function vm_controlli(string $passo): array
         ['molti_a_uno', 'Abbinamenti univoci: nella migrazione nessun record di Odoo raccoglie più codici di Project', 'vm_molti_a_uno'],
         ['saldi', 'Saldi 2026 per conto: Project e database Odoo della migrazione (apertura e movimenti)', 'vm_saldi'],
     ];
+    if ($passo === 'odoo_gestionale') return [   // v327: controlli quotidiani del ritorno da Odoo (per azienda, divisioni sommate)
+        ['scadenze', 'Scadenze: la somma delle scadenze copiate è uguale al totale del documento in Odoo', 'vm_ol_scadenze'],
+        ['residui', 'Residuo: la somma dei residui delle scadenze è uguale al residuo del documento', 'vm_ol_residui'],
+        ['da_attribuire', 'Registrazioni fatte direttamente in Odoo ancora da attribuire nel gestionale', 'vm_ol_orfani'],
+        ['sincronizzazione', 'Sincronizzazione: ultimo giro riuscito entro 15 minuti e nessun documento con errore', 'vm_ol_giro'],
+    ];
     errore('Passo non previsto.');
+}
+/** Documenti del collegamento dell'azienda (database Odoo del collegamento): testata, totale e residuo in Odoo, somma e residuo delle scadenze copiate. */
+function vm_ol_doc(int $az): array
+{
+    $T = ol_target();
+    $st = db()->prepare("SELECT d.testa_id, d.totale, d.residuo, d.stato, d.errore, CONCAT(y.codice, ' ', t.anno, '/', t.numero) doc, (SELECT COALESCE(SUM(s.importo), 0) FROM ol_scadenze s WHERE s.db = d.db AND s.testa_id = d.testa_id) simp,
+        (SELECT COALESCE(SUM(s.residuo), 0) FROM ol_scadenze s WHERE s.db = d.db AND s.testa_id = d.testa_id) sres, (SELECT COUNT(*) FROM ol_scadenze s WHERE s.db = d.db AND s.testa_id = d.testa_id) ns
+        FROM ol_doc d JOIN md_teste t ON t.id = d.testa_id JOIN md_tipi y ON y.id = t.tipo_id WHERE d.db = ? AND t.azienda_id = ?"); $st->execute([$T['db'], $az]);
+    return [$T, $st->fetchAll()];
+}
+function vm_ol_scadenze(int $az): array
+{
+    [$T, $L] = vm_ol_doc($az); $D = []; $n = 0;
+    foreach ($L as $r) { if ($r['stato'] !== 'posted') continue; $n++;
+        if (abs((float)$r['simp'] - (float)$r['totale']) > 0.005) vm_diff($D, 'documenti', $r['doc'], (int)$r['ns'] ? 'somma delle scadenze diversa dal totale' : 'nessuna scadenza copiata', number_format((float)$r['totale'], 2, ',', '.'), number_format((float)$r['simp'], 2, ',', '.')); }
+    return [$n, $D, "Database: {$T['db']}. Solo i documenti registrati in Odoo."];
+}
+function vm_ol_residui(int $az): array
+{
+    [$T, $L] = vm_ol_doc($az); $D = []; $n = 0;
+    foreach ($L as $r) { if ($r['stato'] !== 'posted' || !(int)$r['ns']) continue; $n++;
+        if (abs((float)$r['sres'] - (float)$r['residuo']) > 0.005) vm_diff($D, 'documenti', $r['doc'], 'residuo delle scadenze diverso dal residuo del documento', number_format((float)$r['residuo'], 2, ',', '.'), number_format((float)$r['sres'], 2, ',', '.')); }
+    return [$n, $D, "Database: {$T['db']}."];
+}
+function vm_ol_orfani(int $az): array
+{
+    $T = ol_target(); $st = db()->prepare('SELECT tipo, numero, data, partner, totale FROM ol_orfani WHERE db = ? AND (azienda_id = ? OR azienda_id IS NULL) ORDER BY data'); $st->execute([$T['db'], $az]); $D = [];
+    foreach ($st->fetchAll() as $o) vm_diff($D, 'da attribuire', (string)$o['numero'], trim($o['tipo'] . ' ' . $o['partner'] . ' del ' . ($o['data'] ? date('d/m/Y', strtotime($o['data'])) : '—')), '', number_format((float)$o['totale'], 2, ',', '.'));
+    return [count($D), $D, 'Ogni registrazione va attribuita (cantiere, voce analitica) nel gestionale; il controllo resta rosso finché l\'elenco non è vuoto.'];
+}
+function vm_ol_giro(int $az): array
+{
+    [$T, $L] = vm_ol_doc($az); $D = []; $g = impostazione('ol_giro_' . $T['db'], '');
+    if ($g === '' || strtotime("$g UTC") < time() - 15 * 60) vm_diff($D, 'sincronizzazione', $T['db'], $g === '' ? 'mai eseguita' : 'ultimo giro più vecchio di 15 minuti', 'entro 15 minuti', $g);
+    foreach ($L as $r) if ((string)$r['errore'] !== '') vm_diff($D, 'documenti', $r['doc'], 'errore dal collegamento', '', mb_substr((string)$r['errore'], 0, 300));
+    return [count($L) + 1, $D, "Database: {$T['db']}."];
 }
 function vm_diff(array &$D, string $tabella, string $codice, string $cosa, $atteso = null, $trovato = null): void
 {

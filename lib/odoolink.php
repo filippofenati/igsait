@@ -87,6 +87,7 @@ function ol_prepara(): array
     $R['x_gest_rif'] = ol_campo('account.move', 'x_gest_rif', ['ttype' => 'char', 'size' => 120, 'field_description' => 'Documento del gestionale']);
     $R['x_gest_proforma_id'] = ol_campo('account.move', 'x_gest_proforma_id', ['ttype' => 'many2one', 'relation' => 'account.move', 'on_delete' => 'set null', 'field_description' => 'Pro forma del gestionale']);
     $R['x_gest_riga_id'] = ol_campo('account.move.line', 'x_gest_riga_id', ['ttype' => 'integer', 'field_description' => 'Id riga nel gestionale']);
+    $R['x_gest_divisione'] = ol_campo('account.move', 'x_gest_divisione', ['ttype' => 'char', 'size' => 60, 'field_description' => 'Divisione del gestionale', 'index' => true]);   // v327: solo informativo (la contabilità dell'azienda è unica)
     $R['x_gest_tipo'] = ol_campo('account.move', 'x_gest_tipo', ['ttype' => 'char', 'size' => 10, 'field_description' => 'Tipo documento del gestionale', 'index' => true]);   // v326: VI, VF, FA… dentro lo stesso registro IVA
     $base = ol_x('ir.model.data', 'search_read', [[['module', '=', 'account'], ['name', '=', 'view_move_form']]], ['fields' => ['res_id'], 'limit' => 1]);
     $vid = (int)($base[0]['res_id'] ?? 0); if (!$vid) throw new RuntimeException('Vista della fattura di Odoo non trovata.');
@@ -94,6 +95,7 @@ function ol_prepara(): array
         . '<field name="x_gest_testa_id" invisible="1"/>'
         . '<field name="x_gest_rif" readonly="1" invisible="not x_gest_rif"/>'
         . '<field name="x_gest_tipo" string="Tipo documento del gestionale" readonly="1" invisible="not x_gest_tipo"/>'
+        . '<field name="x_gest_divisione" string="Divisione del gestionale" readonly="1" invisible="not x_gest_divisione"/>'
         . '<field name="x_gest_proforma_id" string="Pro forma del gestionale" invisible="move_type not in (\'in_invoice\', \'in_refund\') or x_gest_testa_id" readonly="state != \'draft\'"'
         . ' domain="[(\'x_gest_testa_id\', \'!=\', 0), (\'state\', \'=\', \'draft\'), (\'move_type\', \'in\', (\'in_invoice\', \'in_refund\')), (\'partner_id\', \'=\', partner_id), (\'id\', \'!=\', id)]"'
         . ' options="{\'no_create\': True, \'no_open\': False}" placeholder="scegli la pro forma da evadere con questa fattura"/>'
@@ -171,7 +173,7 @@ function ol_conto(string $verso, int $partner, int $company): int
 /* ---------- invio della pro forma ---------- */
 function ol_testa(int $id): array
 {
-    $st = db()->prepare("SELECT t.*, y.codice tipo_cod, y.nome tipo_nome, y.fiscale tipo_fiscale, IF(y.fiscale <> '', IF(y.ciclo = 'attivo', 'FT', 'FF'), y.codice) tipo_fam FROM md_teste t JOIN md_tipi y ON y.id = t.tipo_id WHERE t.id = ?"); $st->execute([$id]); $t = $st->fetch();
+    $st = db()->prepare("SELECT t.*, y.codice tipo_cod, y.nome tipo_nome, y.fiscale tipo_fiscale, IF(y.fiscale <> '', IF(y.ciclo = 'attivo', 'FT', 'FF'), y.codice) tipo_fam, dv.nome div_nome FROM md_teste t JOIN md_tipi y ON y.id = t.tipo_id LEFT JOIN divisioni dv ON dv.id = t.divisione_id WHERE t.id = ?"); $st->execute([$id]); $t = $st->fetch();
     if (!$t) throw new RuntimeException('Documento non trovato.');
     return $t;
 }
@@ -222,7 +224,7 @@ function ol_invia(int $testaId, string $chi): array
     }
     if (!$linee) throw new RuntimeException('Il documento non ha righe con quantità.');
     $rif = ol_rif_doc($t); $cc = ol_cig_cup($t);
-    $v = ['move_type' => ($verso === 'attiva' ? 'out_' : 'in_') . ($nota ? 'refund' : 'invoice'), 'partner_id' => $partner, 'company_id' => $comp, 'x_gest_testa_id' => $testaId, 'x_gest_tipo' => (string)$t['tipo_cod'],
+    $v = ['move_type' => ($verso === 'attiva' ? 'out_' : 'in_') . ($nota ? 'refund' : 'invoice'), 'partner_id' => $partner, 'company_id' => $comp, 'x_gest_testa_id' => $testaId, 'x_gest_tipo' => (string)$t['tipo_cod'], 'x_gest_divisione' => (string)($t['div_nome'] ?? ''),
         'x_gest_rif' => "Gestionale $rif", 'invoice_origin' => "Gestionale $rif", 'narration' => trim((string)$t['oggetto'] . ((string)$t['note'] !== '' ? "\n" . $t['note'] : ''))];
     if ($termini) $v['invoice_payment_term_id'] = $termini;
     if ($j = cv_odoo('tipi', (int)$t['tipo_id'])) $v['journal_id'] = $j;   // v326: registro IVA del tipo (tabella di conversione); senza, il giornale predefinito di Odoo
@@ -334,6 +336,22 @@ function ol_automatico(): void
 }
 
 /* ---------- dati per le pagine ---------- */
+/**
+ * v327: quote di scadenze, incassi/pagamenti e residuo per riga del documento, calcolate al momento (non salvate) in proporzione al totale
+ * con IVA di ogni riga; l'ultima riga prende gli arrotondamenti, così la somma delle quote è uguale al documento al centesimo.
+ */
+function ol_quote_righe(int $testaId, ?float $totale, ?float $residuo): array
+{
+    $R = db()->query("SELECT r.id, r.ordine, r.descrizione, r.importo, r.iva, k.codice cant FROM md_righe r LEFT JOIN cantieri k ON k.id = r.cantiere_id WHERE r.testa_id = $testaId ORDER BY r.ordine, r.id")->fetchAll();
+    $R = array_values(array_filter($R, fn($r) => $r['importo'] !== null && abs((float)$r['importo']) >= 0.005)); if (!$R || $totale === null) return [];
+    $peso = array_map(fn($r) => (float)$r['importo'] * (1 + (float)($r['iva'] ?? 0) / 100), $R); $tp = array_sum($peso); if (abs($tp) < 0.005) return [];
+    $pagato = round($totale - (float)$residuo, 2); $o = []; $sT = 0.0; $sP = 0.0; $n = count($R);
+    foreach ($R as $i => $r) { $ult = $i === $n - 1;
+        $qt = $ult ? round($totale - $sT, 2) : round($totale * $peso[$i] / $tp, 2); $qp = $ult ? round($pagato - $sP, 2) : round($pagato * $peso[$i] / $tp, 2); $sT += $qt; $sP += $qp;
+        $o[] = ['rigaId' => (int)$r['id'], 'riga' => (int)$r['ordine'], 'descrizione' => mb_substr((string)$r['descrizione'], 0, 120), 'cantiere' => (string)($r['cant'] ?? ''), 'imponibile' => round((float)$r['importo'], 2),
+            'quota' => $qt, 'pagato' => $qp, 'residuo' => round($qt - $qp, 2), 'peso' => round($peso[$i] / $tp * 100, 2)]; }
+    return $o;
+}
 function ol_stato_doc(int $testaId): array
 {
     if (!ol_disponibile()) return ['attivo' => false];
@@ -347,7 +365,7 @@ function ol_stato_doc(int $testaId): array
             'stato' => $d['stato'], 'statoTxt' => OL_STATI[$d['stato']] ?? $d['stato'], 'pagamento' => OL_PAG[$d['pag_stato']] ?? $d['pag_stato'], 'sdi' => OL_SDI[$d['sdi_stato']] ?? $d['sdi_stato'],
             'imponibile' => $d['imponibile'] !== null ? (float)$d['imponibile'] : null, 'totale' => $d['totale'] !== null ? (float)$d['totale'] : null, 'residuo' => $d['residuo'] !== null ? (float)$d['residuo'] : null, 'inviato' => $d['inviato'], 'inviatoDa' => $d['inviato_da'],
             'aggiornato' => $d['aggiornato'], 'errore' => $d['errore'], 'evasaDaSdi' => $d['proforma_id'] && $d['odoo_id'] && (int)$d['proforma_id'] !== (int)$d['odoo_id'], 'righe' => (int)$nr->fetchColumn()] : null,
-        'scadenze' => $S->fetchAll(), 'pagamenti' => $P->fetchAll()];
+        'scadenze' => $S->fetchAll(), 'pagamenti' => $P->fetchAll(), 'quote' => $d ? ol_quote_righe($testaId, $d['totale'] !== null ? (float)$d['totale'] : null, $d['residuo'] !== null ? (float)$d['residuo'] : null) : []];
 }
 function ol_quadrature(int $az): array
 {

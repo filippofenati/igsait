@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v327 — 11/12/2026 — Divisione in Odoo, quote per riga, controlli da Odoo (schema 197)
+
+- lib/odoolink.php: campo `account.move.x_gest_divisione` (char 60, indicizzato) creato da `ol_prepara` e mostrato nella vista; `ol_testa` legge `divisioni.nome`; `ol_quote_righe()` ripartisce totale e pagato per riga in proporzione a importo × (1 + IVA), ultima riga con gli arrotondamenti; `ol_stato_doc` restituisce `quote`.
+- lib/conversioni.php: passo `odoo_gestionale` con `vm_ol_scadenze`, `vm_ol_residui`, `vm_ol_orfani`, `vm_ol_giro` (database del collegamento, per azienda).
+- assets/app.js: tabella «Quote per riga» nel riquadro Odoo del documento.
+
 ### v326 — 11/12/2026 — Tipi di fattura di Project (schema 197)
 
 - lib/motore_doc.php: `md_tipi.fiscale` ('', fattura, nota; CHECK solo cicli attivo/passivo); `MD_TIPI_FATTURE` (15 tipi), `md_fatture_tipi` (crea i tipi, evadibilità copiata da FT/FF: VI = FT senza DDT, VF = DDT, FA/FP/FC/F7/F8 = FF; FT e FF `attivo = 0`), `md_197`; `MD_FAM_SQL` e `md_fam()` (famiglia FT/FF); `md_tipo_fattura()`: «FT» → VI (VF dal DDT), «FF» → FA (FP con `fornitori_amm.ritenuta`), usato da `md_crea` e `md_proposta`; `md_json`/`md_proposta` restituiscono `fiscale` e `famiglia`; riepilogo del cantiere per famiglia, note in negativo.

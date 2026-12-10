@@ -2,6 +2,17 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v327 — 11/12/2026 — Divisione in Odoo, quote per riga, controlli quotidiani da Odoo
+
+- Ogni documento mandato a Odoo porta la **divisione del gestionale** (campo «Divisione del gestionale»), solo come informazione: la contabilità di IGSA srl resta unica.
+- Nel riquadro Odoo della fattura, **«Quote per riga»**: per ogni riga quota con IVA, incassato o pagato e residuo, in proporzione al totale con IVA della riga (calcolati al momento, non salvati; la somma è uguale al documento al centesimo).
+- **Verifica migrazione**, nuovo passo «Da Odoo al gestionale» (per azienda, divisioni sommate):
+  - somma delle scadenze uguale al totale del documento;
+  - residuo delle scadenze uguale al residuo del documento;
+  - registrazioni fatte in Odoo ancora da attribuire;
+  - ultimo giro di sincronizzazione entro 15 minuti e nessun documento con errore.
+- Provato nella prova: la fattura VI 2026/1 in Odoo demo ha tipo VI, divisione «Facility Management», registro Vendite.
+
 ## v326 — 11/12/2026 — Le fatture con i tipi di Project (VI, VF, … FA, FP, …)
 
 - Al posto di FT e FF il gestionale ha i **15 tipi di fattura di Project**, ognuno con il suo numero interno per anno:
