@@ -6072,6 +6072,7 @@ function renderArtEd(){
     <label class="chk" title="Entra nel registro di magazzino (carichi, scarichi, costo medio ponderato) e negli inventari. Solo per gli articoli che generano movimenti di magazzino."><input type="checkbox" data-af="inventario" ${E.inventario!==0?"checked":""} ${ro?"disabled":""}> 📦 Nel registro di magazzino e nell'inventario</label>
     <label class="chk" title="Barriere e altri elementi con il codice stampigliato dal produttore: ogni carico, prelievo e scarico indica il codice punzonato (un pezzo o un lotto); il documento di tracciabilità si collega al codice"><input type="checkbox" data-af="tracciato" ${E.tracciato?"checked":""} ${ro?"disabled":""}> 🔩 Si movimenta per codice punzonato</label>
     ${E.tracciato?arBarrieraHtml(E,ro):""}
+    ${E.id?`<div class="wide" id="arCodici" data-art="${E.id}"><span class="note">Codici a barre letti…</span></div>`:""}
     <label class="chk"><input type="checkbox" data-af="attivo" ${E.attivo!==0?"checked":""} ${ro?"disabled":""}> Attivo</label>
     <label class="wide">Descrizione estesa<textarea data-af="descrizioneEstesa" rows="${E.descrizioneEstesa?4:2}" ${ro?"disabled":""} placeholder="testo completo, se la descrizione non basta (es. voce dell'elenco prezzi)">${esc(E.descrizioneEstesa||"")}</textarea></label>
     <label class="wide">Note<textarea data-af="note" rows="2" ${ro?"disabled":""}>${esc(E.note||"")}</textarea></label>
@@ -6087,12 +6088,15 @@ function renderArtEd(){
     ${E.id?allBoxHtml("art_tecnica",E.id,"Scheda tecnica")+allBoxHtml("art_sicurezza",E.id,"Scheda di sicurezza"):`<p class="note wide">Salva l'articolo per caricare scheda tecnica e scheda di sicurezza.</p>`}
     <div class="actions wide">${E.id&&!ro?`<button class="btn danger" type="button" id="arDel">Elimina articolo</button>`:""}${E.id&&fac&&typeof btnDuplica==="function"?btnDuplica("articolo",E.id):""}<button class="btn back" type="button" data-arback="1">Annulla</button>${ro?"":`<button class="btn primary" type="submit">Salva</button>`}</div>
    </form></div>`;
-  allCaricaTutti($("artBox"));
+  allCaricaTutti($("artBox"));arCodici();
 }
 /* v301: caratteristiche della barriera (dalla tabella di tracciamento: elemento, sezione, spessore, lunghezza, interasse, acciaio) */
 const AR_BAR=[["elemento","Elemento","es. nastro, palo, distanziatore",""],["sezione","Sezione","es. A, B, C",""],["spessoreMm","Spessore (mm)","","n"],["lunghezzaMm","Lunghezza (mm)","","n"],["interasseMm","Interasse (mm)","","n"],["acciaio","Acciaio","es. S235, S355",""],["pesoKg","Peso (kg)","","n"]];
 function arBarrieraHtml(E,ro){const b=E.barriera||{};return `<div class="wide" style="border:1px dashed var(--line);border-radius:8px;padding:6px 8px"><b style="font-size:13px">Caratteristiche della barriera</b> <span class="note">(facoltative)</span><div class="frm" style="margin-top:4px">
   ${AR_BAR.map(([k,l,ph,n])=>`<label>${l}<input data-afb="${k}" ${n?'inputmode="decimal"':""} value="${b[k]!=null?esc(String(b[k]).replace(".",",")):""}" placeholder="${esc(ph)}" ${ro?"disabled":""}></label>`).join("")}</div></div>`}
+async function arCodici(){const el=$("arCodici");if(!el)return;try{const r=await api("cod_elenco",undefined,`&articolo=${el.dataset.art}`);
+  el.innerHTML=`<b style="font-size:13px">Codici a barre letti</b> <span class="note">(si imparano dall'app alla prima lettura; il codice dei fornitori è nella tabella qui sotto)</span>${r.codici.length?`<table class="simple">${r.codici.map(c=>`<tr><td><b>${esc(c.codice)}</b> <span class="note">${esc(c.formato)}</span></td><td>${esc(c.fornitore||"")}</td><td class="note">${esc(c.creato_da)}, ${esc(itDate(c.creato))}</td><td>${puoM("str_magazzino")?`<button class="btn small danger" type="button" data-codtogli="${c.id}">✕</button>`:""}</td></tr>`).join("")}</table>`:' <span class="note">nessuno</span>'}`}catch(err){el.innerHTML=""}}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-codtogli]");if(!b)return;if(!(await ask("Togliere il codice letto da questo articolo?","Togli")))return;try{await api("cod_togli",{id:+b.dataset.codtogli});arCodici()}catch(err){strErr(err)}});
 function arLeggi(){const E=S.arEd;if(!E)return;$("artBox").querySelectorAll("[data-af]").forEach(el=>{E[el.dataset.af]=el.type==="checkbox"?el.checked:el.value});
   if($("artBox").querySelector("[data-afb]")){E.barriera=E.barriera||{};$("artBox").querySelectorAll("[data-afb]").forEach(el=>{const k=el.dataset.afb,n=(AR_BAR.find(x=>x[0]===k)||[])[3];E.barriera[k]=n?(el.value.trim()===""?null:parseImp(el.value)):el.value.trim()})}
   $("artBox").querySelectorAll("tr[data-afi]").forEach(tr=>{const f=E.fornitori[+tr.dataset.afi];tr.querySelectorAll("[data-aff]").forEach(el=>f[el.dataset.aff]=el.value);f.fornitoreId=+f.fornitoreId||0;if(f.prezzo!==undefined&&typeof f.prezzo==="string")f.prezzo=f.prezzo.trim()===""?null:parseImp(f.prezzo);f.preferito=tr.querySelector("[data-afpref]").checked?1:0})}
@@ -7159,6 +7163,7 @@ function mdEdRender(){if(S.md.ed.ciclo==="attivo"&&S.md.ed.cantiereId&&!(S.md.vo
       ${E.id?`<a class="btn" href="api.php?a=md_stampa&id=${E.id}" target="_blank" rel="noopener">🖨 Stampa</a>`:""}
       ${E.id&&["confermato","parziale"].includes(E.stato)&&D.modifica?succ.map(t=>`<button class="btn primary" type="button" data-mdgen="${t.codice}">→ ${esc(t.nome)}</button>`).join(""):""}
       ${E.id&&E.tipo==="SAL"&&["confermato","parziale"].includes(E.stato)&&D.modifica?`<button class="btn primary" type="button" id="mdFlNuovo" title="Righe di fattura diverse da quelle del SAL: una riga di SAL in più righe di fattura o più righe in una; i totali devono coincidere">→ Fattura con evasione libera</button>`:""}
+      ${E.tipo==="LP"&&E.id&&["confermato","parziale"].includes(E.stato)&&D.modifica&&E.righe.some(r=>r.articoloId&&!r.chiusa&&r.giacenza!=null&&r.giacenza<(r.quantita-r.evasa)-0.0005)?`<button class="btn" type="button" id="mdManc" title="RdA con le quantità che mancano in magazzino; avvisa i capi cantiere dell'area del cantiere">🛒 Chiedi l'acquisto delle mancanze</button>`:""}
       ${!ro?`<button class="btn" type="submit">Salva bozza</button><button class="btn primary" type="button" id="mdConf">Salva e conferma</button>`:""}</div></form></div>`;
   if(E.tipo==="OF"&&!ro&&V)mdFpAgg()}
 function mdLeggi(){const E=S.md.ed;if(!E||!$("mdForm"))return;const v=id=>$(id)?$(id).value:undefined;
@@ -7217,6 +7222,8 @@ $("mdBox").addEventListener("input",e=>{const t=e.target,M=S.md;
   if(t.id==="mdKq"){const q=t.value.toLowerCase();clearTimeout(M.tk);M.tk=setTimeout(async()=>{if(q.length<2){$("mdKr").innerHTML="";return}try{const L=(await api("md_cantieri",undefined,`&q=${encodeURIComponent(q)}`)).cantieri;$("mdKr").innerHTML=L.slice(0,12).map(k=>`<button class="btn small" type="button" data-mdk="${k.id}" data-mdkn="${esc(k.codice+" · "+k.descrizione)}">${esc(k.codice)} · ${esc(k.descrizione.slice(0,40))}</button>`).join("")}catch(_){}},300)}});
 $("mdBox").addEventListener("click",async e=>{const b=e.target.closest("button,tr[data-mdid],a[data-mdlink]");if(!b||!S.md)return;const M=S.md;
   if(b.dataset.mdid){mdApriDoc(+b.dataset.mdid);return}
+  if(b.id==="mdManc"){if(!(await ask("Chiedere l'acquisto delle quantità che mancano in magazzino per questa lista? Nasce una RdA e i capi cantiere dell'area ricevono l'avviso.","Chiedi l'acquisto")))return;
+    try{const r=await api("mag_mancanze",{id:S.md.ed.id});toast(`RdA ${r.rda} con ${r.righe} articoli · avvisati ${r.avvisati} capi cantiere`,7000);mdApriDoc(S.md.ed.id)}catch(err){strErr(err)}return}
   if(b.dataset.mdlink){e.preventDefault();if(b.dataset.mdrda){location.hash="#rda/"+b.dataset.mdrda;return}mdApriDoc(+b.dataset.mdlink);return}
   if(b.dataset.mdciclo!==undefined){M.F.ciclo=b.dataset.mdciclo;M.F.tipo="";mdApri();return}
   if(b.id==="mdChiudi"){M.ed=null;mdApri();return}
@@ -7833,7 +7840,7 @@ $("rgBox").addEventListener("click",async e=>{const b=e.target.closest("button,t
 /* inventario fisico (gestionale; i conteggi anche dall'app) */
 async function ivApri(){S.iv=S.iv||{};S.iv.ed=null;try{S.iv.d=await api("inv_elenco");ivRender()}catch(err){$("ivBox").innerHTML=`<p class="note">${esc(err.message)}</p>`}}
 function ivRender(){const V=S.iv,d=V.d;if(V.ed)return ivSchedaRender();
-  $("ivBox").innerHTML=`<div class="rowflex"><h2 style="margin:0">Inventario</h2>${d.modifica?`<button class="btn primary" type="button" id="ivNuovo">+ Inventario</button>`:""}</div>
+  $("ivBox").innerHTML=`<div class="rowflex"><h2 style="margin:0">Inventario</h2><span class="actions"><button class="btn" type="button" id="ivEtic">🏷 Etichette QR</button>${d.modifica?`<button class="btn primary" type="button" id="ivNuovo">+ Inventario</button>`:""}</span></div>
    <details class="iainfo" style="margin:4px 0;background:#f3f8fa;border:1px solid #cfe0e6;border-radius:6px;padding:4px 10px;font-size:13px"><summary style="cursor:pointer;color:#0f4c5c"><b>ⓘ Come funziona</b></summary>
     <p style="margin:4px 0">Si apre un inventario per un magazzino o un furgone a una data. I conteggi si fanno dal gestionale o dall'app (pulsante «📋 Inventario», funzione dell'app «Conteggi degli inventari»): articolo, quantità, codice punzonato per le barriere. Più conteggi dello stesso articolo si sommano (per esempio in zone diverse).</p>
     <p style="margin:4px 0">Il confronto mostra contato, giacenza del programma alla data e differenza. «Conferma» crea le rettifiche d'inventario (in aumento e in diminuzione) alla data dell'inventario: gli articoli non contati che il programma dà presenti vanno a zero.</p>
@@ -7866,6 +7873,7 @@ $("ivBox").addEventListener("input",e=>{if(e.target.id!=="ivQ")return;const q=e.
 $("ivBox").addEventListener("click",async e=>{const b=e.target.closest("button,tr[data-ivid]");if(!b||!S.iv||e.target.closest("a"))return;
   if(b.dataset.ivid){ivScheda(+b.dataset.ivid);return}
   if(b.id==="ivNuovo"){ivNuovoDlg();return}
+  if(b.id==="ivEtic"){etDlg();return}
   const I=S.iv.ed;if(!I)return;
   if(b.id==="ivIndietro"){ivApri();return}
   if(b.dataset.ivart){S.iv.art=S.iv.cand.find(a=>a.id===+b.dataset.ivart);ivSchedaRender();$("ivQta").focus();return}
@@ -7875,6 +7883,21 @@ $("ivBox").addEventListener("click",async e=>{const b=e.target.closest("button,t
   if(b.id==="ivConferma"){if(!(await ask(`Confermare l'inventario? Si creano le rettifiche alla data ${itDate(I.data)}${I.tipo==="iniziale"?" (giacenza iniziale con il costo unitario)":"; gli articoli non contati che il programma dà presenti vanno a zero"}.`,"Conferma")))return;
     try{const r=await api("inv_conferma",{id:I.id});S.iv.ed=r.inventario;toast(`Inventario confermato: ${r.piu} in aumento, ${r.meno} in diminuzione`,6000);ivSchedaRender()}catch(err){strErr(err)}return}
 });
+/* v306: etichette QR degli articoli (codice articolo) e dei furgoni, lette dall'app */
+function etDlg(){let dl=$("etDlg");if(!dl){dl=document.createElement("dialog");dl.id="etDlg";dl.className="evdlg";dl.style.maxWidth="720px";document.body.appendChild(dl)}const d=S.iv.d;S.et={art:[],mz:new Set()};
+  dl.innerHTML=`<div class="frm"><h2 class="wide" style="margin:0">🏷 Etichette QR</h2><p class="wide note">Il QR degli articoli contiene il codice articolo, quello dei furgoni «${esc("IGSA-MEZZO:")}» e il numero del mezzo: l'app li legge con «📷 Leggi il codice». Etichette 70×37 mm (A4, 3 colonne × 8 righe).</p>
+   <label class="wide">Tutti gli articoli in giacenza nel magazzino<select id="etMag" data-nosearch="1"><option value="0">—</option>${d.magazzini.map(m=>`<option value="${m.id}">${esc(m.nome)}</option>`).join("")}</select></label>
+   <label class="wide">Altri articoli<input id="etQ" placeholder="cerca e tocca per aggiungere"></label><div class="wide" id="etR"></div><div class="wide" id="etSel"></div>
+   <div class="wide"><b style="font-size:13px">Furgoni</b><div style="max-height:160px;overflow:auto">${d.mezzi.map(m=>`<label class="chk"><input type="checkbox" data-etmz="${m.id}"> ${esc(m.nome)}</label>`).join("")}</div></div>
+   <div class="actions wide"><button class="btn" type="button" id="etChiudi">Chiudi</button><button class="btn primary" type="button" id="etStampa">🖨 Stampa le etichette</button></div></div>`;dl.showModal()}
+document.addEventListener("input",e=>{if(e.target.id!=="etQ")return;const q=e.target.value.trim();clearTimeout(S.et.t);if(q.length<2)return;S.et.t=setTimeout(async()=>{const r=await api("inv_cerca",undefined,`&q=${encodeURIComponent(q)}`).catch(()=>({articoli:[]}));S.et.cand=r.articoli;
+  $("etR").innerHTML=r.articoli.map(a=>`<button class="btn small" type="button" data-etart="${a.id}" style="margin:2px">${esc(a.codice)} · ${esc(a.descrizione)}</button>`).join("")},300)});
+document.addEventListener("click",async e=>{const b=e.target.closest("#etDlg button,#etDlg [data-etmz]");if(!b)return;
+  if(b.dataset.etart){const a=S.et.cand.find(x=>x.id===+b.dataset.etart);if(a&&!S.et.art.some(x=>x.id===a.id))S.et.art.push(a);$("etSel").innerHTML=S.et.art.map(a=>`<span class="pill">${esc(a.codice)}</span>`).join(" ");return}
+  if(b.id==="etChiudi"){$("etDlg").close();return}
+  if(b.id==="etStampa"){const mz=[...document.querySelectorAll("#etDlg [data-etmz]:checked")].map(x=>+x.dataset.etmz);try{const r=await api("mag_etichette",{articoli:S.et.art.map(a=>a.id),mezzi:mz,magazzino:+$("etMag").value});if(!r.etichette.length){toast("Scegli articoli o furgoni.");return}
+    await solQrLib();const svg=t=>{const q=qrcode(0,"M");q.addData(t);q.make();const n=q.getModuleCount();let p="";for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))p+=`M${x} ${y}h1v1h-1z`;return `<svg viewBox="-2 -2 ${n+4} ${n+4}" width="30mm" height="30mm"><path d="${p}"/></svg>`};
+    const w=window.open("","_blank");w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Etichette QR</title><style>@page{size:A4;margin:10mm 0 0 0}body{margin:0;font:9pt Arial}.g{display:grid;grid-template-columns:repeat(3,70mm);grid-auto-rows:37mm}.e{display:flex;align-items:center;gap:2mm;padding:2mm 3mm;box-sizing:border-box;overflow:hidden;border:0.1mm dotted #ccc}.e b{font-size:11pt;display:block}.e span{font-size:8pt;line-height:1.15;display:block;max-height:22mm;overflow:hidden}</style></head><body><div class="g">${r.etichette.map(x=>`<div class="e">${svg(x.qr)}<div><b>${esc(x.titolo)}</b><span>${esc(x.testo||"")}</span></div></div>`).join("")}</div></body></html>`);w.document.close();setTimeout(()=>w.print(),400)}catch(err){strErr(err)}}});
 function vsxApri(){const L=(S.visteMie||[]).filter(v=>v.inPagina),sez=[...new Set(L.map(v=>v.sezione||"Altre"))];
   $("vsxBox").innerHTML=`<div class="card"><h2 style="margin:0 0 6px">📊 Viste</h2><p class="note">Elenchi preparati dall'amministratore. Si aprono in tabella, si scaricano in Excel e si stampano.</p>
    ${sez.map(z=>`<h3 style="margin:12px 0 4px">${esc(z)}</h3>${L.filter(v=>(v.sezione||"Altre")===z).map(v=>`<div class="rowflex" style="border-bottom:1px solid #eee;padding:6px 0"><span><b>${esc(v.nome)}</b> <span class="note">${esc(v.descrizione)}</span></span><button class="btn small primary" type="button" data-vsxapri="${v.id}">Apri</button></div>`).join("")}`).join("")||`<p class="note">Nessuna vista.</p>`}</div>`}

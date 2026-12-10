@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.26.0";
+const VERSIONE = "1.27.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -250,7 +250,7 @@ async function sincronizza() {
   try {
     S.coda = await DB.tutti("coda");
     const da = S.coda.filter(x => x.stato !== "errore").sort((a, b) => a.quando.localeCompare(b.quando));
-    const ev = da.filter(x => x.tipo !== "inventario" && x.tipo !== "ddt" && x.tipo !== "anomalia" && x.tipo !== "foto" && x.tipo !== "spesa" && x.tipo !== "solcontrollo" && x.tipo !== "visita");
+    const ev = da.filter(x => x.tipo !== "magazzino" && x.tipo !== "inventario" && x.tipo !== "ddt" && x.tipo !== "anomalia" && x.tipo !== "foto" && x.tipo !== "spesa" && x.tipo !== "solcontrollo" && x.tipo !== "visita");
     if (ev.length) {
       const r = await api("app_sync", { body: { eventi: ev.map(x => ({ uuid: x.uuid, tipo: x.tipo, quando: x.quando, ...x.dati })) } });
       for (const e of r.esiti) {
@@ -276,6 +276,10 @@ async function sincronizza() {
       const fd = new FormData(); fd.append("uuid", x.uuid); fd.append("dati", JSON.stringify(x.dati)); (x.foto || []).forEach((f, i) => fd.append("foto[]", f, `foto${i + 1}.jpg`));
       if (x.firmaP) fd.append("firmaP", x.firmaP, "firma_preposto.png"); if (x.firmaI) fd.append("firmaI", x.firmaI, "firma_ispettore.png");
       try { const r = await api("app_vs_salva", { form: fd, tempo: 180000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
+      catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
+    }
+    for (const x of da.filter(c => c.tipo === "magazzino")) {   // 1.27.0: carico e rientro del furgone
+      try { const r = await api("app_mag_evadi", { body: { uuid: x.uuid, ...x.dati }, tempo: 60000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
       catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
     }
     for (const x of da.filter(c => c.tipo === "inventario")) {   // 1.26.0: conteggi d'inventario
@@ -342,7 +346,7 @@ function home() {
   const st = S.stato, ap = aperta(), errati = S.coda.filter(x => x.stato === "errore");
   if (!st) { vista(`<div class="card centro"><h2>Primo collegamento</h2><p>Serve la rete per scaricare i tuoi dati la prima volta.</p><div class="giro"></div><button class="btn" id="rip">Riprova</button></div>`, "home"); $("rip").onclick = aggiorna; return }
   const d = st.dipendente, sq = st.squadre || [];
-  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ inventario: "Conteggio d'inventario", ddt: "DDT ricevuto", anomalia: "Segnalazione", solcontrollo: "Controllo accessorio", visita: "Visita di sicurezza", foto: "Foto", lettura: "Conferma di lettura", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
+  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ magazzino: "Carico o rientro del furgone", inventario: "Conteggio d'inventario", ddt: "DDT ricevuto", anomalia: "Segnalazione", solcontrollo: "Controllo accessorio", visita: "Visita di sicurezza", foto: "Foto", lettura: "Conferma di lettura", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
   h += `<div class="card"><h1>${ap ? "Sei al lavoro" : esc(t("Ciao {nome}", { nome: d.nomeBreve || d.nome }))}</h1>`;
   h += ap ? `<p>${esc(t("Dalle {ora}", { ora: ap.ora }))}${ap.cantiere ? ` · ${esc(t("cantiere"))} <b>${esc(ap.cantiere)}</b>` : ""}${ap.locale ? ` <span class="pill avv">da inviare</span>` : ""}</p>`
     : `<p class="nota">${esc(st.oggi ? dataTesto(st.oggi) : "")}${sq.length ? ` · ${esc(t("sei in squadra su"))} <b>${esc(sq[0].cantiere)}</b>${sq[0].orario ? " · " + esc(sq[0].orario) : ""}` : ""}</p>`;
@@ -358,6 +362,7 @@ function home() {
     ${ha("ferie") ? `<button class="big chiaro" id="fer" style="${fe && (fe.blocco || fe.daAutorizzare || (fe.scadenze || []).some(x => !x.fatto)) ? "border:3px solid " + (fe.blocco ? "#b3261e" : "#9a5b00") : ""}"><span class="ic">🏖️</span>Ferie e permessi${fe && fe.daAutorizzare ? `<small class="ko">${esc(t("{n} da autorizzare", { n: fe.daAutorizzare }))}</small>` : fe && fe.blocco ? `<small class="ko">${esc(t("da chiedere"))}</small>` : fe && (fe.scadenze || []).some(x => !x.fatto) ? `<small class="avv">${esc(t("da chiedere"))}</small>` : ""}</button>` : ""}
     ${ha("mezzi") ? `<button class="big chiaro" id="mzm"><span class="ic">🚚</span>Mezzi</button><button class="big chiaro" id="mza"><span class="ic">🧰</span>Attrezzature</button>` : ""}
     ${ha("rda") ? `<button class="big chiaro" id="rdab"><span class="ic">🛒</span>Richieste d'acquisto</button>` : ""}
+    ${ha("magazzino") ? `<button class="big chiaro" id="magb"><span class="ic">🏭</span>${esc(t("Magazzino"))}${(S.coda || []).some(x => x.tipo === "magazzino") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "magazzino").length} ${esc(t("da inviare"))}</small>` : ""}</button>` : ""}
     ${(st.inventari || []).length ? `<button class="big chiaro" id="invb"><span class="ic">📋</span>${esc(t("Inventario"))}${(S.coda || []).some(x => x.tipo === "inventario") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "inventario").length} ${esc(t("da inviare"))}</small>` : ""}</button>` : ""}
     ${st.ddtMagazzini ? `<button class="big chiaro" id="ddtb"><span class="ic">📦</span>${esc(t("DDT ricevuto"))}${(S.coda || []).some(x => x.tipo === "ddt") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "ddt").length} ${esc(t("da inviare"))}</small>` : ""}</button>` : ""}
     ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo o attrezzatura</button>` : ""}
@@ -376,7 +381,7 @@ function home() {
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
-  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("ddtb", bl(ddtFlusso)); on("invb", bl(invFlusso)); on("sol", bl(() => solVista())); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("pecb", bl(pecVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
+  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("ddtb", bl(ddtFlusso)); on("invb", bl(invFlusso)); on("magb", bl(() => magHome())); on("sol", bl(() => solVista())); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("pecb", bl(pecVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
   on("dimp", () => docImpVista()); on("vsb", bl(() => visiteVista())); on("rdab", bl(() => rdaVista())); on("org", bl(() => orgVista())); on("fit", bl(() => fiVista())); on("fir", bl(() => fiRefElenco())); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
@@ -909,7 +914,7 @@ async function prestFlusso(sid) {
       mezzi: s.risorse.filter(r => r.genere === "mezzo").map(r => ({ refId: r.refId, nome: ((r.targa || r.codice) + " " + (r.tipo || "")).trim(), op: r.dipendenteId || 0, daDip: !!r.dipendenteId, ore: 8 })),
       attrezzature: s.risorse.filter(r => r.genere === "attrezzatura").map(r => ({ refId: r.refId, nome: ((r.codice || "") + " " + (r.tipo || r.descrizione || "")).trim(), op: r.dipendenteId || 0, daDip: !!r.dipendenteId, ore: 8 })),
       fonteMat: M.fonte || "", furgone: M.furgone ? M.furgone.targa : "",
-      materiali: (M.righe || []).map(r => ({ articoloId: r.articoloId, descrizione: r.descrizione, um: r.um, caricati: r.caricati, usati: r.caricati, fonte: M.fonte === "furgone" ? "furgone" : "prog" })),
+      materiali: (M.righe || []).map(r => ({ articoloId: r.articoloId, descrizione: r.descrizione + (r.lottoCodice ? " · " + r.lottoCodice : ""), lottoCodice: r.lottoCodice || "", um: r.um, caricati: r.caricati, usati: r.caricati, fonte: M.fonte === "furgone" ? "furgone" : "prog" })),
       lavorazioni: ((s.obiettivi || {}).voci || []).map(v => ({ voceId: v.voceId, descrizione: v.descrizione, um: v.um, obiettivo: v.quantita, eseguita: null, motivo: "", nota: "" })) };
     await bozzaSalva(B);
   }
@@ -1031,7 +1036,7 @@ async function prestDefinitiva() {
   if (!(await conferma("Rendere definitiva la prestazione e inviarla al gestionale? Dopo non si potrà più modificare dall'app.", "Rendi definitiva", "Annulla"))) return;
   const ris = (L, g) => L.map(m => ({ tipo: g, refId: m.refId, operatoreId: m.op || 0, oreDaDip: m.op && m.daDip ? 1 : 0, quantita: m.op && m.daDip ? oreDi(m.op) : m.ore }));
   const righe = [...B.persone.filter(p => p.ore > 0).map(p => ({ tipo: "personale", dipendenteId: p.id, quantita: p.ore })), ...ris(B.mezzi, "mezzo"), ...ris(B.attrezzature, "attrezzatura"),
-    ...B.materiali.filter(m => m.usati > 0).map(m => ({ tipo: "materiale", articoloId: m.articoloId || 0, descrizione: m.descrizione, um: m.um, quantita: m.usati, origine: m.fonte === "furgone" ? "mezzo" : "magazzino" }))].filter(r => r.quantita > 0);
+    ...B.materiali.filter(m => m.usati > 0).map(m => ({ tipo: "materiale", articoloId: m.articoloId || 0, descrizione: m.descrizione, um: m.um, quantita: m.usati, lottoCodice: m.lottoCodice || "", origine: m.fonte === "furgone" ? "mezzo" : "magazzino" }))].filter(r => r.quantita > 0);
   const ev = await accoda({ tipo: "prestazione", quando: new Date().toISOString(), dati: { sid: B.sid, righe, descrizione: B.descrizione, note: B.note, lavorazioni: (B.lavorazioni || []).map(x => ({ voceId: x.voceId, quantita: x.eseguita, motivo: x.motivo, nota: x.nota })) } });
   for (const [k, L] of [["post", B.fotoPost], ["altre", B.fotoAltre]]) for (const id of L) await accoda({ tipo: "foto", quando: new Date().toISOString(), dati: { contesto: k, prestazione: ev.uuid, fotoKey: "foto:" + id } });
   B.stato = "in_invio"; B.uuid = ev.uuid; await bozzaSalva(B);
@@ -1099,6 +1104,79 @@ async function mezzoVista(og, id) {
   });
 }
 
+/* ---------------- lettura dei codici (1.27.0): QR e codici a barre con la fotocamera; Android: BarcodeDetector, altrimenti ZXing ---------------- */
+function zxingLib() { return new Promise(ok => { if (window.ZXing) return ok(true); const s = document.createElement("script"); s.src = "zxing.js"; s.onload = () => ok(true); s.onerror = () => ok(false); document.head.appendChild(s) }) }
+async function leggiCodice() {
+  return new Promise(async fine => {
+    const v = document.createElement("div"); v.id = "scanner"; v.style.cssText = "position:fixed;inset:0;background:#000;z-index:9999;display:flex;flex-direction:column";
+    v.innerHTML = `<video playsinline muted style="flex:1;width:100%;object-fit:cover"></video><div style="position:absolute;left:12%;right:12%;top:35%;height:22%;border:3px solid #f2b705;border-radius:12px"></div>
+      <div style="padding:12px;background:#111;display:flex;gap:8px"><input id="scM" placeholder="${esc(t("oppure scrivi il codice"))}" style="flex:1"><button class="btn" id="scOk">OK</button><button class="btn chiaro" id="scX">✕</button></div>`;
+    document.body.appendChild(v); const vid = v.querySelector("video"); let st = null, fermo = false, zx = null;
+    const chiudi = r => { if (fermo) return; fermo = true; try { zx && zx.reset() } catch (e) { } if (st) st.getTracks().forEach(x => x.stop()); v.remove(); fine(r) };
+    v.querySelector("#scX").onclick = () => chiudi(null); v.querySelector("#scOk").onclick = () => { const x = v.querySelector("#scM").value.trim(); if (x) chiudi({ testo: x, formato: "a mano" }) };
+    try {
+      if ("BarcodeDetector" in window) {
+        const fm = await BarcodeDetector.getSupportedFormats().catch(() => []), bd = new BarcodeDetector({ formats: fm.length ? fm : ["qr_code", "ean_13", "ean_8", "code_128", "code_39"] });
+        st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 } } }); vid.srcObject = st; await vid.play();
+        const giro = async () => { if (fermo) return; try { const c = await bd.detect(vid); if (c.length) { if (navigator.vibrate) navigator.vibrate(80); return chiudi({ testo: c[0].rawValue, formato: c[0].format }) } } catch (e) { } setTimeout(giro, 180) }; giro();
+      } else if (await zxingLib()) {
+        zx = new ZXing.BrowserMultiFormatReader();
+        zx.decodeFromConstraints({ video: { facingMode: "environment" } }, vid, (r) => { if (r && !fermo) { if (navigator.vibrate) navigator.vibrate(80); chiudi({ testo: r.getText(), formato: String(ZXing.BarcodeFormat[r.getBarcodeFormat()] || "").toLowerCase() }) } }).catch(e => alert(t("Fotocamera non disponibile: scrivi il codice.") + " (" + e.message + ")"));
+      } else alert(t("Lettura dei codici non disponibile: scrivi il codice."));
+    } catch (e) { alert(t("Fotocamera non disponibile: scrivi il codice.") + " (" + e.message + ")") }
+  });
+}
+/* codice letto → articolo (o furgone); se sconosciuto si sceglie l'articolo e il codice resta associato */
+async function codiceArticolo(dopo, indietroF) {
+  const c = await leggiCodice(); if (!c) return indietroF();
+  let r; try { r = await api("app_cod_leggi", { q: "&codice=" + encodeURIComponent(c.testo) }) } catch (e) { alert(e.message); return indietroF() }
+  if (r.tipo === "articolo") return dopo(r);
+  if (r.tipo === "mezzo") { alert(t("È il codice del furgone") + " " + r.nome); return indietroF() }
+  vista(`<div class="card">${indietro(indietroF)}<h1>${esc(t("Codice nuovo"))}</h1><p><b class="no-tr">${esc(c.testo)}</b> <span class="nota">${esc(c.formato || "")}</span></p><p class="nota">${esc(t("Cerca l'articolo: il codice resterà associato e la prossima volta lo riconosco."))}</p>
+    <input id="cq" placeholder="${esc(t("codice o descrizione dell'articolo"))}"><div class="risposte" id="cr"></div></div>`);
+  legaIndietro(indietroF);
+  const q = $("cq"); q.focus(); q.oninput = () => { clearTimeout(S.tCq); S.tCq = setTimeout(async () => { if (q.value.trim().length < 2) return; let L = []; try { L = (await api("app_inv_cerca", { q: "&q=" + encodeURIComponent(q.value.trim()) })).articoli } catch (e) { try { L = (await api("app_art_cerca", { q: "&q=" + encodeURIComponent(q.value.trim()) })).articoli } catch (e2) { } }
+    $("cr").innerHTML = L.map(a => `<button class="big chiaro" data-ca="${a.id}"><b>${esc(a.codice)}</b> ${esc(a.descrizione)}</button>`).join("");
+    document.querySelectorAll("[data-ca]").forEach(b => b.onclick = async () => { const a = L.find(x => x.id === +b.dataset.ca); try { await api("app_cod_impara", { body: { articoloId: a.id, codice: c.testo, formato: c.formato || "" } }) } catch (e) { alert(e.message) } dopo({ ...a, tipo: "articolo" }) }) }, 400) };
+}
+/* ---------------- magazzino (1.27.0): liste di prelievo → carico del furgone; liste di rientro → scarico del furgone ---------------- */
+async function magHome() {
+  let D; try { D = await api("app_mag_liste") } catch (e) { return vista(`<div class="card">${indietro()}<p class="ko">${esc(t(e.message))}</p></div>`) }
+  S.mag = { D };
+  vista(`<div class="card">${indietro()}<h1>🏭 ${esc(t("Magazzino"))}</h1>
+    ${(S.stato.inventari || []).length ? `<button class="big chiaro" id="mInv">📋 ${esc(t("Inventario"))}</button>` : ""}
+    <h3>${esc(t("Da preparare e da caricare"))}</h3><div class="risposte">${D.liste.filter(l => l.tipo === "LP").map(l => `<button class="big chiaro" data-l="${l.id}"><b>${esc(l.numero)}</b> ${esc(l.cantiere)}<br><small>${esc(l.furgone ? "🚚 " + l.furgone : "")} ${esc(l.caposquadra)}</small></button>`).join("") || `<p class="nota">${esc(t("Nessuna lista di prelievo da evadere."))}</p>`}</div>
+    <h3>${esc(t("Rientri dai furgoni"))}</h3><div class="risposte">${D.liste.filter(l => l.tipo === "LR").map(l => `<button class="big chiaro" data-l="${l.id}"><b>${esc(l.numero)}</b> ${esc(l.cantiere)}<br><small>🚚 ${esc(l.furgone)} ${esc(l.caposquadra)}</small></button>`).join("") || `<p class="nota">${esc(t("Nessun rientro da registrare."))}</p>`}</div></div>`);
+  legaIndietro(home); if ($("mInv")) $("mInv").onclick = invFlusso;
+  document.querySelectorAll("[data-l]").forEach(b => b.onclick = () => magLista(+b.dataset.l));
+}
+async function magLista(id, tenere) {
+  if (!tenere) { try { const L = (await api("app_mag_lista", { q: "&id=" + id })).lista; S.mag.L = L; S.mag.Q = {}; S.mag.mezzo = L.tipo === "LP" ? (L.destTipo === "mezzo" ? L.destId : 0) : L.origId } catch (e) { return alert(e.message) } }
+  const L = S.mag.L, Q = S.mag.Q, lp = L.tipo === "LP", F = S.mag.D.furgoni, qn = v => String(Math.round(v * 1000) / 1000).replace(".", ",");
+  const manca = L.righe.some(r => lp && r.giacenza < r.residuo - 0.0005);
+  vista(`<div class="card">${indietro(magHome)}<h1>${esc(L.numero)}</h1><p class="nota">${esc(L.cantiere)} ${esc(L.caposquadra)}<br>${lp ? esc(t("Da")) + " " + esc(L.orig) : "🚚 " + esc(L.orig) + " → " + esc(L.dest)}</p>
+    ${lp ? `<label>${esc(t("Furgone"))}</label><div style="display:flex;gap:6px"><select id="mz" style="flex:1 1 auto;min-width:0;width:auto"><option value="0">—</option>${F.map(f => `<option value="${f[0]}" ${f[0] === S.mag.mezzo ? "selected" : ""}>${esc(f[1])}</option>`).join("")}</select><button class="btn chiaro" id="mzq" style="flex:0 0 auto;width:auto">📷 QR</button></div>` : ""}
+    <button class="big chiaro" id="scan" style="margin-top:10px">📷 ${esc(t("Leggi il codice dell'articolo"))}</button>
+    ${L.righe.map(r => { const q = Q[r.id] || {}; return `<div class="card" id="r${r.id}" style="${q.quantita > 0 ? "border:2px solid #1e7a3c" : ""}"><b class="no-tr">${esc(r.articolo)}</b>${r.segnaletica ? " 🚧" : ""}
+      <p class="nota">${esc(t(lp ? "Da prelevare" : "Rientrano"))}: <b>${qn(r.residuo)} ${esc(r.um)}</b>${lp ? ` · ${esc(t("in magazzino"))}: <span class="${r.giacenza < r.residuo ? "ko" : ""}">${qn(r.giacenza)}</span>` : ""}${r.riserva ? `<br><span class="avv">⚠ ${esc(r.riserva)}</span>` : ""}</p>
+      <div style="display:flex;gap:6px"><input data-q="${r.id}" inputmode="decimal" value="${q.quantita != null ? qn(q.quantita) : ""}" placeholder="0" style="flex:1 1 auto;min-width:0;width:auto;font-size:22px;text-align:center"><button class="btn chiaro" data-tutto="${r.id}" style="flex:0 0 auto;width:auto">${esc(t("Tutto"))}</button></div>
+      ${r.tracciato ? `<input data-lt="${r.id}" list="dl${r.id}" value="${esc(q.lotto || r.lotto || "")}" placeholder="${esc(t("codice punzonato"))}" style="margin-top:6px"><datalist id="dl${r.id}">${r.lotti.map(l => `<option value="${esc(l.codice)}">${qn(l.q)}</option>`).join("")}</datalist>` : ""}</div>` }).join("")}
+    ${lp && manca ? `<button class="big chiaro" id="manc">🛒 ${esc(t("Chiedi l'acquisto delle mancanze"))}</button>` : ""}
+    <button class="big verde" id="ok">${esc(t(lp ? "Carica il furgone" : "Scarica il furgone"))}</button></div>`);
+  legaIndietro(magHome);
+  const leggi = () => { document.querySelectorAll("[data-q]").forEach(i => { const v = i.value.trim().replace(",", "."); Q[i.dataset.q] = { ...(Q[i.dataset.q] || {}), quantita: v === "" ? null : +v } });
+    document.querySelectorAll("[data-lt]").forEach(i => { Q[i.dataset.lt] = { ...(Q[i.dataset.lt] || {}), lotto: i.value.trim() } }); if ($("mz")) S.mag.mezzo = +$("mz").value };
+  document.querySelectorAll("[data-tutto]").forEach(b => b.onclick = () => { leggi(); const r = L.righe.find(x => x.id === +b.dataset.tutto); Q[r.id] = { ...(Q[r.id] || {}), quantita: lp ? Math.min(r.residuo, Math.max(0, r.giacenza)) : r.residuo }; magLista(id, true) });
+  if ($("mzq")) $("mzq").onclick = async () => { leggi(); const c = await leggiCodice(); if (c) { try { const r = await api("app_cod_leggi", { q: "&codice=" + encodeURIComponent(c.testo) }); if (r.tipo === "mezzo") S.mag.mezzo = r.id; else alert(t("Non è il QR di un furgone.")) } catch (e) { alert(e.message) } } magLista(id, true) };
+  $("scan").onclick = () => { leggi(); codiceArticolo(a => { const r = L.righe.find(x => x.articoloId === a.id); if (!r) { alert(`${a.codice}: ${t("non è in questa lista.")}`); return magLista(id, true) } magLista(id, true); setTimeout(() => { const i = document.querySelector(`[data-q="${r.id}"]`); if (i) { i.scrollIntoView({ block: "center" }); i.focus() } }, 50) }, () => magLista(id, true)) };
+  if ($("manc")) $("manc").onclick = async () => { if (!confirm(t("Chiedere l'acquisto delle quantità che mancano in magazzino? I capi cantiere dell'area ricevono l'avviso."))) return; try { const r = await api("app_mag_mancanze", { body: { id } }); alert(`${t("Richiesta d'acquisto")} ${r.rda}: ${r.righe} ${t("articoli")}`) } catch (e) { alert(e.message) } };
+  $("ok").onclick = async () => { leggi(); const R = {}; for (const r of L.righe) { const q = Q[r.id]; if (q && q.quantita > 0) { if (q.quantita > r.residuo + 0.0005) return alert(`${r.articolo}: ${t("più del residuo")}`); if (r.tracciato && !(q.lotto || r.lotto)) return alert(`${r.articolo}: ${t("indica il codice punzonato")}`); R[r.id] = { quantita: q.quantita, lotto: q.lotto || "" } } }
+    if (!Object.keys(R).length) return alert(t("Indica le quantità.")); if (lp && !S.mag.mezzo) return alert(t("Scegli il furgone (o leggi il suo QR)."));
+    $("ok").disabled = true; const ev = await accoda({ tipo: "magazzino", quando: new Date().toISOString(), dati: { id, mezzoId: S.mag.mezzo || 0, righe: R } });
+    vista(`<div class="card centro"><h2>${esc(t("Invio…"))}</h2><div class="giro"></div></div>`); await sincronizza(); const e = S.esiti[ev.uuid];
+    vista(`<div class="card centro">${e && e.ok ? `<div class="fatto ok">✔</div><h1>${esc(e.numero || "")}</h1><p>${esc(t(lp ? "Furgone caricato." : "Rientro registrato."))}</p>` : e ? `<div class="fatto ko">✖</div><p class="ko">${esc(t(e.errore))}</p>` : `<div class="fatto avv">✔</div><h1>${esc(t("Salvato sul telefono"))}</h1><p class="avv">${esc(t("Verrà inviato da solo appena c'è rete."))}</p>`}<button class="big" id="fine">OK</button></div>`);
+    $("fine").onclick = magHome };
+}
 /* ---------------- inventario (1.26.0): inventario aperto, ricerca dell'articolo, quantità contata (codice punzonato, costo per l'iniziale); anche senza rete ---------------- */
 function invFlusso() { const L = S.stato.inventari || []; S.flusso = { tipo: "inventario", fatti: [] }; if (L.length === 1) { S.flusso.inv = L[0]; return invCerca() } invScegli() }
 function invScegli() {
@@ -1107,12 +1185,13 @@ function invScegli() {
 }
 async function invCerca(q) {
   const F = S.flusso; let L = []; if (q && q.length >= 2 && S.online) try { L = (await api("app_inv_cerca", { q: "&q=" + encodeURIComponent(q) })).articoli } catch (e) { }
-  vista(`<div class="card">${indietro()}<h1>📋 ${esc(F.inv.nome)}</h1><input id="aq" placeholder="${esc(t("codice o descrizione dell'articolo"))}" value="${esc(q || "")}">
+  vista(`<div class="card">${indietro()}<h1>📋 ${esc(F.inv.nome)}</h1><button class="big chiaro" id="scan">📷 ${esc(t("Leggi il codice"))}</button><input id="aq" placeholder="${esc(t("codice o descrizione dell'articolo"))}" value="${esc(q || "")}">
     ${!S.online ? `<p class="avv">${esc(t("Senza rete la ricerca non funziona: i conteggi già fatti partono quando torna la rete."))}</p>` : ""}
     <div class="risposte">${L.map(a => `<button class="big chiaro" data-a="${a.id}"><b>${esc(a.codice)}</b> ${esc(a.descrizione)}</button>`).join("")}</div>
     ${F.fatti.length ? `<h3>${esc(t("Contati adesso"))}</h3><p class="nota">${F.fatti.map(x => `${esc(x)}`).join("<br>")}</p>` : ""}</div>`);
   legaIndietro((S.stato.inventari || []).length > 1 ? invScegli : home);
   document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { F.art = L.find(a => a.id === +b.dataset.a); invQta() });
+  $("scan").onclick = () => codiceArticolo(a => { if (a.inventario === 0) { alert(`${a.codice}: ${t("non è nell'inventario.")}`); return invCerca() } F.art = a; invQta() }, () => invCerca());
   const i = $("aq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); i.oninput = () => { clearTimeout(S.tAq); S.tAq = setTimeout(() => invCerca(i.value), 450) };
 }
 function invQta() {
@@ -2035,7 +2114,7 @@ function rdaTrova(i) {
   vista(`<div class="card">${indietro(() => rdaForm(F), "◀ Richiesta")}<h1>Cosa ti serve?</h1>
     <p class="nota">Scrivilo come lo diresti in cantiere: misure, materiale, a cosa serve.</p>
     <textarea id="trT" rows="3">${esc(T.testo)}</textarea>
-    <button class="btn chiaro" id="trC" style="margin-top:8px">🔎 Cerca</button>
+    <button class="btn chiaro" id="trC" style="margin-top:8px">🔎 Cerca</button> <button class="btn chiaro" id="trS" style="margin-top:8px">📷 Leggi il codice</button>
     ${on ? `<label class="btn chiaro" style="margin-top:8px;display:block;text-align:center">📷 ${T.foto ? "Foto pronta ✔" : "Foto dell'etichetta o del pezzo"}<input type="file" accept="image/*" capture="environment" id="trF" hidden></label>
       <button class="btn" id="trI" style="margin-top:8px">🤖 Aiutami a trovarlo</button>${iaBoxApp("art_trova")}` : ""}
     ${I ? `<h3>🤖 Proposte</h3><p class="nota">Scegli tu quella giusta: l'IA non salva niente.</p>${I.letto ? `<p class="nota">Dalla foto: ${esc(I.letto)}</p>` : ""}
@@ -2046,6 +2125,7 @@ function rdaTrova(i) {
     ${I || T.ris ? `<button class="btn chiaro" id="trNo" style="margin-top:10px">Nessuno va bene: tengo la mia descrizione</button>` : ""}</div>`);
   legaIndietro(() => rdaForm(F));
   const testo = () => ($("trT").value || "").trim();
+  $("trS").onclick = () => codiceArticolo(a => { T.ia = null; T.ris = [{ id: a.id, codice: a.codice, descrizione: a.descrizione, um: a.um }]; rdaTrova(i) }, () => rdaTrova(i));
   $("trC").onclick = async () => { T.testo = testo(); T.ia = null; try { T.ris = (await api("app_art_cerca", { q: "&q=" + encodeURIComponent(T.testo) })).articoli } catch (e) { alert(e.message) } rdaTrova(i) };
   const ia = async () => {
     T.testo = testo(); if (T.testo.length < 3 && !T.foto) return alert("Scrivi cosa ti serve o fai la foto.");

@@ -2,6 +2,31 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v306 — 10/12/2026 — Magazzino dal telefono, lettura di QR e codici a barre, etichette QR, mancanze
+
+- **App 1.27.0, «📷 Leggi il codice»** con la fotocamera dal vivo: su Android legge QR e codici a barre (EAN, Code 128, Code 39…); in alternativa si scrive il codice. C'è in:
+  - magazzino;
+  - inventario;
+  - richieste d'acquisto.
+- **Cosa riconosce:**
+  - il nostro codice articolo (le etichette QR);
+  - i codici a barre già imparati;
+  - il codice del fornitore;
+  - i furgoni (etichetta QR o targa).
+- **Codice sconosciuto:** si cerca l'articolo una volta e il codice resta associato. I codici imparati si vedono e si tolgono nella scheda dell'articolo.
+- **Codici dei fornitori:** alla registrazione del DDT ricevuto, il codice letto sul DDT diventa il codice dell'articolo per quel fornitore, se mancava. La tabella dei codici per fornitore si compila così, da sola.
+- **Etichette QR** (Magazzino › Inventario › «🏷 Etichette QR»): articoli (anche tutti quelli in giacenza in un magazzino) e furgoni, su A4 70×37 mm.
+- **App, «🏭 Magazzino»** (nuova funzione dell'app «magazzino», di base magazzino e titolare):
+  - **liste di prelievo:** furgone (scelto o letto dal QR), per ogni riga quantità prelevata con «Tutto», codice punzonato per le barriere, avviso della merce con riserva. «Carica il furgone» crea il carico del furgone e chiude la lista, anche in parte;
+  - **liste di rientro:** «Scarica il furgone» crea il reso al magazzino;
+  - si invia anche senza rete, quando torna;
+  - dentro c'è anche l'inventario.
+- **Mancanze:** «🛒 Chiedi l'acquisto delle mancanze», nella lista di prelievo del gestionale e nell'app.
+  - Crea e invia la RdA con le quantità che mancano in magazzino.
+  - Avvisa i capi cantiere dell'area del cantiere.
+  - Una sola RdA per lista.
+- **Prestazione dall'app:** le barriere sul furgone compaiono una riga per codice punzonato, e lo scarico al cantiere porta il codice.
+
 ## v305 — 10/12/2026 — Registro di magazzino (costo medio ponderato), inventario anche dall'app, chiusura dell'anno
 
 - **Nessuna doppia registrazione:** il registro non si compila. Si legge dai movimenti che i documenti registrano già: DDT del fornitore, prelievi e carichi del furgone, scarichi dalla prestazione, rientri, resi, rettifiche d'inventario. Se un documento cambia, cambia il registro.

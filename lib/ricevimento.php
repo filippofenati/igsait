@@ -77,7 +77,7 @@ function ric_righe_in(int $az, array $R): array
         $d = testo($r['descrizione'] ?? '', 255, false, 'Descrizione'); $q = numero_dec_o_null($r['quantita'] ?? null, 'Quantità', 9999999, 3);
         if (!$a && $d === '' && $q === null) continue;
         $o[] = ['articoloId' => $a ?: 0, 'descrizione' => $d, 'quantita' => $q, 'um' => mb_substr(trim((string)($r['um'] ?? '')), 0, 12), 'ordineRigaId' => (int)($r['ordineRigaId'] ?? 0),
-            'lottoCodice' => mb_substr(trim((string)($r['lottoCodice'] ?? '')), 0, 60), 'letto' => mb_substr(trim((string)($r['letto'] ?? '')), 0, 300), 'note' => testo($r['note'] ?? '', 255, false, 'Note')];
+            'lottoCodice' => mb_substr(trim((string)($r['lottoCodice'] ?? '')), 0, 60), 'codiceLetto' => mb_substr(trim((string)($r['codiceLetto'] ?? '')), 0, 60), 'letto' => mb_substr(trim((string)($r['letto'] ?? '')), 0, 300), 'note' => testo($r['note'] ?? '', 255, false, 'Note')];
     }
     return $o;
 }
@@ -235,6 +235,7 @@ function ric_registra(array $u, array $a): array
         if ($a['of_id'] && ($k = db()->query('SELECT cantiere_id FROM md_teste WHERE id = ' . (int)$a['of_id'])->fetchColumn()) && $a['luogo_tipo'] === 'magazzino') $h['cantiere_id'] = (int)$k;
         bar_righe_lotti($az, $X, (int)$cc['id'], (int)$a['fornitore_id'], true, $u['username']);
         $mdId = md_crea($az, 'DF', $h, $X, $u['username']); bar_collega_righe($mdId); md_conferma($mdId, $u['username']);
+        if (function_exists('cod_impara_ddt')) foreach ($R as $r) if ($r['articoloId'] && ($r['codiceLetto'] ?? '') !== '') cod_impara_ddt((int)$r['articoloId'], (int)$a['fornitore_id'], $r['codiceLetto']);   // v306: il codice letto sul DDT diventa il codice del fornitore
     }
     db()->prepare("UPDATE mag_arrivi SET stato = ?, md_id = ?, registrato_il = UTC_TIMESTAMP(), registrato_da = ?, visto_il = COALESCE(visto_il, UTC_TIMESTAMP()), visto_da = IF(visto_da = '', ?, visto_da),
         fornitore_id = IF(? IS NULL, fornitore_id, NULL), numero = IF(? IS NULL, numero, ''), data = IF(? IS NULL, data, NULL), righe = IF(? IS NULL, righe, NULL) WHERE id = ?")
@@ -297,7 +298,7 @@ function ric_ia_proposta(int $az, array $j): array
         $or = 0; if ($art) foreach ($OR as $o) if ($o['articoloId'] === $art && !$o['chiusa']) { $or = $o['id']; break; }
         $q = is_numeric($x['quantita'] ?? null) ? round((float)$x['quantita'], 3) : null;
         $P['righe'][] = ['articoloId' => $art, 'descrizione' => $art ? '' : mb_substr(trim((string)($x['descrizione'] ?? '')), 0, 255), 'quantita' => $q, 'um' => mb_substr(trim((string)($x['um'] ?? '')), 0, 12), 'ordineRigaId' => $or,
-            'lottoCodice' => mb_substr(trim((string)($x['lotto'] ?? '')), 0, 60), 'letto' => mb_substr(trim($cod . ' ' . ($x['descrizione'] ?? '') . ' · ' . ($x['quantita'] ?? '') . ' ' . ($x['um'] ?? '')), 0, 300), 'note' => ''];
+            'lottoCodice' => mb_substr(trim((string)($x['lotto'] ?? '')), 0, 60), 'codiceLetto' => mb_substr($cod, 0, 60), 'letto' => mb_substr(trim($cod . ' ' . ($x['descrizione'] ?? '') . ' · ' . ($x['quantita'] ?? '') . ' ' . ($x['um'] ?? '')), 0, 300), 'note' => ''];
     }
     return $P;
 }

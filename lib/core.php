@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 188;
+const SCHEMA_VERSIONE = 189;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v305';
+const VERSIONE_WEB = 'v306';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -386,6 +386,7 @@ const FUNZIONI_STRADE = [
     'app_prestazione'    => ['App IGSA lavoro: caposquadra, fa la prestazione dalla programmazione anche se non è il preposto (con i materiali del furgone)', 'app'],
     'app_sicurezza'      => ['App IGSA lavoro: schede «3 minuti per la sicurezza» e checklist a inizio e fine lavoro', 'app'],
     'app_anomalie'       => ['App IGSA lavoro: segnalare un problema a un mezzo o a un\'attrezzatura', 'app'],
+    'app_magazzino'      => ['App IGSA lavoro: magazzino (liste di prelievo e carico del furgone, liste di rientro e scarico del furgone, mancanze, lettura dei codici)', 'app'],
     'app_inventario'     => ['App IGSA lavoro: conteggi degli inventari di magazzino aperti (ricerca dell\'articolo, quantità, codice punzonato)', 'app'],
     'app_rda'            => ['App IGSA lavoro: richieste d\'acquisto dal telefono, con la ricerca degli articoli (anche con la foto dell\'etichetta); serve anche il permesso «Richieste d\'acquisto» in modifica', 'app'],
     'app_visite'         => ['App IGSA lavoro: visite di sicurezza in cantiere (squadre del giorno, checklist del cantiere e dei mezzi, foto per voce, firme del preposto e dell\'ispettore)', 'app'],
@@ -403,7 +404,7 @@ const FUNZIONI_STRADE = [
 const APP_PERMESSI_BASE = ['caposquadra' => ['app_timbratura', 'app_programmazione', 'app_prestazione', 'app_sicurezza', 'app_anomalie', 'app_documenti', 'app_ferie', 'app_formazione'],
     'operaio' => ['app_timbratura', 'app_programmazione', 'app_anomalie', 'app_documenti', 'app_ferie', 'app_formazione']];
 const PERMESSI_DEFAULT_STRADE = [
-    'titolare'      => ['mag_chiusura' => 'M', 'app_inventario' => 'M', 'sgi_nc' => 'M', 'amm_nc' => 'M', 'acq_ricevimento' => 'M', 'acq_tracciabilita' => 'M', 'str_riserve' => 'M', 'str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_segnaletica' => 'M', 'str_documenti' => 'M', 'str_doc_config' => 'M', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_formazione' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M', 'app_condividi' => 'M', 'str_ferie' => 'M', 'app_ferie' => 'M'],
+    'titolare'      => ['mag_chiusura' => 'M', 'app_magazzino' => 'M', 'app_inventario' => 'M', 'sgi_nc' => 'M', 'amm_nc' => 'M', 'acq_ricevimento' => 'M', 'acq_tracciabilita' => 'M', 'str_riserve' => 'M', 'str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_segnaletica' => 'M', 'str_documenti' => 'M', 'str_doc_config' => 'M', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_formazione' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M', 'app_condividi' => 'M', 'str_ferie' => 'M', 'app_ferie' => 'M'],
     'acquisti'      => ['acq_ricevimento' => 'M', 'acq_tracciabilita' => 'M', 'str_gasolio' => 'L', 'str_mezzi_doc' => 'M', 'str_documenti' => 'M', 'str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
     'capo_cantiere' => ['str_gasolio' => 'L', 'str_mezzi_doc' => 'L', 'str_eventi_mezzi' => 'L', 'str_segnaletica' => 'L', 'str_documenti' => 'L', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'L', 'str_selezione' => 'M', 'str_magazzino' => 'L', 'str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
     // caposquadra: dal telefono vede la programmazione della sua squadra, timbra, compila il documento prestazione, vede i documenti allegati e segnala anomalie dei mezzi
@@ -412,7 +413,7 @@ const PERMESSI_DEFAULT_STRADE = [
     'operaio'       => ['str_anomalie' => 'L', 'app_timbratura' => 'M', 'app_programmazione' => 'M', 'app_anomalie' => 'M', 'app_documenti' => 'M', 'app_mezzi' => 'M', 'app_ferie' => 'M', 'app_formazione' => 'M'],
     'sicurezza'     => ['sgi_nc' => 'M'],   // v304: lo SGI riceve gli avvisi delle NC contestate
     'amministrazione' => ['amm_nc' => 'M', 'mag_chiusura' => 'M'],
-    'magazzino'     => ['app_inventario' => 'M', 'acq_tracciabilita' => 'L', 'str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_documenti' => 'M', 'str_anomalie' => 'M', 'str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
+    'magazzino'     => ['app_magazzino' => 'M', 'app_inventario' => 'M', 'acq_tracciabilita' => 'L', 'str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_documenti' => 'M', 'str_anomalie' => 'M', 'str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
 ];
 /** Funzioni (con i permessi) di un tipo di divisione. */
 function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }
@@ -2260,7 +2261,8 @@ require_once __DIR__ . '/parametri.php';
 require_once __DIR__ . '/barriere.php';
 require_once __DIR__ . '/ricevimento.php';
 require_once __DIR__ . '/nc.php';
-require_once __DIR__ . '/registro.php';   // v305: registro di magazzino, costo medio ponderato, inventario e chiusura dell'anno   // v304: non conformità dei fornitori e valutazione   // v303: ricevimento della merce (DDT volante, controlli P05, registrazione)   // v301: barriere, codici punzonati e tracciabilità
+require_once __DIR__ . '/registro.php';
+require_once __DIR__ . '/magapp.php';   // v306: magazzino dal telefono, codici letti, etichette QR, mancanze   // v305: registro di magazzino, costo medio ponderato, inventario e chiusura dell'anno   // v304: non conformità dei fornitori e valutazione   // v303: ricevimento della merce (DDT volante, controlli P05, registrazione)   // v301: barriere, codici punzonati e tracciabilità
 require_once __DIR__ . '/viste.php';   // v300: viste personalizzate e catalogo delle viste   // v298: parametri generali, timbratura vicino al cantiere, soste dei mezzi   // v296: segnaletica nel materiale della squadra   // v295: programma giornaliero per i referenti dei centri   // v293: stampa della prestazione e spostamento dei costi   // v291: centri di esercizio e invio della programmazione per centro
 require_once __DIR__ . '/elenchi.php';   // v283: elenchi prezzi sugli accordi quadro e sugli attuativi   // v277: lettura dei documenti della cartella 150 (testo, OCR, proposte)
 require_once __DIR__ . '/flusso.php';   // v269: flusso esecutivo dei contratti (eventi, scadenze, solleciti, modelli di lettera)   // v266: dati aperti di ANAC per i CIG dei contratti (file caricati a mano)   // v264: dati del contratto d'appalto, SOA e CPV su accordo quadro e attuativo

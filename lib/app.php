@@ -506,7 +506,13 @@ function app_materiali_proposti(int $az, int $dip, int $sid): array
     $G = $f ? array_filter(mag_giacenze($az, 'mezzo', $f['id']), fn($q) => $q > 0.0005) : [];
     if ($G) {
         $A = db()->query('SELECT id, codice, descrizione, um FROM articoli WHERE id IN (' . implode(',', array_map('intval', array_keys($G))) . ')')->fetchAll(PDO::FETCH_UNIQUE);
-        return ['fonte' => 'furgone', 'furgone' => $f, 'righe' => array_values(array_map(fn($a, $q) => ['articoloId' => (int)$a, 'descrizione' => trim(($A[$a]['codice'] ?? '') . ' · ' . ($A[$a]['descrizione'] ?? ''), ' ·'), 'um' => $A[$a]['um'] ?? '', 'caricati' => round($q, 3)], array_keys($G), $G))];
+        // v306: le barriere (articoli con codice punzonato) una riga per codice presente sul furgone
+        $TR = bar_attivo() ? array_map('intval', db()->query('SELECT id FROM articoli WHERE tracciato = 1 AND id IN (' . implode(',', array_map('intval', array_keys($G))) . ')')->fetchAll(PDO::FETCH_COLUMN)) : []; $RR = [];
+        foreach ($G as $a => $q) { $nome = trim(($A[$a]['codice'] ?? '') . ' · ' . ($A[$a]['descrizione'] ?? ''), ' ·');
+            if (in_array((int)$a, $TR, true)) { $resto = $q; foreach (bar_giacenze_luogo($az, 'mezzo', $f['id'], (int)$a) as $l => $ql) { $c = (string)db()->query("SELECT codice FROM mag_lotti WHERE id = $l")->fetchColumn(); if ($c === '') continue;
+                $RR[] = ['articoloId' => (int)$a, 'descrizione' => $nome, 'lottoCodice' => $c, 'um' => $A[$a]['um'] ?? '', 'caricati' => round(min($ql, $resto), 3)]; $resto -= $ql; } if ($resto > 0.0005) $RR[] = ['articoloId' => (int)$a, 'descrizione' => $nome, 'um' => $A[$a]['um'] ?? '', 'caricati' => round($resto, 3)]; }
+            else $RR[] = ['articoloId' => (int)$a, 'descrizione' => $nome, 'um' => $A[$a]['um'] ?? '', 'caricati' => round($q, 3)]; }
+        return ['fonte' => 'furgone', 'furgone' => $f, 'righe' => $RR];
     }
     $R = db()->query("SELECT p.articolo_id, p.descrizione, p.um, p.quantita, a.codice, a.descrizione ad FROM str_prog_materiali p LEFT JOIN articoli a ON a.id = p.articolo_id WHERE p.squadra_id = $sid ORDER BY p.ordine, p.id")->fetchAll();
     return ['fonte' => $R ? 'programmazione' : '', 'furgone' => $f, 'righe' => array_map(fn($r) => ['articoloId' => (int)($r['articolo_id'] ?? 0), 'descrizione' => $r['articolo_id'] ? trim($r['codice'] . ' · ' . $r['ad'], ' ·') : $r['descrizione'], 'um' => $r['um'], 'caricati' => (float)$r['quantita']], $R)];
@@ -543,7 +549,7 @@ function app_prestazione(array $d, array $e, string $uuid): array
             $art = (int)($r['articoloId'] ?? 0); $dalFurgone = ($r['origine'] ?? '') === 'mezzo' && $furg && $art;
             // dal furgone: scarico al cantiere e, per quanto resta, lista di rientro al magazzino (documenti di magazzino della prestazione); altrimenti solo il consumo
             $righe[] = ['tipo' => 'materiale', 'articoloId' => $art ?: 0, 'descrizione' => mb_substr((string)($r['descrizione'] ?? ''), 0, 255), 'um' => mb_substr((string)($r['um'] ?? ''), 0, 12), 'quantita' => $q,
-                'origine' => $dalFurgone ? 'mezzo' : 'magazzino', 'mezzoId' => $dalFurgone ? $furg['id'] : 0];
+                'origine' => $dalFurgone ? 'mezzo' : 'magazzino', 'mezzoId' => $dalFurgone ? $furg['id'] : 0, 'lottoCodice' => mb_substr((string)($r['lottoCodice'] ?? ''), 0, 60)];
         }
     }
     if (!array_filter($righe, fn($r) => $r['tipo'] === 'personale')) errore('Indica le ore di almeno una persona.');
@@ -598,7 +604,7 @@ function app_api(string $a): void
     app_cors();
     $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
-    $post = ['app_inv_conta', 'app_ddt', 'app_rda_salva', 'app_art_ia', 'app_art_scelta', 'app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
+    $post = ['app_cod_impara', 'app_mag_evadi', 'app_mag_mancanze', 'app_inv_conta', 'app_ddt', 'app_rda_salva', 'app_art_ia', 'app_art_scelta', 'app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
     if ($a === 'app_accedi') app_accedi();
     if ($a === 'app_attiva') errore('Da questa versione si entra con utente e password: aggiorna l\'app e chiedi utente e password all\'ufficio.');
@@ -623,6 +629,7 @@ function app_api(string $a): void
             $st->execute([$az, "%$q%", "%$q%", "%$q%", "%$q%"]);
             json_out(['cantieri' => array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 80)], $st->fetchAll())]);
         case 'app_sync': json_out(app_sync($d, $disp));
+        case 'app_cod_leggi': case 'app_cod_impara': case 'app_mag_liste': case 'app_mag_lista': case 'app_mag_evadi': case 'app_mag_mancanze': mapp_app_api($a, $d, $disp); break;   // 1.27.0
         case 'app_inv_cerca':   // 1.26.0: inventario dal telefono
             app_richiedi($d, 'inventario'); json_out(['articoli' => inv_cerca($az, (string)($_GET['q'] ?? ''))]);
         case 'app_inv_conta':

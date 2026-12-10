@@ -6,6 +6,17 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v306 — 10/12/2026 — Magazzino dal telefono e codici (schema 189, app 1.27.0)
+
+- lib/magapp.php (nuovo):
+  - `mapp_tabelle` (`articoli_codici`);
+  - `cod_leggi` (codice articolo, codici imparati, codici dei fornitori, `IGSA-MEZZO:id` o targa), `cod_impara`, `cod_impara_ddt` (da `ric_registra`, `codiceLetto` delle righe lette dall'IA);
+  - `mapp_liste`, `mapp_lista`, `mapp_evadi` (SM da LP con `TRF_FURG`, RS da LR con `RESO_FURG`, uuid in `app_invii`), `mapp_mancanze` (`rda_salva_dati` e `inserisci`, avviso ai `capo_cantiere` dell'area), `mapp_etichette`;
+  - API `cod_leggi`, `cod_impara`, `cod_elenco`, `cod_togli`, `mag_mancanze`, `mag_etichette`; app `app_cod_leggi`, `app_cod_impara`, `app_mag_liste`, `app_mag_lista`, `app_mag_evadi`, `app_mag_mancanze`.
+- lib/app.php: materiali del furgone per codice punzonato (`lottoCodice` fino a `str_prestazione_scrivi`).
+- App 1.27.0: `leggiCodice` (BarcodeDetector, altrimenti ZXing `app/zxing.js`, licenza Apache 2.0), `codiceArticolo`, `magHome`, `magLista`, coda `magazzino`.
+- JS gestionale: pulsante `mdManc` nella LP, `etDlg` (etichette con qrcode), `arCodici` nell'articolo.
+
 ### v305 — 10/12/2026 — Registro di magazzino, inventario, chiusura dell'anno (schema 188, app 1.26.0)
 
 - lib/registro.php (nuovo):

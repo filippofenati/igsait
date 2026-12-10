@@ -210,6 +210,7 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
   - `mag_chiusure` e `mag_cmp`: alla chiusura dell'anno si fissano quantità e valori (base dell'anno dopo, non più ricalcolati perché i documenti dell'anno sono bloccati).
   - `mag_inventari` e `mag_inventario_righe`: sessioni e conteggi. La conferma genera i documenti RI: le rettifiche sono movimenti come gli altri.
   - `articoli.inventario`: l'articolo entra nel registro e negli inventari.
+- v189 (`mapp_tabelle`, lib/magapp.php): `articoli_codici`, codici a barre letti e associati agli articoli (unici per azienda, fornitore facoltativo). Il codice del fornitore resta in `articoli_fornitori`: si compila anche dai DDT ricevuti.
 
   La segnaletica della squadra si calcola; nella RM entra come righe del documento, che è il suo posto.
 - v171 (`anac_tabelle`, lib/anac.php): `anac_cig`, `anac_categorie`, `anac_aggiudicatari` (copia dei dati aperti di ANAC solo per i nostri CIG, sostituita a ogni caricamento), `anac_file` (registro dei caricamenti). Le proposte non si salvano: si calcolano dal confronto con `contratto_qualifiche`; applicate, diventano righe di `contratto_qualifiche`.

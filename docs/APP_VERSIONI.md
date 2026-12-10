@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.27.0 | v306 | 10/12/2026 | «🏭 Magazzino»: liste di prelievo e carico del furgone, liste di rientro e scarico del furgone, mancanze; «📷 Leggi il codice» (QR e codici a barre) in magazzino, inventario e richieste d'acquisto; barriere sul furgone per codice punzonato nella prestazione |
 | 1.26.0 | v305 | 10/12/2026 | «📋 Inventario»: inventari aperti, ricerca dell'articolo, quantità contata, codice punzonato per le barriere, costo per l'inventario iniziale, anche senza rete |
 | 1.25.0 | v303 | 10/12/2026 | «📦 DDT ricevuto» per tutti: magazzino o cantiere, foto delle pagine del DDT, controllo di quantità e integrità con nota, anche senza rete; il magazziniere lo registra |
 | 1.24.0 | v291 | 09/12/2026 | Preposto: idoneità, limitazioni e formazione dei compagni di squadra solo nei giorni della lavorazione (poi cancellate dal telefono) |
