@@ -2,6 +2,19 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v328 — 11/12/2026 — Coda «da attribuire»: le registrazioni fatte in Odoo arrivano all'analitica
+
+- In **Amministrazione › Collegamento Odoo** c'è il riquadro **🧾 Da attribuire**:
+  - arrivano le righe di costo e di ricavo registrate direttamente in Odoo (fatture SDI senza pro forma, ammortamenti, paghe, registrazioni manuali) dalla data di avvio del collegamento, a ogni aggiornamento (15 minuti) o con «↻ Aggiorna da Odoo»;
+  - l'amministrazione le attribuisce a divisione, voce e centro di analitica; una riga si può dividere su più centri e la somma deve tornare al centesimo;
+  - **proposta** (sempre da confermare): l'ultima attribuzione dello stesso fornitore sullo stesso conto, la voce ricordata per il conto generale, la targa o il codice di cantiere scritti nel testo;
+  - «Non va in analitica» con nota obbligatoria.
+- L'attribuzione confermata scrive l'analitica della divisione con le regole dei documenti (mese chiuso → rettifica nel primo mese aperto); quelle sostituite restano nello storico.
+- Se in Odoo la riga cambia (importo, conto, data) o torna in bozza, diventa **«da rivedere»**.
+- Le divisioni senza piano delle voci (oggi il Facility) tengono l'attribuzione ma non scrivono ancora l'analitica.
+- Verifica, passo «Da Odoo al gestionale»: righe da attribuire o da rivedere e controllo che attribuzioni e analitica tornino con le righe di Odoo.
+- Provato nella prova: dal database Odoo demo sono arrivate 6 righe da attribuire.
+
 ## v327 — 11/12/2026 — Divisione in Odoo, quote per riga, controlli quotidiani da Odoo
 
 - Ogni documento mandato a Odoo porta la **divisione del gestionale** (campo «Divisione del gestionale»), solo come informazione: la contabilità di IGSA srl resta unica.

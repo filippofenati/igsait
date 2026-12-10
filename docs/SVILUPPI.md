@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v328 — 11/12/2026 — Coda «da attribuire» (schema 198)
+
+- lib/olmovimenti.php (nuovo): `ol_movimenti` (copia delle righe Odoo di costo/ricavo: db, id riga e registrazione Odoo, data, partner → fornitore/cliente via conversioni, conto → `pdc` via `cv_conti`, natura, importo con segno, stato da_attribuire | attribuito | da_rivedere | escluso, nota obbligatoria per l'esclusione; UNIQUE db + riga Odoo), `ol_attribuzioni` (divisione, voce `an_vds`, centro `an_cdc`, importo, origine della proposta; sostituite con `sostituita_il`, mai cancellate), `an_conti_vds` (voce proposta per divisione e conto generale), `an_teste.tipo` + 'odoo' e `an_teste.ol_movimento_id` (UNIQUE con la divisione).
+- `olm_sincronizza` (in `ol_sincronizza`): registrazioni Odoo con `x_gest_testa_id` vuoto dalla data di avvio, cambiate dall'ultimo giro (`write_date`), righe su conti income/income_other/expense/expense_depreciation/expense_direct_cost; righe cambiate o sparite → da rivedere.
+- `olm_proposta`, `olm_cdc_da_testo` (targa o codice cantiere), `olm_attribuisci` (somma al centesimo, coerenza voce/centro/divisione/natura), `olm_escludi`, `olm_analitica` (scrive con `an_testa_scrivi`, estratta da `an_doc`).
+- lib/conversioni.php: `vm_ol_orfani` sulle righe da attribuire, nuovo `vm_olm_attribuzioni`.
+- assets/app.js: riquadro `olmBox` con elenco, filtri, ricerca e finestra di attribuzione con righe divisibili.
+
 ### v327 — 11/12/2026 — Divisione in Odoo, quote per riga, controlli da Odoo (schema 197)
 
 - lib/odoolink.php: campo `account.move.x_gest_divisione` (char 60, indicizzato) creato da `ol_prepara` e mostrato nella vista; `ol_testa` legge `divisioni.nome`; `ol_quote_righe()` ripartisce totale e pagato per riga in proporzione a importo × (1 + IVA), ultima riga con gli arrotondamenti; `ol_stato_doc` restituisce `quote`.

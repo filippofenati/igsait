@@ -294,7 +294,8 @@ function vm_controlli(string $passo): array
     if ($passo === 'odoo_gestionale') return [   // v327: controlli quotidiani del ritorno da Odoo (per azienda, divisioni sommate)
         ['scadenze', 'Scadenze: la somma delle scadenze copiate è uguale al totale del documento in Odoo', 'vm_ol_scadenze'],
         ['residui', 'Residuo: la somma dei residui delle scadenze è uguale al residuo del documento', 'vm_ol_residui'],
-        ['da_attribuire', 'Registrazioni fatte direttamente in Odoo ancora da attribuire nel gestionale', 'vm_ol_orfani'],
+        ['da_attribuire', 'Righe di costo e ricavo fatte direttamente in Odoo ancora da attribuire o da rivedere nel gestionale', 'vm_ol_orfani'],
+        ['attribuzioni', 'Attribuzioni: per ogni riga attribuita la somma è uguale all\'importo in Odoo e l\'analitica scritta è uguale alle attribuzioni', 'vm_olm_attribuzioni'],
         ['sincronizzazione', 'Sincronizzazione: ultimo giro riuscito entro 15 minuti e nessun documento con errore', 'vm_ol_giro'],
     ];
     errore('Passo non previsto.');
@@ -324,9 +325,22 @@ function vm_ol_residui(int $az): array
 }
 function vm_ol_orfani(int $az): array
 {
-    $T = ol_target(); $st = db()->prepare('SELECT tipo, numero, data, partner, totale FROM ol_orfani WHERE db = ? AND (azienda_id = ? OR azienda_id IS NULL) ORDER BY data'); $st->execute([$T['db'], $az]); $D = [];
-    foreach ($st->fetchAll() as $o) vm_diff($D, 'da attribuire', (string)$o['numero'], trim($o['tipo'] . ' ' . $o['partner'] . ' del ' . ($o['data'] ? date('d/m/Y', strtotime($o['data'])) : '—')), '', number_format((float)$o['totale'], 2, ',', '.'));
-    return [count($D), $D, 'Ogni registrazione va attribuita (cantiere, voce analitica) nel gestionale; il controllo resta rosso finché l\'elenco non è vuoto.'];
+    $T = ol_target(); $st = db()->prepare("SELECT registrazione, data, partner, conto, importo, stato FROM ol_movimenti WHERE db = ? AND azienda_id = ? AND stato IN ('da_attribuire', 'da_rivedere') ORDER BY data, id"); $st->execute([$T['db'], $az]); $D = [];
+    foreach ($st->fetchAll() as $o) vm_diff($D, $o['stato'] === 'da_rivedere' ? 'da rivedere' : 'da attribuire', (string)$o['registrazione'], trim($o['partner'] . ' · ' . $o['conto'] . ' del ' . date('d/m/Y', strtotime($o['data']))), '', number_format((float)$o['importo'], 2, ',', '.'));
+    $n = (int)db()->query('SELECT COUNT(*) FROM ol_movimenti WHERE azienda_id = ' . $az)->fetchColumn();
+    return [$n, $D, 'Il controllo resta rosso finché ci sono righe da attribuire o da rivedere.'];
+}
+/** Somma delle attribuzioni = importo della riga Odoo; analitica scritta (testate «odoo», divisioni con il piano delle voci) = attribuzioni, per riga e divisione. */
+function vm_olm_attribuzioni(int $az): array
+{
+    $pdo = db(); $D = [];
+    $L = $pdo->query("SELECT m.id, m.registrazione, m.importo, (SELECT COALESCE(SUM(a.importo), 0) FROM ol_attribuzioni a WHERE a.movimento_id = m.id AND a.sostituita_il IS NULL) att FROM ol_movimenti m WHERE m.azienda_id = $az AND m.stato = 'attribuito'")->fetchAll();
+    foreach ($L as $r) if (abs((float)$r['att'] - (float)$r['importo']) > 0.005) vm_diff($D, 'attribuzioni', $r['registrazione'], 'somma delle attribuzioni diversa dalla riga di Odoo', number_format((float)$r['importo'], 2, ',', '.'), number_format((float)$r['att'], 2, ',', '.'));
+    foreach ($pdo->query("SELECT m.registrazione, a.divisione_id, d.nome, SUM(a.importo) att, (SELECT COALESCE(SUM(r.importo), 0) FROM an_teste t JOIN an_righe r ON r.testa_id = t.id WHERE t.ol_movimento_id = m.id AND t.divisione_id = a.divisione_id) an
+        FROM ol_attribuzioni a JOIN ol_movimenti m ON m.id = a.movimento_id JOIN divisioni d ON d.id = a.divisione_id WHERE m.azienda_id = $az AND a.sostituita_il IS NULL AND m.stato = 'attribuito'
+        AND EXISTS (SELECT 1 FROM an_vds v WHERE v.divisione_id = a.divisione_id) GROUP BY m.id, a.divisione_id") as $r)
+        if (abs((float)$r['att'] - (float)$r['an']) > 0.005) vm_diff($D, 'analitica ' . $r['nome'], $r['registrazione'], 'analitica diversa dalle attribuzioni', number_format((float)$r['att'], 2, ',', '.'), number_format((float)$r['an'], 2, ',', '.'));
+    return [count($L), $D, 'Le divisioni senza piano delle voci di analitica (oggi il Facility) tengono l\'attribuzione ma non scrivono ancora l\'analitica.'];
 }
 function vm_ol_giro(int $az): array
 {

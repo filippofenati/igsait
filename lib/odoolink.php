@@ -322,6 +322,7 @@ function ol_sincronizza(string $chi = 'automatico'): array
     foreach ($O as $x) $io->execute([$T['db'], (int)$x['id'], isset($x['company_id'][0], $mc[(int)$x['company_id'][0]]) ? (int)$mc[(int)$x['company_id'][0]] : null, $x['move_type'], (string)$x['name'], $x['invoice_date'] ?: null,
         mb_substr((string)($x['partner_id'][1] ?? ''), 0, 200), $pv[(int)($x['partner_id'][0] ?? 0)] ?? '', $x['amount_total'], $x['amount_residual'], (string)($x['l10n_it_edi_state'] ?: '')]);
     $out['orfani'] = count($O);
+    if (tabella_esiste('ol_movimenti')) $out['movimenti'] = olm_sincronizza($T, $chi);   // v328: righe di costo e ricavo da attribuire
     prova_imposta('ol_giro_' . $T['db'], gmdate('Y-m-d H:i:s'));
     $out['secondi'] = round(microtime(true) - $t0, 1);
     if ($chi !== 'automatico') registra('ol_aggiorna', json_encode($out, JSON_UNESCAPED_UNICODE));

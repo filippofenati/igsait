@@ -54,6 +54,8 @@ Si uniforma **la base dati**, non le funzioni né le visibilità: i funzionament
 
 - Odoo-2 (v326, schema 197): tipi di fattura di Project come tipi documento (`md_tipi.fiscale`), FT e FF non più usati per i nuovi documenti; conversione `cv_tipi` (tipo → registro IVA di Odoo). ✔
 
+- Odoo-3 (v328, schema 198): righe Odoo da attribuire (`ol_movimenti`), attribuzioni con storico (`ol_attribuzioni`), voce per conto generale (`an_conti_vds`), testate di analitica «odoo». ✔
+
 ## Fase 1 — anagrafiche
 
 Struttura di arrivo:

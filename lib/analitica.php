@@ -370,6 +370,20 @@ function an_doc(int $id, string $chi = '', bool $scarichi = true): void
         if (!$tid) { db()->prepare("INSERT INTO an_teste (azienda_id, divisione_id, tipo, md_testa_id, data_reg, descrizione, creato_da, aggiornato, aggiornato_da) VALUES (?, ?, 'documento', ?, ?, ?, ?, UTC_TIMESTAMP(), ?)")
             ->execute([$h['azienda_id'], $div, $id, $h['data'], $desc, $chi, $chi]); $tid = (int)db()->lastInsertId(); }
         else db()->prepare('UPDATE an_teste SET data_reg = ?, descrizione = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$h['data'], $desc, $chi, $tid]);
+        an_testa_scrivi($tid, $div, $D, (string)$h['data'], $chi);
+        // carichi di magazzino: gli scarichi dalla data in poi cambiano costo medio
+        if ($scarichi) foreach (db()->query("SELECT DISTINCT s.doc_id FROM str_movimenti c JOIN str_movimenti s ON s.articolo_id = c.articolo_id AND s.azienda_id = c.azienda_id AND s.doc_tipo = 'md' AND s.data >= c.data
+            AND s.da_tipo IN ('magazzino', 'mezzo') AND s.a_tipo IN ('esterno', 'cantiere') WHERE c.doc_tipo = 'md' AND c.doc_id = $id AND c.da_tipo = 'esterno'")->fetchAll(PDO::FETCH_COLUMN) as $s) an_doc((int)$s, $chi, false);
+        if ($scarichi && $h['tc'] === 'FF') foreach (db()->query("SELECT DISTINCT o.testa_id FROM md_righe r JOIN md_righe o ON o.id = r.origine_riga_id WHERE r.testa_id = $id")->fetchAll(PDO::FETCH_COLUMN) as $o) an_doc((int)$o, $chi, true);
+    } finally { unset($giro[$id]); }
+}
+
+/**
+ * Scrive le righe volute ($D) di una testata di analitica: via le righe dei mesi aperti, dentro quelle volute; nei mesi chiusi le righe restano e la differenza
+ * (voluto − già scritto, per riga, mese, livello, voce e centro) va come rettifica nel primo mese aperto. Senza righe la testata si toglie. (v328: estratta da an_doc)
+ */
+function an_testa_scrivi(int $tid, int $div, array $D, string $dataReg, string $chi): void
+{
         $lim = an_chiuso_fino($div);
         db()->exec("DELETE FROM an_righe WHERE testa_id = $tid AND anno * 12 + mese - 1 > $lim");
         $ins = db()->prepare('INSERT INTO an_righe (testa_id, md_riga_id, data_reg, anno, mese, livello, natura, vds_id, cdc_id, quantita, um, importo, giorni, rett_anno, rett_mese, descrizione, creato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
@@ -386,16 +400,11 @@ function an_doc(int $id, string $chi = '', bool $scarichi = true): void
             foreach (array_unique(array_merge(array_keys($VC), array_keys($SC))) as $kk) {
                 $di = round(($VC[$kk]['i'] ?? 0) - ($SC[$kk]['i'] ?? 0), 2); if (abs($di) < 0.005) continue;
                 $r = ($VC[$kk] ?? $SC[$kk])['r']; $ym = (int)explode('|', $kk)[1];
-                $ins->execute([$tid, $r['md_riga_id'] ?: null, $h['data'], $an, $me, $r['livello'], $r['natura'], $r['vds_id'] ?: null, $r['cdc_id'] ?: null, round(($VC[$kk]['q'] ?? 0) - ($SC[$kk]['q'] ?? 0), 3), $r['um'], $di, null,
+                $ins->execute([$tid, $r['md_riga_id'] ?: null, $dataReg, $an, $me, $r['livello'], $r['natura'], $r['vds_id'] ?: null, $r['cdc_id'] ?: null, round(($VC[$kk]['q'] ?? 0) - ($SC[$kk]['q'] ?? 0), 3), $r['um'], $di, null,
                     intdiv($ym, 12), $ym % 12 + 1, mb_substr('Rettifica di ' . sprintf('%02d/%d', $ym % 12 + 1, intdiv($ym, 12)) . ' · ' . $r['descrizione'], 0, 255), $chi]);
             }
         }
         if (!(int)db()->query("SELECT COUNT(*) FROM an_righe WHERE testa_id = $tid")->fetchColumn()) db()->exec("DELETE FROM an_teste WHERE id = $tid");
-        // carichi di magazzino: gli scarichi dalla data in poi cambiano costo medio
-        if ($scarichi) foreach (db()->query("SELECT DISTINCT s.doc_id FROM str_movimenti c JOIN str_movimenti s ON s.articolo_id = c.articolo_id AND s.azienda_id = c.azienda_id AND s.doc_tipo = 'md' AND s.data >= c.data
-            AND s.da_tipo IN ('magazzino', 'mezzo') AND s.a_tipo IN ('esterno', 'cantiere') WHERE c.doc_tipo = 'md' AND c.doc_id = $id AND c.da_tipo = 'esterno'")->fetchAll(PDO::FETCH_COLUMN) as $s) an_doc((int)$s, $chi, false);
-        if ($scarichi && $h['tc'] === 'FF') foreach (db()->query("SELECT DISTINCT o.testa_id FROM md_righe r JOIN md_righe o ON o.id = r.origine_riga_id WHERE r.testa_id = $id")->fetchAll(PDO::FETCH_COLUMN) as $o) an_doc((int)$o, $chi, true);
-    } finally { unset($giro[$id]); }
 }
 
 /* ======================= v220: ribalti dei centri di costo sui cantieri, costo del personale importato ======================= */

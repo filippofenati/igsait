@@ -226,6 +226,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 195) ol_tabelle($pdo, $T);   // v318: collegamento operativo con Odoo
     if ($v < 196) cv_tabelle($pdo, $T);   // v325: tabelle di conversione verso Project e Odoo, registro delle verifiche
     if ($v < 197) { md_197($pdo); fp_vista($pdo); cv_197($pdo, $T); }   // v326: tipi delle fatture di Project (VI, VF, … FA, FP, …), conversione dei tipi
+    if ($v < 198) olm_tabelle($pdo, $T);   // v328: coda «da attribuire» (righe da Odoo, attribuzioni, voce per conto generale)
     if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino
