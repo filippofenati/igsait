@@ -2,6 +2,23 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v315 — 10/12/2026 — Prove guidate e manuali illustrati
+
+- **🎓 Prova guidata:** nelle voci del collaudo, «🎓 Guidami» (in «📋 Il mio collaudo» e nel piano di collaudo) accompagna sul **vero schermo**.
+  - Apre il menu giusto ed evidenzia la voce.
+  - Va nella pagina ed evidenzia uno per uno i pulsanti e i campi da usare, con un fumetto («2/4», Indietro, Avanti, Esci).
+  - Non salva nulla. Se un elemento manca, per esempio perché il ruolo non lo prevede, il fumetto lo dice.
+- **Guide pronte:** 12, per le funzioni che esistono oggi e che ho verificato sullo schermo:
+  - segnalazioni e «Agisci come»;
+  - Da fare;
+  - fornitori e articoli;
+  - ricevimento dei DDT, non conformità, valutazione dei fornitori, registro di magazzino, inventario, etichette QR e codici punzonati.
+- **Voci del collaudo corrette:** ora indicano i menu veri, per esempio «Operativo › Ricevimento merce (DDT)» e «Acquisti › Non conformità e valutazione fornitori».
+- **📘 Manuali illustrati** (in cima a «📋 Il mio collaudo», per tutti): uno per modulo, con «Cosa fare», «Cosa deve succedere» e i passi numerati con l'immagine dello schermo. Si aprono in una nuova scheda, si stampano e si salvano in PDF.
+  - Accesso e ambiente, Amministrazione, Anagrafiche, Magazzino.
+  - **«L'app IGSA lavoro sul telefono»:** accesso e PIN, pagina iniziale, 🐞, Telefono e aiuto, assistenza, aggiornamenti.
+- I manuali si rigenerano a ogni rilascio, partendo dalle stesse guide.
+
 ## v314 — 10/12/2026 — Assistenza da remoto dentro l'app (app 1.30.0)
 
 - **Sul telefono:** Telefono e aiuto › **🆘 Chiedi assistenza all'ufficio**.

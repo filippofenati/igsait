@@ -1,0 +1,181 @@
+{
+ "Inviare una segnalazione con 🐞": [
+  {
+   "t": "Questo è il pulsante 🐞: c'è in ogni pagina, in basso a sinistra.",
+   "sel": "#segnaBtn"
+  },
+  {
+   "t": "Quando qualcosa non va, o hai un'idea, premilo: scrivi cosa hai fatto e cosa è successo. L'immagine della pagina, la pagina e il tuo nome partono da soli."
+  },
+  {
+   "t": "Le risposte alle tue segnalazioni le trovi nel menu con il tuo nome › «📋 Il mio collaudo».",
+   "sel": "#umBtn"
+  }
+ ],
+ "Lavorare come un altro utente (solo amministratore)": [
+  {
+   "t": "Apri il menu con il tuo nome, in alto a destra.",
+   "sel": "#umBtn",
+   "apri": "#umMenu"
+  },
+  {
+   "t": "«Agisci come…» (in prova) o «Vedi come…» (in produzione): scegli una persona e il programma diventa il suo. Per tornare a te usa «Torna a…» nella fascia in alto.",
+   "sel": "#umCome",
+   "apri": "#umMenu"
+  }
+ ],
+ "Usare il «Da fare» generale": [
+  {
+   "menu": "dafare",
+   "t": "Il «Da fare» generale è in Amministrazione."
+  },
+  {
+   "vai": "dafare",
+   "t": "Qui scegli se vedere le voci da fare, quelle fatte o tutte.",
+   "sel": "#dfM"
+  },
+  {
+   "t": "La casella segna la voce come fatta (con una nota facoltativa); togliendo la spunta la riapri.",
+   "sel": "input[data-dff]"
+  },
+  {
+   "t": "In fondo alla pagina scegli l'area, scrivi la nuova voce e premi «+ Aggiungi».",
+   "sel": "#dfAdd"
+  }
+ ],
+ "Creare e modificare un fornitore": [
+  {
+   "menu": "fornitori",
+   "t": "I fornitori sono in Anagrafiche › Fornitori."
+  },
+  {
+   "vai": "fornitori",
+   "t": "Cerca per nome, città o categoria.",
+   "sel": "#foQ"
+  },
+  {
+   "t": "Con «+ Nuovo fornitore» si apre la scheda: ragione sociale, partita IVA e indirizzo, poi Salva.",
+   "sel": "#foNuovo"
+  },
+  {
+   "t": "Con «Scarica Excel» hai l'elenco filtrato in un foglio.",
+   "sel": "#foXls"
+  }
+ ],
+ "Creare un articolo e collegare il codice del fornitore": [
+  {
+   "menu": "articoli",
+   "t": "Gli articoli sono in Anagrafiche › Articoli."
+  },
+  {
+   "vai": "articoli",
+   "t": "La ricerca trova anche il codice del fornitore.",
+   "sel": "#arQ"
+  },
+  {
+   "t": "«+ Nuovo articolo»: categoria e unità di misura; nella scheda aggiungi i fornitori con il loro codice articolo.",
+   "sel": "#arNuovo"
+  }
+ ],
+ "Registrare un DDT ricevuto in magazzino": [
+  {
+   "menu": "strricevimento",
+   "t": "Il ricevimento della merce è in Operativo › Ricevimento merce (DDT)."
+  },
+  {
+   "vai": "strricevimento",
+   "t": "«📦 DDT ricevuto» apre un nuovo ricevimento: fornitore, ordine se c'è, righe con quantità e controllo dell'integrità, poi Registra.",
+   "sel": "#rcNuovo"
+  },
+  {
+   "t": "Qui scegli quali DDT vedere: da registrare, con riserva aperta, tutti.",
+   "sel": "#rcFiltro"
+  },
+  {
+   "t": "La seconda scheda mostra i documenti richiesti ai fornitori.",
+   "sel": "[data-rctab]"
+  }
+ ],
+ "Aprire e chiudere una non conformità del fornitore": [
+  {
+   "menu": "strnc",
+   "t": "Le non conformità sono in Acquisti › Non conformità e valutazione fornitori."
+  },
+  {
+   "vai": "strnc",
+   "t": "«+ Non conformità» ne apre una a mano (si aprono anche dal ricevimento).",
+   "sel": "#ncNuova"
+  },
+  {
+   "t": "Qui filtri aperte, chiuse o tutte.",
+   "sel": "#ncFiltro"
+  }
+ ],
+ "Vedere la valutazione dei fornitori": [
+  {
+   "menu": "strnc",
+   "t": "La valutazione è nella stessa pagina delle non conformità."
+  },
+  {
+   "vai": "strnc",
+   "t": "Apri la scheda «Valutazione fornitori»: punteggio e classe di ogni fornitore.",
+   "sel": "[data-nctab]:nth-of-type(2)"
+  }
+ ],
+ "Controllare il registro e il costo medio ponderato": [
+  {
+   "menu": "strregistro",
+   "t": "Il registro è in Operativo › Registro di magazzino."
+  },
+  {
+   "vai": "strregistro",
+   "t": "Scegli l'anno.",
+   "sel": "#rgAnno"
+  },
+  {
+   "t": "Cerca un articolo per vedere carichi, scarichi, giacenza e costo medio.",
+   "sel": "#rgQ"
+  },
+  {
+   "t": "Excel e stampa del registro.",
+   "sel": "#rgXls"
+  }
+ ],
+ "Fare un inventario di un magazzino o di un furgone": [
+  {
+   "menu": "strinventario",
+   "t": "Gli inventari sono in Operativo › Inventario."
+  },
+  {
+   "vai": "strinventario",
+   "t": "«+ Inventario»: scegli il magazzino o il furgone; i conteggi si fanno qui o dall'app.",
+   "sel": "#ivNuovo"
+  }
+ ],
+ "Stampare le etichette QR": [
+  {
+   "menu": "strinventario",
+   "t": "Le etichette sono nella pagina Inventario."
+  },
+  {
+   "vai": "strinventario",
+   "t": "«🏷 Etichette QR»: scegli articoli o furgoni e stampa su A4.",
+   "sel": "#ivEtic"
+  }
+ ],
+ "Gestire i codici punzonati delle barriere": [
+  {
+   "menu": "strlotti",
+   "t": "I codici punzonati sono in Operativo › Codici punzonati e tracciabilità."
+  },
+  {
+   "vai": "strlotti",
+   "t": "Cerca un codice, un articolo o un fornitore.",
+   "sel": "#ltQ"
+  },
+  {
+   "t": "Il «📝 Da fare» della pagina raccoglie quello che resta da completare.",
+   "sel": "#ltNote"
+  }
+ ]
+}

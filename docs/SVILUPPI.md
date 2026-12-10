@@ -6,6 +6,19 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v315 — 10/12/2026 — Prove guidate e manuali (schema 193)
+
+- lib/collaudo.php:
+  - `col_193`: colonna `col_voci.guida` (JSON dei passi `{t, sel, menu, vai, apri}`), guide da `lib/modelli/collaudo_guide.json` (`col_guide`), passi delle voci base aggiornati;
+  - `guida` in `col_piano` e `col_mie`;
+  - manuali: `man_dir`, `man_elenco` (impostazione `manuali`), `man_carica` (a pezzi, con sha256), API `man_elenco` e `man_apri` (HTML con CSP che ammette solo immagini data: e stili in linea).
+- aggiorna.php: `manuale_carica`.
+- JS: `guidaAvvia`, `guidaPasso`, `guidaChiudi`:
+  - il menu si apre dopo essere andati nella divisione giusta; avvio differito, così il clic che lo avvia non chiude il menu;
+  - evidenziazione `#guidaOv` e fumetto `#guidaBub`;
+  - pulsanti «🎓 Guidami» e 🎓; manuali in cima a `mycollaudo`.
+- deploy/manuali.js (Playwright, sulla copia locale): fa scorrere ogni guida e fotografa ogni passo, poi l'app da telefono; scrive un HTML per modulo, caricato con `manuale_carica`.
+
 ### v314 — 10/12/2026 — Assistenza da remoto (schema 192, app 1.30.0)
 
 - lib/assistenza.php (nuovo):

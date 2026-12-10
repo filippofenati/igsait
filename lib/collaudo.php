@@ -10,6 +10,7 @@
  */
 defined('PREVISTO') or exit;
 
+function col_guide(): array { static $g = null; return $g ??= (json_decode((string)@file_get_contents(__DIR__ . '/modelli/collaudo_guide.json'), true) ?: []); }
 const COL_TIPI = ['errore' => 'Non funziona', 'miglioria' => 'Miglioria', 'domanda' => 'Domanda'];
 const COL_STATI = ['aperta' => 'Aperta', 'in_lavorazione' => 'In lavorazione', 'risolta' => 'Risolta', 'non_errore' => 'Non è un errore', 'doppia' => 'Già segnalata'];
 
@@ -32,7 +33,7 @@ function col_tabelle(PDO $pdo, string $T): void
         ambiente VARCHAR(10) NOT NULL DEFAULT 'produzione', esito VARCHAR(4) NOT NULL, nota VARCHAR(1000) NOT NULL DEFAULT '', segnalazione_uuid CHAR(36) NULL, creato DATETIME NOT NULL,
         UNIQUE KEY uk_cole (uuid), KEY k_cole (voce_id, utente_id, creato), CONSTRAINT fk_cole_v FOREIGN KEY (voce_id) REFERENCES col_voci(id) ON DELETE CASCADE,
         CONSTRAINT fk_cole_u FOREIGN KEY (utente_id) REFERENCES utenti(id) ON DELETE SET NULL, CONSTRAINT ck_cole_e CHECK (esito IN ('ok', 'ko', 'nota'))) $T");
-    if ((int)$pdo->query('SELECT COUNT(*) FROM col_voci')->fetchColumn()) return;
+    if ((int)$pdo->query('SELECT COUNT(*) FROM col_voci')->fetchColumn()) return;   // v193: le voci base esistenti si aggiornano in col_193
     $ins = $pdo->prepare("INSERT INTO col_voci (modulo, funzione, titolo, passi, atteso, ruoli, link, ordine, origine, creato, creato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'base', UTC_TIMESTAMP(), 'aggiornamento')");
     foreach (COL_VOCI_BASE as $i => $v) $ins->execute([$v[0], $v[1], $v[2], $v[3], $v[4], $v[5], $v[6], $i + 1]);
 }
@@ -47,17 +48,17 @@ const COL_VOCI_BASE = [
     ['2. Amministrazione', 'Da fare', 'Usare il «Da fare» generale', "Amministrazione › 📝 Da fare: aggiungi una voce, segnala fatta con una nota, riaprila, eliminala.", "Ogni passaggio resta con nome e data; le voci fatte si vedono con il filtro «fatte».", 'admin', '#dafare'],
     ['2. Amministrazione', 'Utenti', 'Assegnare un ruolo a un utente', "Amministrazione › Utenti e accessi: apri un utente, dagli un ruolo in una divisione, salva; poi controlla con «Agisci come».", "L'utente vede le funzioni del nuovo ruolo.", 'admin', '#utenti'],
     ['2. Amministrazione', 'Permessi', 'Cambiare i permessi di un ruolo', "Amministrazione › Ruoli e permessi: cambia un permesso (N, L, M) di una funzione per un ruolo, salva e verifica con «Agisci come».", "Con L la funzione si vede ma non si modifica; con N sparisce dal menu.", 'admin', '#permessi'],
-    ['3. Anagrafiche', 'Fornitori', 'Creare e modificare un fornitore', "Apri Fornitori, crea un fornitore con ragione sociale, partita IVA e indirizzo, salva; riaprilo e cambia un dato.", "Il fornitore si trova con la ricerca; le modifiche restano nello storico.", 'acquisti, amministrazione', '#fornitori'],
-    ['3. Anagrafiche', 'Articoli', 'Creare un articolo e collegare il codice del fornitore', "Apri Articoli, crea un articolo (categoria, unità di misura), aggiungi un fornitore con il suo codice articolo, salva.", "L'articolo compare nella ricerca anche con il codice del fornitore.", 'acquisti, magazzino', '#articoli'],
-    ['4. Magazzino', 'Ricevimento merce', 'Registrare un DDT ricevuto in magazzino', "Magazzino › Ricevimento merce: nuovo DDT, fornitore, ordine se c'è, righe con quantità, controllo integrità; registra.", "La merce entra nel magazzino scelto; il DDT risulta registrato con l'esito dei controlli.", 'magazzino', '#strricevimento'],
+    ['3. Anagrafiche', 'Fornitori', 'Creare e modificare un fornitore', "Anagrafiche › Fornitori: «+ Nuovo fornitore» con ragione sociale, partita IVA e indirizzo, salva; riaprilo e cambia un dato.", "Il fornitore si trova con la ricerca; le modifiche restano nello storico.", 'acquisti, amministrazione', '#fornitori'],
+    ['3. Anagrafiche', 'Articoli', 'Creare un articolo e collegare il codice del fornitore', "Anagrafiche › Articoli: «+ Nuovo articolo» (categoria, unità di misura), aggiungi un fornitore con il suo codice articolo, salva.", "L'articolo compare nella ricerca anche con il codice del fornitore.", 'acquisti, magazzino', '#articoli'],
+    ['4. Magazzino', 'Ricevimento merce', 'Registrare un DDT ricevuto in magazzino', "Operativo › Ricevimento merce (DDT): «📦 DDT ricevuto», fornitore, ordine se c'è, righe con quantità, controllo integrità; registra.", "La merce entra nel magazzino scelto; il DDT risulta registrato con l'esito dei controlli.", 'magazzino', '#strricevimento'],
     ['4. Magazzino', 'Ricevimento merce', 'Ricevere merce con riserva o difforme', "In un ricevimento segna una riga con quantità diversa o merce danneggiata, con nota, e registra.", "La riga resta con riserva e si può aprire una non conformità del fornitore.", 'magazzino', '#strricevimento'],
     ['4. Magazzino', 'Leggi il DDT con l\'IA', 'Proporre le righe del DDT con il pulsante 🤖', "In un ricevimento carica la foto o il PDF di un DDT vero e premi «🤖 Leggi il DDT».", "Compaiono le righe proposte da controllare; nulla si salva finché non registri tu.", 'magazzino', '#strricevimento'],
-    ['4. Magazzino', 'Non conformità', 'Aprire e chiudere una non conformità del fornitore', "Magazzino › Non conformità: apri una NC (da ricevimento o a mano), prepara la PEC (anche con la bozza dell'IA), inviala, poi chiudi la NC con l'esito.", "La NC segue gli stati fino alla chiusura; in prova la PEC finisce nella posta di prova.", 'magazzino, acquisti', '#strnc'],
-    ['4. Magazzino', 'Valutazione fornitori', 'Vedere la valutazione dei fornitori', "Apri la valutazione dei fornitori e controlla punteggio e classe di un fornitore con consegne e NC.", "Il punteggio tiene conto di NC, ritardi e tracciabilità; sotto le consegne minime il fornitore è «non valutabile».", 'acquisti', '#strnc'],
-    ['4. Magazzino', 'Registro di magazzino', 'Controllare il registro e il costo medio ponderato', "Magazzino › Registro: scegli anno e articolo, guarda carichi, scarichi, giacenza e costo medio.", "Il costo medio si aggiorna a ogni carico; i movimenti interni non entrano nel registro.", 'magazzino, amministrazione', '#strregistro'],
-    ['4. Magazzino', 'Inventario', 'Fare un inventario di un magazzino o di un furgone', "Magazzino › Inventario: nuovo inventario, conta gli articoli (anche dall'app), chiudi.", "Le differenze diventano rettifiche di magazzino; il registro si aggiorna.", 'magazzino', '#strinventario'],
-    ['4. Magazzino', 'Etichette QR', 'Stampare le etichette QR', "Magazzino › Inventario › «🏷 Etichette QR»: scegli articoli o furgoni e stampa su A4.", "Le etichette lette con l'app riconoscono l'articolo o il furgone.", 'magazzino', '#strinventario'],
-    ['4. Magazzino', 'Barriere', 'Gestire i codici punzonati delle barriere', "Apri la pagina dei codici punzonati, cerca un codice, guarda i suoi movimenti e il cantiere in cui si trova.", "Ogni codice ha la sua storia di carichi, scarichi e montaggi.", 'magazzino', '#strlotti'],
+    ['4. Magazzino', 'Non conformità', 'Aprire e chiudere una non conformità del fornitore', "Acquisti › Non conformità e valutazione fornitori: apri una NC (dal ricevimento o con «+ Non conformità»), prepara la PEC (anche con la bozza dell'IA), inviala, poi chiudi la NC con l'esito.", "La NC segue gli stati fino alla chiusura; in prova la PEC finisce nella posta di prova.", 'magazzino, acquisti', '#strnc'],
+    ['4. Magazzino', 'Valutazione fornitori', 'Vedere la valutazione dei fornitori', "Acquisti › Non conformità e valutazione fornitori › scheda «Valutazione fornitori»: controlla punteggio e classe di un fornitore con consegne e NC.", "Il punteggio tiene conto di NC, ritardi e tracciabilità; sotto le consegne minime il fornitore è «non valutabile».", 'acquisti', '#strnc'],
+    ['4. Magazzino', 'Registro di magazzino', 'Controllare il registro e il costo medio ponderato', "Operativo › Registro di magazzino: scegli anno e articolo, guarda carichi, scarichi, giacenza e costo medio.", "Il costo medio si aggiorna a ogni carico; i movimenti interni non entrano nel registro.", 'magazzino, amministrazione', '#strregistro'],
+    ['4. Magazzino', 'Inventario', 'Fare un inventario di un magazzino o di un furgone', "Operativo › Inventario: «+ Inventario», conta gli articoli (anche dall'app), chiudi.", "Le differenze diventano rettifiche di magazzino; il registro si aggiorna.", 'magazzino', '#strinventario'],
+    ['4. Magazzino', 'Etichette QR', 'Stampare le etichette QR', "Operativo › Inventario › «🏷 Etichette QR»: scegli articoli o furgoni e stampa su A4.", "Le etichette lette con l'app riconoscono l'articolo o il furgone.", 'magazzino', '#strinventario'],
+    ['4. Magazzino', 'Barriere', 'Gestire i codici punzonati delle barriere', "Operativo › Codici punzonati e tracciabilità: cerca un codice, guarda i suoi movimenti e il cantiere in cui si trova.", "Ogni codice ha la sua storia di carichi, scarichi e montaggi.", 'magazzino', '#strlotti'],
     ['4. Magazzino', 'Mancanze', 'Chiedere l\'acquisto delle mancanze di una lista di prelievo', "In una lista di prelievo con articoli mancanti premi «🛒 Chiedi l'acquisto delle mancanze».", "Nasce la RdA con le quantità mancanti e i capi cantiere dell'area ricevono l'avviso.", 'magazzino', ''],
     ['5. App', 'Accesso', 'Entrare nell\'app e scegliere il PIN', "Sul telefono apri l'app (o https://prova.igsait.com/app/), entra con utente e password, scegli il PIN.", "Vedi la pagina iniziale con le funzioni del tuo ruolo.", 'operai, capisquadra', ''],
     ['5. App', 'Magazzino', 'Caricare il furgone da una lista di prelievo', "App › 🏭 Magazzino: apri la lista, scegli o leggi il QR del furgone, indica le quantità prelevate (anche con «Tutto»), «Carica il furgone».", "Il carico del furgone viene creato e la lista si chiude, anche in parte.", 'magazzino, capisquadra', ''],
@@ -69,6 +70,15 @@ const COL_VOCI_BASE = [
     ['5. App', 'Segnalazioni', 'Segnalare un problema dall\'app', "Nell'app premi 🐞 in alto, descrivi il problema e invia.", "Compare «Segnalazione inviata»; con la segnalazione parte l'immagine della schermata.", 'tutti con l\'app', ''],
 ];
 
+/** v193: «Prova guidata» per le voci (passi con fumetto sul vero schermo): colonna guida (JSON) e percorsi dei menu corretti nelle voci base. */
+function col_193(PDO $pdo): void
+{
+    if (!colonna_esiste('col_voci', 'guida')) $pdo->exec('ALTER TABLE col_voci ADD guida TEXT NULL AFTER atteso');
+    $up = $pdo->prepare("UPDATE col_voci SET guida = ? WHERE titolo = ? AND origine = 'base'");
+    foreach (col_guide() as $t => $g) $up->execute([json_encode($g, JSON_UNESCAPED_UNICODE), $t]);
+    $pp = $pdo->prepare("UPDATE col_voci SET passi = ? WHERE titolo = ? AND origine = 'base'");
+    foreach (COL_VOCI_BASE as $v) $pp->execute([$v[3], $v[2]]);
+}
 function col_ambiente(): string { return amb_prova() ? 'prova' : 'produzione'; }
 function col_uuid(): string { $b = random_bytes(16); $b[6] = chr(ord($b[6]) & 0x0f | 0x40); $b[8] = chr(ord($b[8]) & 0x3f | 0x80); return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($b), 4)); }
 /** Avviso agli amministratori generali (nel database dove nasce la segnalazione). */
@@ -157,7 +167,7 @@ function col_piano(bool $conProva = true): array
     $ult = []; uasort($E, fn($a, $b) => strcmp($a['creato'], $b['creato']));
     foreach ($E as $r) $ult[(int)$r['voce_id']][(int)$r['utente_id'] . '|' . $r['utente']] = ['esito' => $r['esito'], 'nota' => $r['nota'], 'utente' => $r['utente'], 'utenteId' => (int)$r['utente_id'], 'ambiente' => $r['ambiente'], 'quando' => $r['creato'], 'segnalazione' => $r['segnalazione_uuid']];
     return ['voci' => array_map(fn($v) => ['id' => (int)$v['id'], 'modulo' => $v['modulo'], 'funzione' => $v['funzione'], 'titolo' => $v['titolo'], 'passi' => $v['passi'], 'atteso' => $v['atteso'], 'ruoli' => $v['ruoli'],
-        'link' => $v['link'], 'ordine' => (int)$v['ordine'], 'attiva' => (int)$v['attiva'], 'assegnati' => $A[(int)$v['id']] ?? [], 'esiti' => array_values($ult[(int)$v['id']] ?? [])], $V), 'erroreProva' => $err];
+        'link' => $v['link'], 'guida' => json_decode((string)($v['guida'] ?? ''), true) ?: [], 'ordine' => (int)$v['ordine'], 'attiva' => (int)$v['attiva'], 'assegnati' => $A[(int)$v['id']] ?? [], 'esiti' => array_values($ult[(int)$v['id']] ?? [])], $V), 'erroreProva' => $err];
 }
 /** Le voci assegnate a me, con il mio ultimo esito. */
 function col_mie(array $u): array
@@ -165,7 +175,7 @@ function col_mie(array $u): array
     $st = db()->prepare('SELECT v.* FROM col_voci v JOIN col_assegnazioni a ON a.voce_id = v.id WHERE a.utente_id = ? AND v.attiva = 1 ORDER BY v.modulo, v.ordine, v.id'); $st->execute([(int)$u['id']]);
     $E = []; $se = db()->prepare('SELECT * FROM col_esiti WHERE utente_id = ? ORDER BY creato, id'); $se->execute([(int)$u['id']]); foreach ($se as $r) $E[(int)$r['voce_id']] = $r;
     return array_map(fn($v) => ['id' => (int)$v['id'], 'modulo' => $v['modulo'], 'funzione' => $v['funzione'], 'titolo' => $v['titolo'], 'passi' => $v['passi'], 'atteso' => $v['atteso'], 'link' => $v['link'],
-        'esito' => isset($E[(int)$v['id']]) ? ['esito' => $E[(int)$v['id']]['esito'], 'nota' => $E[(int)$v['id']]['nota'], 'quando' => $E[(int)$v['id']]['creato']] : null], $st->fetchAll());
+        'guida' => json_decode((string)($v['guida'] ?? ''), true) ?: [], 'esito' => isset($E[(int)$v['id']]) ? ['esito' => $E[(int)$v['id']]['esito'], 'nota' => $E[(int)$v['id']]['nota'], 'quando' => $E[(int)$v['id']]['creato']] : null], $st->fetchAll());
 }
 /** Quante voci assegnate a me non hanno ancora un esito (per il menu). */
 function col_mie_da_fare(int $uid): int
@@ -207,6 +217,24 @@ function col_foto(string $uuid, string $da): void
     header('Content-Type: ' . (str_ends_with($f, '.png') ? 'image/png' : 'image/jpeg')); header('Cache-Control: private, max-age=3600'); readfile($path); exit;
 }
 
+/* v315: manuali illustrati (pagine HTML con le immagini delle prove guidate), generati da chi fa i rilasci e caricati con aggiorna.php */
+function man_dir(): string { $d = cartella_allegati() . '/manuali'; if (!is_dir($d)) @mkdir($d, 0750, true); return $d; }
+function man_elenco(): array { return json_decode(impostazione('manuali', ''), true) ?: []; }
+function man_carica(array $in): array
+{
+    $slug = (string)($in['slug'] ?? ''); if (!preg_match('/^[a-z0-9-]{2,60}$/', $slug)) throw new RuntimeException('Nome non valido.');
+    $p = (int)($in['parte'] ?? 0); $n = (int)($in['parti'] ?? 0); $dati = base64_decode((string)($in['dati'] ?? ''), true);
+    if ($n < 1 || $n > 100 || $p < 1 || $p > $n || $dati === false) throw new RuntimeException('Pezzo non valido.');
+    $f = man_dir() . "/$slug.html"; if ($p === 1) @unlink("$f.part"); elseif (!is_file("$f.part")) throw new RuntimeException('Manca il pezzo precedente.');
+    file_put_contents("$f.part", $dati, FILE_APPEND); if ($p < $n) return ['ok' => true];
+    if (!hash_equals((string)($in['sha256'] ?? ''), hash_file('sha256', "$f.part"))) { @unlink("$f.part"); throw new RuntimeException('File incompleto.'); }
+    rename("$f.part", $f);
+    $L = array_values(array_filter(man_elenco(), fn($m) => $m['slug'] !== $slug)); $L[] = ['slug' => $slug, 'titolo' => mb_substr((string)($in['titolo'] ?? $slug), 0, 120), 'per' => mb_substr((string)($in['per'] ?? ''), 0, 200), 'byte' => filesize($f), 'aggiornato' => gmdate('Y-m-d H:i:s')];
+    usort($L, fn($a, $b) => strcmp($a['titolo'], $b['titolo']));
+    db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('manuali', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([json_encode($L, JSON_UNESCAPED_UNICODE)]);
+    return ['ok' => true, 'manuali' => count($L)];
+}
+
 function col_api(string $a): void
 {
     $u = richiedi();
@@ -226,6 +254,12 @@ function col_api(string $a): void
             db()->prepare('INSERT INTO col_esiti (uuid, voce_id, utente_id, utente, ambiente, esito, nota, segnalazione_uuid, creato) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())')
                 ->execute([col_uuid(), $v, (int)$u['id'], chi_scrive(), col_ambiente(), $e, mb_substr($nota, 0, 1000), preg_match('/^[0-9a-f-]{36}$/', (string)($in['segnalazione'] ?? '')) ? $in['segnalazione'] : null]);
             json_out(['ok' => true]);
+        case 'man_elenco':
+            json_out(['manuali' => man_elenco()]);
+        case 'man_apri':
+            $s = (string)($_GET['slug'] ?? ''); if (!preg_match('/^[a-z0-9-]{2,60}$/', $s) || !is_file(man_dir() . "/$s.html")) errore('Manuale non trovato.', 404);
+            header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: private, max-age=600'); header("Content-Security-Policy: default-src 'none'; img-src data:; style-src 'unsafe-inline'");
+            readfile(man_dir() . "/$s.html"); exit;
         case 'col_foto':
             if (!aziende_amministrate($u)) { $st = db()->prepare('SELECT 1 FROM col_segnalazioni WHERE uuid = ? AND utente_id = ?'); $st->execute([(string)($_GET['uuid'] ?? ''), (int)$u['id']]); if (!$st->fetchColumn()) errore('Non hai accesso.', 403); }
             col_foto((string)($_GET['uuid'] ?? ''), (string)($_GET['db'] ?? 'qui'));

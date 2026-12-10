@@ -115,6 +115,11 @@ case 'app_rilascio_stato':
     require_once __DIR__ . '/lib/core.php';
     esci(['stato' => appagg_stato(), 'info' => appagg_info()]);
 
+case 'manuale_carica':   // v315: manuale illustrato (HTML con immagini), a pezzi
+    if (!defined('PREVISTO')) define('PREVISTO', 1);
+    require_once __DIR__ . '/lib/core.php';
+    try { esci(man_carica($in)); } catch (Throwable $e) { agg_errore($e->getMessage()); }
+
 case 'col_segnalazioni':   // v313: segnalazioni sul programma (produzione e prova) per chi fa i rilasci; con aggiorna = {uuid, db, stato, risposta, risoltaIn} le aggiorna
     if (!defined('PREVISTO')) define('PREVISTO', 1);
     require_once __DIR__ . '/lib/core.php'; aggiorna_schema();

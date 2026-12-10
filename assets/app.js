@@ -13392,18 +13392,20 @@ async function segnaApri(voce,dopo){
 document.addEventListener("click",e=>{const t=e.target;if(!(t instanceof Element))return;if(t.id==="segnaBtn")segnaApri();if(t.id==="umCollaudo")showView("mycollaudo")});
 
 /* ===== v313: 📋 Il mio collaudo (voci assegnate e mie segnalazioni) ===== */
-async function mcApri(){try{S.mc=await api("col_mie");mcRender()}catch(err){$("mycBox").innerHTML=`<div class="card"><p class="note">${esc(err.message)}</p></div>`}}
+async function mcApri(){try{const [a,m]=await Promise.all([api("col_mie"),api("man_elenco").catch(()=>({manuali:[]}))]);S.mc=a;S.mc.manuali=m.manuali;mcRender()}catch(err){$("mycBox").innerHTML=`<div class="card"><p class="note">${esc(err.message)}</p></div>`}}
 function colStatoPill(s){const C={aperta:"warn",in_lavorazione:"warn",risolta:"ok",non_errore:"",doppia:""},N={aperta:"aperta",in_lavorazione:"in lavorazione",risolta:"risolta",non_errore:"non è un errore",doppia:"già segnalata"};return `<span class="pill ${C[s]||""}">${N[s]||s}</span>`}
 function mcRender(){const D=S.mc,mod=[...new Set(D.voci.map(v=>v.modulo))],fatte=D.voci.filter(v=>v.esito).length,E={ok:"✅",ko:"❌",nota:"📝"};
-  $("mycBox").innerHTML=`<div class="card"><h2 style="margin:0 0 6px">📋 Il mio collaudo</h2>
+  const M=D.manuali||[];
+  $("mycBox").innerHTML=`${M.length?`<div class="card"><h2 style="margin:0 0 6px">📘 Manuali</h2><p class="note">Guide illustrate passo passo, con le immagini del programma: si aprono in una nuova scheda e si stampano o si salvano in PDF.</p>${M.map(m=>`<a class="btn small" style="margin:3px" href="api.php?a=man_apri&slug=${encodeURIComponent(m.slug)}" target="_blank" rel="noopener">📘 ${esc(m.titolo)}</a>`).join("")}</div>`:""}<div class="card"><h2 style="margin:0 0 6px">📋 Il mio collaudo</h2>
    <p class="note">Le prove del programma che ti sono state assegnate: segui «Cosa fare», controlla «Cosa deve succedere» e segna l'esito. ${D.ambiente==="prova"?"Sei nell'ambiente di prova: puoi provare tutto senza paura, i dati veri non cambiano.":"<b>Sei in produzione</b>: le prove conviene farle nell'ambiente di prova (https://prova.igsait.com)."} ${D.voci.length?`Fatte ${fatte} su ${D.voci.length}.`:"Per ora non hai prove assegnate."}</p>
    ${mod.map(m=>`<h3 style="margin:14px 0 4px">${esc(m)}</h3>${D.voci.filter(v=>v.modulo===m).map(v=>`<div style="border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0">
      <div class="rowflex"><b>${v.esito?E[v.esito.esito]+" ":""}${esc(v.titolo)}</b>${v.link?`<a href="${esc(v.link)}">apri la pagina ›</a>`:""}</div>
      <p style="margin:4px 0"><span class="note">Cosa fare:</span> ${esc(v.passi)}</p><p style="margin:4px 0"><span class="note">Cosa deve succedere:</span> ${esc(v.atteso)}</p>
      ${v.esito?`<p class="note">Ultimo esito: ${E[v.esito.esito]} ${esc(itDateTime(v.esito.quando))}${v.esito.nota?" · "+esc(v.esito.nota):""}</p>`:""}
-     <div class="actions"><button class="btn small" type="button" data-mce="ok" data-v="${v.id}">✅ Funziona</button><button class="btn small" type="button" data-mce="ko" data-v="${v.id}">❌ Non va</button><button class="btn small" type="button" data-mce="nota" data-v="${v.id}">📝 Nota</button></div></div>`).join("")}`).join("")}</div>
+     <div class="actions">${(v.guida||[]).length?`<button class="btn small primary" type="button" data-guida="${v.id}">🎓 Guidami</button>`:""}<button class="btn small" type="button" data-mce="ok" data-v="${v.id}">✅ Funziona</button><button class="btn small" type="button" data-mce="ko" data-v="${v.id}">❌ Non va</button><button class="btn small" type="button" data-mce="nota" data-v="${v.id}">📝 Nota</button></div></div>`).join("")}`).join("")}</div>
    <div class="card"><h2 style="margin:0 0 6px">🐞 Le mie segnalazioni</h2>${D.segnalazioni.length?D.segnalazioni.map(s=>`<div style="border-bottom:1px solid var(--line);padding:6px 0">${colStatoPill(s.stato)} <span class="note">${esc(itDateTime(s.creato))} · ${esc(s.titoloPagina||s.pagina)}${s.voce?" · "+esc(s.voce):""}</span><br>${esc(s.testo)}${s.risposta?`<br><b>Risposta:</b> ${esc(s.risposta)}${s.risoltaIn?" (versione "+esc(s.risoltaIn)+")":""}`:""}</div>`).join(""):'<p class="note">Nessuna. Per segnalare usa 🐞 in basso a sinistra, da qualsiasi pagina.</p>'}</div>`}
-$("mycBox").addEventListener("click",async e=>{const b=e.target.closest("button[data-mce]");if(!b)return;const id=+b.dataset.v,v=S.mc.voci.find(x=>x.id===id),es=b.dataset.mce;
+$("mycBox").addEventListener("click",async e=>{const g=e.target.closest("button[data-guida]");if(g){const v=S.mc.voci.find(x=>x.id===+g.dataset.guida);guidaAvvia(v.titolo,v.guida,()=>showView("mycollaudo"));return}
+  const b=e.target.closest("button[data-mce]");if(!b)return;const id=+b.dataset.v,v=S.mc.voci.find(x=>x.id===id),es=b.dataset.mce;
   if(es==="ko"){segnaApri(v,async uuid=>{try{await api("col_esito",{voceId:id,esito:"ko",nota:"",segnalazione:uuid});mcApri()}catch(err){toast(err.message)}});return}
   let nota="";if(es==="nota"){nota=prompt("Nota:","");if(!nota)return}
   try{await api("col_esito",{voceId:id,esito:es,nota});toast(es==="ok"?"Segnato: funziona":"Nota salvata");mcApri()}catch(err){toast(err.message)}});
@@ -13428,13 +13430,14 @@ function colRender(){const C=S.col,A=C.s,P=C.p,T=A.tipi||{};
       <label class="wide">Risposta a chi ha segnalato<textarea data-cris="${s.uuid}" rows="2">${esc(s.risposta)}</textarea></label><div class="actions wide"><button class="btn small primary" type="button" data-csalva="${s.uuid}" data-db="${s.db}">Salva</button>${s.aggiornatoDa?`<span class="note">ultimo aggiornamento: ${esc(s.aggiornatoDa)}, ${esc(itDateTime(s.aggiornato))}</span>`:""}</div></div></div></details>`).join("")||'<p class="note">Nessuna segnalazione.</p>'}`
    :`<div class="rowflex" style="margin:6px 0"><select id="colMod" data-nosearch="1"><option value="">tutti i moduli</option>${mods.map(m=>`<option ${m===C.mod?"selected":""}>${esc(m)}</option>`).join("")}</select><span class="actions"><button class="btn small" type="button" id="colAssegna">👥 Assegna le voci visibili…</button><button class="btn small" type="button" id="colNuova">+ Nuova voce</button></span></div>
     <table class="tbl" style="width:100%;margin-bottom:8px"><thead><tr><th>Modulo</th><th class="num">Voci</th><th class="num">Assegnazioni</th><th class="num">✅</th><th class="num">❌</th></tr></thead><tbody>${mods.map(m=>{const x=prog(m);return `<tr><td>${esc(m)}</td><td class="num">${x.n}</td><td class="num">${x.as}</td><td class="num">${x.ok}</td><td class="num">${x.ko}</td></tr>`}).join("")}</tbody></table>
-    ${V.map(v=>`<div style="border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;${v.attiva?"":"opacity:.55"}"><div class="rowflex"><b>${esc(v.titolo)}</b><span class="actions"><button class="btn small" type="button" data-cved="${v.id}">✏️</button><button class="btn small danger" type="button" data-cvdel="${v.id}">✕</button></span></div>
+    ${V.map(v=>`<div style="border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0;${v.attiva?"":"opacity:.55"}"><div class="rowflex"><b>${esc(v.titolo)}</b><span class="actions">${(v.guida||[]).length?`<button class="btn small" type="button" data-cgui="${v.id}" title="Prova guidata">🎓</button>`:""}<button class="btn small" type="button" data-cved="${v.id}">✏️</button><button class="btn small danger" type="button" data-cvdel="${v.id}">✕</button></span></div>
      <p class="note" style="margin:2px 0">${esc(v.modulo)}${v.funzione?" · "+esc(v.funzione):""}${v.ruoli?" · per: "+esc(v.ruoli):""}${v.link?" · "+esc(v.link):""}</p>
      <p style="margin:4px 0"><span class="note">Cosa fare:</span> ${esc(v.passi)}</p><p style="margin:4px 0"><span class="note">Cosa deve succedere:</span> ${esc(v.atteso)}</p>
      <p class="note" style="margin:4px 0">Assegnata a: ${v.assegnati.length?v.assegnati.map(a=>{const e=v.esiti.find(x=>x.utenteId===a.id);return esc(a.nome)+(e?" "+({ok:"✅",ko:"❌",nota:"📝"}[e.esito])+(e.ambiente==="prova"?"🧪":""):" ⏳")}).join(", "):"nessuno"}</p></div>`).join("")}`}</div>`}
 $("colBox").addEventListener("change",e=>{const t=e.target;if(t.id==="colSt"){S.col.stato=t.value;colRender()}if(t.id==="colMod"){S.col.mod=t.value;colRender()}});
 $("colBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const C=S.col;
   if(b.dataset.tab){C.tab=b.dataset.tab;colRender();return}
+  if(b.dataset.cgui){const v=C.p.voci.find(x=>x.id===+b.dataset.cgui);guidaAvvia(v.titolo,v.guida,()=>showView("collaudo"));return}
   if(b.dataset.csalva){const u=b.dataset.csalva,q=s=>document.querySelector(`[${s}="${u}"]`);try{await api("col_aggiorna",{uuid:u,db:b.dataset.db,stato:q("data-cst").value,risposta:q("data-cris").value,risoltaIn:q("data-cver").value});toast("Salvato: chi ha segnalato riceve l'avviso");colApri()}catch(err){toast(err.message)}return}
   if(b.dataset.cvdel){if(!(await ask("Eliminare questa voce del collaudo (anche assegnazioni ed esiti)?","Elimina")))return;try{await api("col_voce_elimina",{id:+b.dataset.cvdel});colApri()}catch(err){toast(err.message)}return}
   if(b.dataset.cved||b.id==="colNuova"){const v=b.dataset.cved?C.p.voci.find(x=>x.id===+b.dataset.cved):{modulo:C.mod||"",funzione:"",titolo:"",passi:"",atteso:"",ruoli:"",link:"",attiva:1},g=sgmDlg("colVDlg","min(720px,96vw)");
@@ -13487,3 +13490,31 @@ $("asBox").addEventListener("click",async e=>{const t=e.target;
   if(b.dataset.asc){const tp=b.dataset.asc;if(tp==="ricarica"&&!(await ask("Ricaricare l'app sul telefono?","Ricarica")))return;
     if(tp==="messaggio"&&!$("asMsg").value.trim()){toast("Scrivi il messaggio");return}
     try{await api("ass_comando",{id:S.as.id,tipo:tp,dati:tp==="messaggio"?$("asMsg").value:""});if(tp==="messaggio")$("asMsg").value="";toast("Comando inviato")}catch(err){toast(err.message)}}});
+
+/* ===== v315: 🎓 Prova guidata: fumetti passo passo sul vero schermo =====
+   Ogni passo: {t: testo, sel: elemento da evidenziare, menu: vista da indicare nel menu (si apre il gruppo), vai: vista da aprire, apri: menu da aprire}.
+   Se l'elemento non c'è (permessi, pagina vuota) il fumetto compare al centro con il testo. Non si salva nulla. */
+function guidaAvvia(titolo,passi,fine){if(!passi||!passi.length)return;S.guida={titolo,passi,i:0,fine};setTimeout(guidaPasso,30)}   // dopo il clic che la avvia (che altrimenti chiuderebbe il menu appena aperto)
+function guidaChiudi(finita){const g=S.guida;S.guida=null;["guidaOv","guidaBub"].forEach(id=>{const x=$(id);if(x)x.remove()});document.querySelectorAll("nav.tabs .grp.open").forEach(x=>x.classList.remove("open"));$("umMenu")&&$("umMenu").classList.remove("open");if(finita&&g&&g.fine)g.fine()}
+async function guidaPasso(){const G=S.guida;if(!G)return;const p=G.passi[G.i];
+  document.querySelectorAll("nav.tabs .grp.open").forEach(x=>x.classList.remove("open"));$("umMenu").classList.remove("open");
+  if(p.vai&&!$("v-"+p.vai).classList.contains("active"))showView(p.vai);
+  let el=null;
+  if(p.menu){const vis=()=>[...document.querySelectorAll(`nav.tabs button[data-view="${p.menu}"]`)].find(x=>{const g=x.closest(".grp");return (g?g.offsetParent:x.offsetParent)!==null});
+    if(!vis()){showView(p.menu);await new Promise(r=>setTimeout(r,300))}   // il menu giusto si vede solo nella sua divisione: prima ci si va
+    const it=vis(),grp=it&&it.closest(".grp");if(grp)grp.classList.add("open");el=it||null;await new Promise(r=>setTimeout(r,60))}
+  if(p.apri)$(p.apri.slice(1))&&$(p.apri.slice(1)).classList.add("open");
+  if(!el&&p.sel){for(let k=0;k<25&&!el;k++){el=[...document.querySelectorAll(p.sel)].find(x=>x.offsetParent!==null)||null;if(!el)await new Promise(r=>setTimeout(r,200))}}
+  let ov=$("guidaOv"),bub=$("guidaBub");if(!ov){ov=document.createElement("div");ov.id="guidaOv";document.body.appendChild(ov)}if(!bub){bub=document.createElement("div");bub.id="guidaBub";document.body.appendChild(bub)}
+  if(el){el.scrollIntoView({block:"center",behavior:"instant"});await new Promise(r=>setTimeout(r,80))}
+  let r=el?el.getBoundingClientRect():null;if(r&&r.width<2&&r.height<2){r=null;el=null}
+  if(r){ov.style.cssText=`left:${r.left-6}px;top:${r.top-6}px;width:${r.width+12}px;height:${r.height+12}px`;ov.className="on"}else{ov.className="";ov.style.cssText=""}
+  bub.innerHTML=`<div class="note">🎓 ${esc(G.titolo)} · ${G.i+1}/${G.passi.length}</div><p>${esc(p.t||"")}</p>${el||!p.sel?"":`<p class="note">(questo elemento qui non c'è: forse il tuo ruolo non lo prevede o la pagina è vuota)</p>`}
+   <div class="actions"><button class="btn small" type="button" data-gu="esci">Esci</button>${G.i?`<button class="btn small" type="button" data-gu="ind">◀ Indietro</button>`:""}<button class="btn small primary" type="button" data-gu="av">${G.i<G.passi.length-1?"Avanti ▶":"Fine ✓"}</button></div>`;
+  const W=Math.min(340,innerWidth-20);bub.style.width=W+"px";
+  if(r){const sotto=r.bottom+14+160<innerHeight;bub.style.top=(sotto?r.bottom+14:Math.max(10,r.top-14-bub.offsetHeight))+"px";bub.style.left=Math.max(10,Math.min(innerWidth-W-10,r.left))+"px";bub.style.transform=""}
+  else{bub.style.top="50%";bub.style.left="50%";bub.style.transform="translate(-50%,-50%)"}}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-gu]");if(!b||!S.guida)return;e.stopPropagation();const G=S.guida;
+  if(b.dataset.gu==="esci")return guidaChiudi(false);if(b.dataset.gu==="ind"){G.i=Math.max(0,G.i-1);return guidaPasso()}
+  if(G.i<G.passi.length-1){G.i++;guidaPasso()}else{guidaChiudi(true);toast("Prova guidata finita: ora prova tu e segna l'esito")}},true);
+window.addEventListener("resize",()=>{if(S.guida)guidaPasso()});

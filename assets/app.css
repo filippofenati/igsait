@@ -965,3 +965,9 @@ body.amb-prova [data-view="prova"],body:not(.amb-prova) [data-view="postaprova"]
 #segnaBtn{position:fixed;left:14px;bottom:14px;z-index:1500;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18);font-size:22px;cursor:pointer;padding:0}
 #segnaBtn:hover{transform:scale(1.08)}#segnaBtn[hidden]{display:none}
 @media print{#segnaBtn,#ambBar{display:none!important}}
+
+/* v315: prova guidata */
+#guidaOv{position:fixed;z-index:3000;pointer-events:none;border-radius:10px;display:none}
+#guidaOv.on{display:block;box-shadow:0 0 0 4px #ffb703,0 0 0 9999px rgba(0,0,0,.38);transition:all .25s}
+#guidaBub{position:fixed;z-index:3001;background:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.3);padding:12px 14px;border-top:5px solid #ffb703}
+#guidaBub p{margin:6px 0}
