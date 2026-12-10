@@ -18,6 +18,7 @@ Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto
   - Accesso e ambiente, Amministrazione, Anagrafiche, Magazzino.
   - **«L'app IGSA lavoro sul telefono»:** accesso e PIN, pagina iniziale, 🐞, Telefono e aiuto, assistenza, aggiornamenti.
 - I manuali si rigenerano a ogni rilascio, partendo dalle stesse guide.
+- **Assegnazioni del collaudo:** quelle fatte in produzione vanno subito anche nella prova, con l'avviso, e quelle fatte in prova si salvano a ogni copia. Le 266 assegnazioni di oggi sono già nella prova.
 
 ## v314 — 10/12/2026 — Assistenza da remoto dentro l'app (app 1.30.0)
 

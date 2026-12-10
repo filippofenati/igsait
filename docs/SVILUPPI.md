@@ -12,7 +12,7 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
   - `col_193`: colonna `col_voci.guida` (JSON dei passi `{t, sel, menu, vai, apri}`), guide da `lib/modelli/collaudo_guide.json` (`col_guide`), passi delle voci base aggiornati;
   - `guida` in `col_piano` e `col_mie`;
   - manuali: `man_dir`, `man_elenco` (impostazione `manuali`), `man_carica` (a pezzi, con sha256), API `man_elenco` e `man_apri` (HTML con CSP che ammette solo immagini data: e stili in linea).
-- aggiorna.php: `manuale_carica`.
+- aggiorna.php: `manuale_carica`, `col_sincronizza` (`col_sincronizza_assegnazioni`: unione delle assegnazioni tra produzione e prova); `col_assegna` scrive anche nella prova; `col_importa_da_prova` importa anche le assegnazioni.
 - JS: `guidaAvvia`, `guidaPasso`, `guidaChiudi`:
   - il menu si apre dopo essere andati nella divisione giusta; avvio differito, così il clic che lo avvia non chiude il menu;
   - evidenziazione `#guidaOv` e fumetto `#guidaBub`;

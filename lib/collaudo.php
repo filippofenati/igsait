@@ -204,7 +204,23 @@ function col_importa_da_prova(): array
         if (!isset($V[(int)$r['voce_id']])) continue; $r['utente_id'] = $r['utente_id'] !== null && isset($U[(int)$r['utente_id']]) ? $r['utente_id'] : null;
         $ie->execute(array_values($r)); $n['esiti'] += $ie->rowCount();
     }
+    $V2 = $V; $ia = db()->prepare('INSERT IGNORE INTO col_assegnazioni (voce_id, utente_id, assegnato_da, creato) VALUES (?, ?, ?, ?)');   // v315: anche le assegnazioni fatte in prova
+    foreach ($p->query('SELECT voce_id, utente_id, assegnato_da, creato FROM col_assegnazioni')->fetchAll(PDO::FETCH_NUM) as $r) if (isset($V2[(int)$r[0]], $U[(int)$r[1]])) $ia->execute($r);
     return $n;
+}
+/** v315: assegnazioni uguali in produzione e in prova (unione: quelle fatte in un ambiente vanno anche nell'altro). Solo dalla produzione. */
+function col_sincronizza_assegnazioni(): array
+{
+    $P = prova_db_lettura(); if (!$P || !$P->query("SHOW TABLES LIKE 'col_assegnazioni'")->fetchColumn()) return ['ok' => false, 'motivo' => 'prova non raggiungibile'];
+    $V = array_flip(array_map('intval', db()->query('SELECT id FROM col_voci')->fetchAll(PDO::FETCH_COLUMN))); $U = array_flip(array_map('intval', db()->query('SELECT id FROM utenti')->fetchAll(PDO::FETCH_COLUMN)));
+    $VP = array_flip(array_map('intval', $P->query('SELECT id FROM col_voci')->fetchAll(PDO::FETCH_COLUMN))); $UP = array_flip(array_map('intval', $P->query('SELECT id FROM utenti')->fetchAll(PDO::FETCH_COLUMN)));
+    $n = ['allaProva' => 0, 'dallaProva' => 0];
+    $q = 'SELECT voce_id, utente_id, assegnato_da, creato FROM col_assegnazioni';
+    $iP = $P->prepare('INSERT IGNORE INTO col_assegnazioni (voce_id, utente_id, assegnato_da, creato) VALUES (?, ?, ?, ?)');
+    foreach (db()->query($q)->fetchAll(PDO::FETCH_NUM) as $r) if (isset($VP[(int)$r[0]], $UP[(int)$r[1]])) { $iP->execute($r); $n['allaProva'] += $iP->rowCount(); }
+    $iQ = db()->prepare('INSERT IGNORE INTO col_assegnazioni (voce_id, utente_id, assegnato_da, creato) VALUES (?, ?, ?, ?)');
+    foreach ($P->query($q)->fetchAll(PDO::FETCH_NUM) as $r) if (isset($V[(int)$r[0]], $U[(int)$r[1]])) { $iQ->execute($r); $n['dallaProva'] += $iQ->rowCount(); }
+    return ['ok' => true] + $n;
 }
 /** Immagine di una segnalazione (dal database e dalla cartella dove sta). */
 function col_foto(string $uuid, string $da): void
@@ -288,6 +304,11 @@ function col_api(string $a): void
             $pdo = db(); $q = $togli ? $pdo->prepare('DELETE FROM col_assegnazioni WHERE voce_id = ? AND utente_id = ?') : $pdo->prepare('INSERT IGNORE INTO col_assegnazioni (voce_id, utente_id, assegnato_da, creato) VALUES (?, ?, ?, UTC_TIMESTAMP())');
             $n = 0; foreach ($V as $v) foreach ($U as $x) { $q->execute($togli ? [$v, $x] : [$v, $x, $chi]); $n += $q->rowCount(); }
             if (!$togli && $n) { $ins = $pdo->prepare("INSERT INTO notifiche (utente_id, ts, link, testo) VALUES (?, UTC_TIMESTAMP(), '#mycollaudo', ?)"); foreach ($U as $x) $ins->execute([$x, '📋 Hai nuove prove da fare nel collaudo del programma (' . count($V) . ' voci).']); }
+            if (!amb_prova() && ($P = prova_db_lettura())) try {   // v315: le stesse assegnazioni anche nella prova, dove si fanno le prove (con l'avviso)
+                $qp = $togli ? $P->prepare('DELETE FROM col_assegnazioni WHERE voce_id = ? AND utente_id = ?') : $P->prepare('INSERT IGNORE INTO col_assegnazioni (voce_id, utente_id, assegnato_da, creato) VALUES (?, ?, ?, UTC_TIMESTAMP())');
+                foreach ($V as $v) foreach ($U as $x) $qp->execute($togli ? [$v, $x] : [$v, $x, $chi]);
+                if (!$togli) { $np = $P->prepare("INSERT INTO notifiche (utente_id, ts, link, testo) VALUES (?, UTC_TIMESTAMP(), '#mycollaudo', ?)"); foreach ($U as $x) $np->execute([$x, '📋 Hai nuove prove da fare nel collaudo del programma (' . count($V) . ' voci).']); }
+            } catch (Throwable $e) { }
             registra('col_assegna', ($togli ? 'tolte ' : '') . "$n assegnazioni"); json_out(['ok' => true, 'n' => $n]);
     }
 }

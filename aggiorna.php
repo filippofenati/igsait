@@ -120,6 +120,11 @@ case 'manuale_carica':   // v315: manuale illustrato (HTML con immagini), a pezz
     require_once __DIR__ . '/lib/core.php';
     try { esci(man_carica($in)); } catch (Throwable $e) { agg_errore($e->getMessage()); }
 
+case 'col_sincronizza':   // v315: assegnazioni del collaudo uguali in produzione e in prova
+    if (!defined('PREVISTO')) define('PREVISTO', 1);
+    require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    esci(col_sincronizza_assegnazioni());
+
 case 'col_segnalazioni':   // v313: segnalazioni sul programma (produzione e prova) per chi fa i rilasci; con aggiorna = {uuid, db, stato, risposta, risoltaIn} le aggiorna
     if (!defined('PREVISTO')) define('PREVISTO', 1);
     require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
