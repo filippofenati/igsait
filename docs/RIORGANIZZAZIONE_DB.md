@@ -205,6 +205,11 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
   - `nc_fornitori`: NC con origine (ricevimento con `arrivo_id` unico, o manuale con documento facoltativo), caso della P05, PEC (`pec_id` nel registro PEC), chiusura. Fornitore, DDT, righe e misure si leggono dalle tabelle collegate, senza copie.
   - Le misure sono righe della tabella unica `azioni_correttive` (origine «fornitore», `nc_id`, `md_id` del reso).
   - `forn_qualifiche`: storico delle qualifiche decise (con punteggio e classe del momento); la qualifica attuale è l'ultima riga. Il punteggio si calcola sempre dai dati.
+- v188 (`reg_tabelle`, lib/registro.php): registro di magazzino e inventario.
+  - Il registro non ha tabelle sue: si calcola da `str_movimenti` e dai prezzi delle righe dei documenti.
+  - `mag_chiusure` e `mag_cmp`: alla chiusura dell'anno si fissano quantità e valori (base dell'anno dopo, non più ricalcolati perché i documenti dell'anno sono bloccati).
+  - `mag_inventari` e `mag_inventario_righe`: sessioni e conteggi. La conferma genera i documenti RI: le rettifiche sono movimenti come gli altri.
+  - `articoli.inventario`: l'articolo entra nel registro e negli inventari.
 
   La segnaletica della squadra si calcola; nella RM entra come righe del documento, che è il suo posto.
 - v171 (`anac_tabelle`, lib/anac.php): `anac_cig`, `anac_categorie`, `anac_aggiudicatari` (copia dei dati aperti di ANAC solo per i nostri CIG, sostituita a ogni caricamento), `anac_file` (registro dei caricamenti). Le proposte non si salvano: si calcolano dal confronto con `contratto_qualifiche`; applicate, diventano righe di `contratto_qualifiche`.

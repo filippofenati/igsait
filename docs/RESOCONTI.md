@@ -2,6 +2,40 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v305 — 10/12/2026 — Registro di magazzino (costo medio ponderato), inventario anche dall'app, chiusura dell'anno
+
+- **Nessuna doppia registrazione:** il registro non si compila. Si legge dai movimenti che i documenti registrano già: DDT del fornitore, prelievi e carichi del furgone, scarichi dalla prestazione, rientri, resi, rettifiche d'inventario. Se un documento cambia, cambia il registro.
+- **Magazzino › Registro di magazzino**, per anno e per singolo articolo:
+  - giacenza iniziale, carichi, scarichi, giacenza finale, costo medio e valore;
+  - cliccando l'articolo si vedono i movimenti: data, documento (con il numero del DDT del fornitore), causale, fornitore, codice punzonato, carico, scarico, giacenza progressiva, prezzo di acquisto;
+  - avvisi per giacenze negative, prezzi provvisori e carichi senza prezzo;
+  - Excel (riepilogo e registro) e stampa con le pagine numerate per anno.
+- **Perimetro:**
+  - magazzini e furgoni sono giacenza, e i passaggi fra loro non compaiono;
+  - il cantiere è consumo (scarico);
+  - il fornitore è carico, il reso al fornitore è scarico;
+  - la consegna diretta del fornitore in cantiere non passa dalla giacenza.
+- **Valore a costo medio ponderato annuale** (OIC 13, art. 92 TUIR), spiegato nel riquadro «Come funziona» con un esempio:
+  - prezzo della fattura del fornitore collegata al DDT, al netto dello sconto;
+  - finché manca la fattura vale il prezzo dell'ordine, segnato «provvisorio»;
+  - le spese accessorie della fattura non sono ripartite sugli articoli.
+- **Articoli:** nuova spunta «📦 Nel registro di magazzino e nell'inventario». Come chiesto, la proposta iniziale è:
+  - dentro gli articoli che generano movimenti;
+  - fuori, per ora, segnaletica di cantiere, DPI e attrezzature (da approfondire).
+- **Magazzino › Inventario:** si apre un inventario per un magazzino o un furgone a una data, periodico oppure **iniziale**. L'iniziale chiede anche il costo unitario, che diventa il valore della giacenza iniziale.
+  - I conteggi si sommano (zone diverse).
+  - Il confronto mostra contato, giacenza del programma alla data e differenza.
+  - La conferma crea le rettifiche d'inventario in aumento e in diminuzione, anche per codice punzonato. Per i furgoni ci sono due causali nuove.
+- **App 1.26.0, «📋 Inventario»** per chi ha la nuova funzione dell'app «Conteggi degli inventari» (di base magazzino e titolare):
+  - scegli l'inventario aperto;
+  - cerchi l'articolo (anche per codice del fornitore);
+  - scrivi la quantità, il codice punzonato per le barriere e il costo per l'inventario iniziale;
+  - i conteggi partono anche quando torna la rete.
+- **Chiusura dell'anno** (nuovo permesso «Amministrazione: registro di magazzino e chiusura dell'anno», di base amministrazione e titolare):
+  - fissa quantità e valori finali di ogni articolo, che diventano l'iniziale dell'anno dopo;
+  - da quel momento ogni documento con data nell'anno chiuso è bloccato: DDT, prelievi, prestazioni, rettifiche;
+  - si chiude solo un anno finito, dopo il precedente, senza inventari aperti; con giacenze negative serve una conferma.
+
 ## v304 — 10/12/2026 — Non conformità dei fornitori (P05) e valutazione dei fornitori
 
 - **Acquisti › Non conformità e valutazione fornitori.**

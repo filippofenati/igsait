@@ -598,7 +598,7 @@ function app_api(string $a): void
     app_cors();
     $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
-    $post = ['app_ddt', 'app_rda_salva', 'app_art_ia', 'app_art_scelta', 'app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
+    $post = ['app_inv_conta', 'app_ddt', 'app_rda_salva', 'app_art_ia', 'app_art_scelta', 'app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
     if ($a === 'app_accedi') app_accedi();
     if ($a === 'app_attiva') errore('Da questa versione si entra con utente e password: aggiorna l\'app e chiedi utente e password all\'ufficio.');
@@ -623,6 +623,15 @@ function app_api(string $a): void
             $st->execute([$az, "%$q%", "%$q%", "%$q%", "%$q%"]);
             json_out(['cantieri' => array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 80)], $st->fetchAll())]);
         case 'app_sync': json_out(app_sync($d, $disp));
+        case 'app_inv_cerca':   // 1.26.0: inventario dal telefono
+            app_richiedi($d, 'inventario'); json_out(['articoli' => inv_cerca($az, (string)($_GET['q'] ?? ''))]);
+        case 'app_inv_conta':
+            app_richiedi($d, 'inventario'); $in = input(); $uuid = (string)($in['uuid'] ?? ''); if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('Conteggio non valido.');
+            $i = db()->query('SELECT * FROM mag_inventari WHERE id = ' . (int)($in['inventarioId'] ?? 0) . " AND azienda_id = $az")->fetch(); if (!$i) errore('Inventario non trovato.');
+            $chi = (string)db()->query('SELECT username FROM utenti WHERE id = ' . (int)$disp['utente_id'])->fetchColumn();
+            $q = numero_dec_o_null($in['quantita'] ?? null, 'Quantità', 9999999, 3); if ($q === null) errore('Indica la quantità.');
+            $rid = inv_conta($i, (int)($in['articoloId'] ?? 0), (float)$q, (string)($in['lotto'] ?? ''), numero_dec_o_null($in['costo'] ?? null, 'Costo unitario', 99999999, 5), (string)($in['nota'] ?? ''), $chi, 'app', $uuid);
+            json_out(['ok' => true, 'id' => $rid]);
         case 'app_ddt':   // 1.25.0: DDT ricevuto (foto del DDT, magazzino o cantiere, controlli di chi riceve): va al magazziniere
             if (!function_exists('ric_attivo') || !ric_attivo()) errore('Funzione non ancora attiva.');
             $uuid = (string)($_POST['uuid'] ?? ''); if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('DDT non valido.');
@@ -856,6 +865,7 @@ function app_stato(array $d, array $disp): array
         'aperta' => $ap ? ['ora' => pr_locale($ap['quando'], 'H:i'), 'giorno' => pr_locale($ap['quando'], 'Y-m-d'), 'quando' => gmdate('c', strtotime($ap['quando'] . ' UTC')), 'cantiereId' => (int)($ap['cantiere_id'] ?? 0), 'cantiere' => $ap['codice'] ?? ''] : null,
         'timbratureOggi' => array_map(fn($t) => ['tipo' => $t['tipo'], 'ora' => pr_locale($t['quando'], 'H:i'), 'cantiere' => $t['codice'] ?? '', 'esito' => $t['esito'], 'distanza' => $t['distanza'] === null ? null : (int)$t['distanza']], $st->fetchAll()),
         'squadre' => tb_squadre($dip), 'squadreDomani' => tb_squadre($dip, $domani),
+        'inventari' => in_array('inventario', $F, true) && function_exists('inv_aperti') ? inv_aperti($az) : [],   // 1.26.0
         'ddtMagazzini' => function_exists('ric_attivo') && ric_attivo() ? array_map(fn($m) => [(int)$m['id'], $m['nome']], db()->query("SELECT id, nome FROM str_magazzini WHERE azienda_id = $az AND attivo = 1 ORDER BY centrale DESC, nome")->fetchAll()) : null,   // 1.25.0: DDT ricevuto
         'programmazione' => in_array('programmazione', $F, true) ? [$oggi => app_prog($d, $oggi), $domani => app_prog($d, $domani)] : (object)[],
         'cantieri' => $prog ?: $rec, 'programmati' => $prog ? 1 : 0, 'recenti' => $rec,

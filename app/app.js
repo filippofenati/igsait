@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.25.0";
+const VERSIONE = "1.26.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -250,7 +250,7 @@ async function sincronizza() {
   try {
     S.coda = await DB.tutti("coda");
     const da = S.coda.filter(x => x.stato !== "errore").sort((a, b) => a.quando.localeCompare(b.quando));
-    const ev = da.filter(x => x.tipo !== "ddt" && x.tipo !== "anomalia" && x.tipo !== "foto" && x.tipo !== "spesa" && x.tipo !== "solcontrollo" && x.tipo !== "visita");
+    const ev = da.filter(x => x.tipo !== "inventario" && x.tipo !== "ddt" && x.tipo !== "anomalia" && x.tipo !== "foto" && x.tipo !== "spesa" && x.tipo !== "solcontrollo" && x.tipo !== "visita");
     if (ev.length) {
       const r = await api("app_sync", { body: { eventi: ev.map(x => ({ uuid: x.uuid, tipo: x.tipo, quando: x.quando, ...x.dati })) } });
       for (const e of r.esiti) {
@@ -276,6 +276,10 @@ async function sincronizza() {
       const fd = new FormData(); fd.append("uuid", x.uuid); fd.append("dati", JSON.stringify(x.dati)); (x.foto || []).forEach((f, i) => fd.append("foto[]", f, `foto${i + 1}.jpg`));
       if (x.firmaP) fd.append("firmaP", x.firmaP, "firma_preposto.png"); if (x.firmaI) fd.append("firmaI", x.firmaI, "firma_ispettore.png");
       try { const r = await api("app_vs_salva", { form: fd, tempo: 180000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
+      catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
+    }
+    for (const x of da.filter(c => c.tipo === "inventario")) {   // 1.26.0: conteggi d'inventario
+      try { const r = await api("app_inv_conta", { body: { uuid: x.uuid, ...x.dati } }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
       catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
     }
     for (const x of da.filter(c => c.tipo === "ddt")) {   // 1.25.0: DDT ricevuto con le foto
@@ -338,7 +342,7 @@ function home() {
   const st = S.stato, ap = aperta(), errati = S.coda.filter(x => x.stato === "errore");
   if (!st) { vista(`<div class="card centro"><h2>Primo collegamento</h2><p>Serve la rete per scaricare i tuoi dati la prima volta.</p><div class="giro"></div><button class="btn" id="rip">Riprova</button></div>`, "home"); $("rip").onclick = aggiorna; return }
   const d = st.dipendente, sq = st.squadre || [];
-  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ ddt: "DDT ricevuto", anomalia: "Segnalazione", solcontrollo: "Controllo accessorio", visita: "Visita di sicurezza", foto: "Foto", lettura: "Conferma di lettura", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
+  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ inventario: "Conteggio d'inventario", ddt: "DDT ricevuto", anomalia: "Segnalazione", solcontrollo: "Controllo accessorio", visita: "Visita di sicurezza", foto: "Foto", lettura: "Conferma di lettura", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
   h += `<div class="card"><h1>${ap ? "Sei al lavoro" : esc(t("Ciao {nome}", { nome: d.nomeBreve || d.nome }))}</h1>`;
   h += ap ? `<p>${esc(t("Dalle {ora}", { ora: ap.ora }))}${ap.cantiere ? ` · ${esc(t("cantiere"))} <b>${esc(ap.cantiere)}</b>` : ""}${ap.locale ? ` <span class="pill avv">da inviare</span>` : ""}</p>`
     : `<p class="nota">${esc(st.oggi ? dataTesto(st.oggi) : "")}${sq.length ? ` · ${esc(t("sei in squadra su"))} <b>${esc(sq[0].cantiere)}</b>${sq[0].orario ? " · " + esc(sq[0].orario) : ""}` : ""}</p>`;
@@ -354,6 +358,7 @@ function home() {
     ${ha("ferie") ? `<button class="big chiaro" id="fer" style="${fe && (fe.blocco || fe.daAutorizzare || (fe.scadenze || []).some(x => !x.fatto)) ? "border:3px solid " + (fe.blocco ? "#b3261e" : "#9a5b00") : ""}"><span class="ic">🏖️</span>Ferie e permessi${fe && fe.daAutorizzare ? `<small class="ko">${esc(t("{n} da autorizzare", { n: fe.daAutorizzare }))}</small>` : fe && fe.blocco ? `<small class="ko">${esc(t("da chiedere"))}</small>` : fe && (fe.scadenze || []).some(x => !x.fatto) ? `<small class="avv">${esc(t("da chiedere"))}</small>` : ""}</button>` : ""}
     ${ha("mezzi") ? `<button class="big chiaro" id="mzm"><span class="ic">🚚</span>Mezzi</button><button class="big chiaro" id="mza"><span class="ic">🧰</span>Attrezzature</button>` : ""}
     ${ha("rda") ? `<button class="big chiaro" id="rdab"><span class="ic">🛒</span>Richieste d'acquisto</button>` : ""}
+    ${(st.inventari || []).length ? `<button class="big chiaro" id="invb"><span class="ic">📋</span>${esc(t("Inventario"))}${(S.coda || []).some(x => x.tipo === "inventario") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "inventario").length} ${esc(t("da inviare"))}</small>` : ""}</button>` : ""}
     ${st.ddtMagazzini ? `<button class="big chiaro" id="ddtb"><span class="ic">📦</span>${esc(t("DDT ricevuto"))}${(S.coda || []).some(x => x.tipo === "ddt") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "ddt").length} ${esc(t("da inviare"))}</small>` : ""}</button>` : ""}
     ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo o attrezzatura</button>` : ""}
     ${ha("visite") ? `<button class="big chiaro" id="vsb"><span class="ic">🦺</span>Visite in cantiere${(S.coda || []).some(x => x.tipo === "visita") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "visita").length} da inviare</small>` : ""}</button>` : ""}
@@ -371,7 +376,7 @@ function home() {
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
-  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("ddtb", bl(ddtFlusso)); on("sol", bl(() => solVista())); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("pecb", bl(pecVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
+  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("ddtb", bl(ddtFlusso)); on("invb", bl(invFlusso)); on("sol", bl(() => solVista())); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("pecb", bl(pecVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
   on("dimp", () => docImpVista()); on("vsb", bl(() => visiteVista())); on("rdab", bl(() => rdaVista())); on("org", bl(() => orgVista())); on("fit", bl(() => fiVista())); on("fir", bl(() => fiRefElenco())); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
@@ -1094,6 +1099,37 @@ async function mezzoVista(og, id) {
   });
 }
 
+/* ---------------- inventario (1.26.0): inventario aperto, ricerca dell'articolo, quantità contata (codice punzonato, costo per l'iniziale); anche senza rete ---------------- */
+function invFlusso() { const L = S.stato.inventari || []; S.flusso = { tipo: "inventario", fatti: [] }; if (L.length === 1) { S.flusso.inv = L[0]; return invCerca() } invScegli() }
+function invScegli() {
+  vista(`<div class="card">${indietro()}<h1>${esc(t("Quale inventario?"))}</h1><div class="risposte">${(S.stato.inventari || []).map(i => `<button class="big chiaro" data-inv="${i.id}">${esc(i.nome)}</button>`).join("")}</div></div>`);
+  legaIndietro(home); document.querySelectorAll("[data-inv]").forEach(b => b.onclick = () => { S.flusso.inv = S.stato.inventari.find(i => i.id === +b.dataset.inv); invCerca() });
+}
+async function invCerca(q) {
+  const F = S.flusso; let L = []; if (q && q.length >= 2 && S.online) try { L = (await api("app_inv_cerca", { q: "&q=" + encodeURIComponent(q) })).articoli } catch (e) { }
+  vista(`<div class="card">${indietro()}<h1>📋 ${esc(F.inv.nome)}</h1><input id="aq" placeholder="${esc(t("codice o descrizione dell'articolo"))}" value="${esc(q || "")}">
+    ${!S.online ? `<p class="avv">${esc(t("Senza rete la ricerca non funziona: i conteggi già fatti partono quando torna la rete."))}</p>` : ""}
+    <div class="risposte">${L.map(a => `<button class="big chiaro" data-a="${a.id}"><b>${esc(a.codice)}</b> ${esc(a.descrizione)}</button>`).join("")}</div>
+    ${F.fatti.length ? `<h3>${esc(t("Contati adesso"))}</h3><p class="nota">${F.fatti.map(x => `${esc(x)}`).join("<br>")}</p>` : ""}</div>`);
+  legaIndietro((S.stato.inventari || []).length > 1 ? invScegli : home);
+  document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { F.art = L.find(a => a.id === +b.dataset.a); invQta() });
+  const i = $("aq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); i.oninput = () => { clearTimeout(S.tAq); S.tAq = setTimeout(() => invCerca(i.value), 450) };
+}
+function invQta() {
+  const F = S.flusso, A = F.art, ini = F.inv.iniziale;
+  vista(`<div class="card">${indietro()}<h1>${esc(A.codice)}</h1><p>${esc(A.descrizione)}</p>
+    <h3>${esc(t("Quantità contata"))} (${esc(A.um)})</h3><input id="qt" inputmode="decimal" style="font-size:28px;text-align:center">
+    ${A.tracciato ? `<h3>${esc(t("Codice punzonato"))}</h3><input id="lt" placeholder="// ${esc(t("se manca"))}">` : ""}
+    ${ini ? `<h3>${esc(t("Costo unitario (€)"))}</h3><input id="ct" inputmode="decimal">` : ""}
+    <h3>${esc(t("Nota"))}</h3><input id="nt" placeholder="${esc(t("es. scaffale B"))}"><button class="big verde" id="salva">${esc(t("Salva il conteggio"))}</button></div>`);
+  legaIndietro(() => invCerca()); $("qt").focus();
+  $("salva").onclick = async () => {
+    const q = $("qt").value.trim().replace(",", "."); if (q === "" || isNaN(+q) || +q < 0) { $("qt").focus(); return }
+    $("salva").disabled = true;
+    await accoda({ tipo: "inventario", quando: new Date().toISOString(), dati: { inventarioId: F.inv.id, articoloId: A.id, quantita: +q, lotto: $("lt") ? $("lt").value.trim() : "", costo: $("ct") && $("ct").value.trim() !== "" ? +$("ct").value.replace(",", ".") : null, nota: $("nt").value.trim() } });
+    F.fatti.unshift(`${A.codice}: ${q.replace(".", ",")} ${A.um}${$("lt") && $("lt").value ? " (" + $("lt").value + ")" : ""}`); sincronizza(); invCerca();
+  };
+}
 /* ---------------- DDT ricevuto (1.25.0): dove, foto del DDT, controlli di chi riceve; lo registra il magazziniere ---------------- */
 function ddtFlusso() { S.flusso = { tipo: "ddt", foto: [], luogo: "", magazzinoId: 0, cantiereId: 0, cantiere: "", ctrQta: "", ctrNat: "", note: "" }; ddtDove() }
 async function ddtDove(q) {

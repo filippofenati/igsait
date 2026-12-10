@@ -36,6 +36,8 @@ const MD_CAUSALI_BASE = [
     ['USO_CANT', 'Scarico del furgone al cantiere (materiale usato)', 'mezzo', 'cantiere'],
     ['RESO_FORN', 'Reso al fornitore dal magazzino', 'magazzino', 'esterno'],   // v304: non conformità
     ['RESO_FORN_K', 'Reso al fornitore dal cantiere', 'cantiere', 'esterno'],
+    ['RETT_PIU_MZ', 'Rettifica inventario del furgone in aumento', 'esterno', 'mezzo'],   // v305: inventario dei furgoni
+    ['RETT_MENO_MZ', 'Rettifica inventario del furgone in diminuzione', 'mezzo', 'esterno'],
 ];
 /** Tipi di base: [codice, nome, ciclo, intestatario, causali ammesse (la prima è la proposta), valorizzato, evadibile da, ordine, destinazione proposta] */
 const MD_TIPI_BASE = [
@@ -56,7 +58,7 @@ const MD_TIPI_BASE = [
     ['SF', 'Scarico del furgone al cantiere', 'magazzino', '', 'USO_CANT', 0, '', 115, 'cantiere'],
     ['LR', 'Lista di rientro al magazzino', 'magazzino', '', '', 0, '', 116, 'magazzino'],
     ['TM', 'Trasferimento tra magazzini', 'magazzino', '', 'TRASF_MAG', 0, '', 120, ''],
-    ['RI', 'Rettifica inventario', 'magazzino', '', 'RETT_MENO,RETT_PIU', 0, '', 130, ''],
+    ['RI', 'Rettifica inventario', 'magazzino', '', 'RETT_MENO,RETT_PIU,RETT_MENO_MZ,RETT_PIU_MZ', 0, '', 130, ''],
 ];
 
 function md_tabelle_crea(PDO $pdo, string $T): void
@@ -135,6 +137,7 @@ function md_inizializza(int $az, string $chi = 'sistema'): void
     $nuovo = !(int)$pdo->query("SELECT COUNT(*) FROM md_tipi WHERE azienda_id = $az")->fetchColumn();
     $ins = $pdo->prepare('INSERT IGNORE INTO md_tipi (azienda_id, codice, nome, ciclo, intestatario, causali, valorizzato, evadibile_da, ordine, destinazione) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     foreach (MD_TIPI_BASE as $t) $ins->execute(array_merge([$az], $t));
+    if (!$nuovo) $pdo->exec("UPDATE md_tipi SET causali = 'RETT_MENO,RETT_PIU,RETT_MENO_MZ,RETT_PIU_MZ' WHERE azienda_id = $az AND codice = 'RI' AND causali = 'RETT_MENO,RETT_PIU'");   // v305: rettifiche dei furgoni
     if (!$nuovo && impostazione("md_v68_$az", '') === '') {   // il reso dal furgone evade la lista di rientro
         $pdo->exec("UPDATE md_tipi SET evadibile_da = TRIM(BOTH ',' FROM CONCAT(evadibile_da, ',LR')) WHERE azienda_id = $az AND codice = 'RS' AND FIND_IN_SET('LR', evadibile_da) = 0");
         $pdo->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute(["md_v68_$az", '1']);

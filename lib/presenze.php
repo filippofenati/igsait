@@ -313,6 +313,7 @@ function mag_giacenze(int $az, string $tipo, int $id): array
 /** Sostituisce i movimenti di un documento. */
 function mag_movimenti(int $az, string $docTipo, int $docId, array $mov, string $chi): void
 {
+    if (function_exists('reg_controlla_chiusura')) reg_controlla_chiusura($az, $docTipo, $docId, $mov);   // v305: anno di magazzino chiuso
     db()->prepare('DELETE FROM str_movimenti WHERE doc_tipo = ? AND doc_id = ?')->execute([$docTipo, $docId]);
     $lt = bar_attivo();   // v301: codice punzonato del movimento
     $ins = db()->prepare('INSERT INTO str_movimenti (azienda_id, data, articolo_id, quantita, da_tipo, da_id, a_tipo, a_id, doc_tipo, doc_id, note, creato, creato_da' . ($lt ? ', lotto_id' : '') . ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?' . ($lt ? ', ?' : '') . ')');

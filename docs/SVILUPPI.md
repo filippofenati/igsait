@@ -6,6 +6,16 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v305 — 10/12/2026 — Registro di magazzino, inventario, chiusura dell'anno (schema 188, app 1.26.0)
+
+- lib/registro.php (nuovo):
+  - `reg_tabelle` (`articoli.inventario` con la proposta iniziale, `mag_chiusure`, `mag_cmp`, `mag_inventari`, `mag_inventario_righe`);
+  - `reg_movimenti` (movimenti che attraversano il perimetro magazzini/furgoni; prezzo FF della riga DF, altrimenti OF provvisorio; CM e inventario iniziale al loro prezzo), `reg_anno` (costo medio ponderato annuale, iniziali dalla chiusura dell'anno prima o calcolate), `reg_controlla_chiusura` (chiamato da `mag_movimenti`);
+  - `inv_teorica`, `inv_confronto`, `inv_conta`, `inv_conferma` (RI con `RETT_PIU`/`RETT_MENO` o `RETT_PIU_MZ`/`RETT_MENO_MZ`), `inv_aperti`, `inv_cerca`;
+  - API `reg_anno`, `reg_chiudi`, `inv_elenco`, `inv_nuovo`, `inv_dati`, `inv_cerca`, `inv_conta`, `inv_conta_togli`, `inv_conferma`, `inv_annulla`.
+- Permessi `mag_chiusura`, `app_inventario`. App: `app_inv_cerca`, `app_inv_conta` (uuid, coda offline), `inventari` in `app_stato`; 1.26.0 `invFlusso`, `invCerca`, `invQta`.
+- JS: pagine `strregistro` (`rgApri`, Excel con SheetJS, stampa con `@page` e numero di pagina) e `strinventario` (`ivApri`, `ivSchedaRender`); spunta `inventario` nell'articolo.
+
 ### v304 — 10/12/2026 — Non conformità dei fornitori e valutazione (schema 187)
 
 - lib/nc.php (nuovo):

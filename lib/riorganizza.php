@@ -215,7 +215,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 177) { vs_177($pdo); sq_177($pdo); }
     if ($v < 178) { ce_tabelle($pdo, $T); riorg_viste_cantieri($pdo); riorg_vista_genere($pdo, 'programmazione'); }   // v291: centri di esercizio, «senza SIV» della squadra   // v286: bozze delle visite, funzione dei mezzi in squadra, gancio di traino, urgenza dei tipi di lavorazione, preposto segnaletica
     if ($v < 186) ric_tabelle($pdo, $T);   // v303: ricevimento della merce
-    if ($v < 187) nc_tabelle($pdo, $T);   // v304: non conformità dei fornitori (dopo mag_arrivi: le righe qui sopra vanno dalla più nuova, questa dipende dalla v186)
+    if ($v < 187) nc_tabelle($pdo, $T);
+    if ($v < 188) reg_tabelle($pdo, $T);   // v305: registro di magazzino e inventario (dopo le NC)   // v304: non conformità dei fornitori (dopo mag_arrivi: le righe qui sopra vanno dalla più nuova, questa dipende dalla v186)
     if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino
