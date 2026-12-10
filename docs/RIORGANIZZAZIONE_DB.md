@@ -213,6 +213,7 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
 - v189 (`mapp_tabelle`, lib/magapp.php): `articoli_codici`, codici a barre letti e associati agli articoli (unici per azienda, fornitore facoltativo). Il codice del fornitore resta in `articoli_fornitori`: si compila anche dai DDT ricevuti.
 - v190 (`dafare_tabelle`, lib/dafare.php): `dafare`, promemoria generali di Amministrazione (area, testo, collegamento, chi l'ha scritto, fatto il / da, nota).
 - v191 (`col_tabelle`, lib/collaudo.php): `col_voci`, `col_assegnazioni`, `col_segnalazioni`, `col_esiti`. Segnalazioni ed esiti hanno l'uuid per unire prova e produzione.
+- v192 (`ass_tabelle`, lib/assistenza.php): `ass_sessioni`, `ass_comandi`. Assistenza da remoto nell'app.
 
   La segnaletica della squadra si calcola; nella RM entra come righe del documento, che è il suo posto.
 - v171 (`anac_tabelle`, lib/anac.php): `anac_cig`, `anac_categorie`, `anac_aggiudicatari` (copia dei dati aperti di ANAC solo per i nostri CIG, sostituita a ogni caricamento), `anac_file` (registro dei caricamenti). Le proposte non si salvano: si calcolano dal confronto con `contratto_qualifiche`; applicate, diventano righe di `contratto_qualifiche`.

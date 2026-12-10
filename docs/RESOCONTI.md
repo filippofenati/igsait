@@ -2,6 +2,20 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v314 — 10/12/2026 — Assistenza da remoto dentro l'app (app 1.30.0)
+
+- **Sul telefono:** Telefono e aiuto › **🆘 Chiedi assistenza all'ufficio**.
+  - La avvia solo il dipendente, dopo una conferma. Finché è attiva c'è la fascia rossa «Assistenza in corso – Termina».
+  - L'ufficio vede **solo la schermata dell'app**, mai il resto del telefono. Con il PIN o una password a video non parte nessuna immagine.
+- **Nel gestionale (Amministrazione › 🆘 Assistenza app, amministratore generale):**
+  - richieste in corso e recenti; aprendone una vedi la schermata del telefono, aggiornata ogni 3 secondi circa, in una cornice;
+  - **clic sull'immagine:** sul telefono compare un cerchio rosso lampeggiante in quel punto, con un testo se lo scrivi;
+  - **💬 Messaggio:** compare in basso sul telefono;
+  - **⟳ Invia i dati in coda**, **⌂ Pagina iniziale**, **↻ Ricarica l'app**;
+  - **🩺 Diagnosi:** versione e build, rete, dati in coda per tipo ed errori, spazio usato, permessi di posizione e fotocamera, aggiornamenti.
+- **Chiusura e registro:** la sessione si chiude con «Termina» (da entrambe le parti), dopo 5 minuti senza segnale o dopo 60 minuti, e l'immagine si cancella. Inizio e fine restano nel registro.
+- Arrivata con l'aggiornamento automatico delle pagine: non serve reinstallare.
+
 ## v313 — 10/12/2026 — 🐞 Segnalazioni e piano di collaudo (app 1.29.0)
 
 - **🐞 in basso a sinistra in ogni pagina del gestionale, e in alto nell'app:**

@@ -63,3 +63,12 @@ label.opz input{width:22px;height:22px;flex:none;margin:0}
 /* 1.29.0: 🐞 segnala */
 .segna{background:transparent;border:0;font-size:20px;padding:0 4px;cursor:pointer;line-height:1}
 .segna[hidden]{display:none}
+
+/* 1.30.0: assistenza */
+#assBar{position:sticky;top:0;z-index:50;background:#b3261e;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;font-weight:600}
+#assBar button{background:#fff;color:#b3261e;border:0;border-radius:16px;padding:6px 14px;font-weight:700}
+#assMsg{position:fixed;left:12px;right:12px;bottom:20px;z-index:60;background:#14313b;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#assMsg button{background:#fff;color:#14313b;border:0;border-radius:16px;padding:6px 18px;font-weight:700}
+.assCerchio{position:fixed;z-index:60;width:64px;height:64px;margin:-32px 0 0 -32px;border:5px solid #e8112d;border-radius:50%;pointer-events:none;animation:assP 1s infinite}
+.assCerchio span{position:absolute;top:66px;left:50%;transform:translateX(-50%);background:#e8112d;color:#fff;padding:2px 8px;border-radius:8px;white-space:nowrap;font-size:13px}
+@keyframes assP{0%{transform:scale(.85)}50%{transform:scale(1.1)}100%{transform:scale(.85)}}

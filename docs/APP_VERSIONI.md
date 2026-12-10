@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.30.0 | v314 | 10/12/2026 | 🆘 Chiedi assistenza (Telefono e aiuto): l'ufficio vede la schermata dell'app, manda messaggi e cerchi, fa inviare i dati, ricarica, diagnosi; fascia rossa con «Termina» |
 | 1.29.0 | v313 | 10/12/2026 | 🐞 Segnala in alto nell'app (tipo, testo, immagine della schermata, errori, dati da inviare); arriva come aggiornamento automatico delle pagine |
 | 1.28.0 | v312 | 10/12/2026 | Aggiornamenti dall'app: pagine scaricate da sole (firmate da IGSA, controllate dal telefono) e applicate alla riapertura o con «Aggiorna ora»; APK nuovo scaricato e installato dall'app; «Cerca aggiornamenti» in Telefono e aiuto. Numero dell'APK dalla versione (12800) |
 | 1.27.1 | v309 | 10/12/2026 | Ambiente di prova: l'app si apre «come» un dipendente da «Agisci come» del gestionale di prova (biglietto monouso, senza password) |

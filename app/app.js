@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.29.0";
+const VERSIONE = "1.30.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -235,7 +235,7 @@ function pinVista(modo, nome, primo) {
   });
   const d = $("dim"); if (d) d.onclick = async () => { if (await conferma("Per un nuovo PIN entra di nuovo con utente e password. Le azioni non ancora inviate verranno perse. Continuare?")) disattivato("Entra con utente e password, poi scegli un nuovo PIN.") };
 }
-async function sbloccato() { S.sbloccato = true; S.token = await kv("token"); await compagniPulisci(); S.stato = await kv("stato") || null; S.coda = await DB.tutti("coda"); if (!S.token) return disattivato(); home(); aggiorna() }
+async function sbloccato() { S.sbloccato = true; S.token = await kv("token"); await compagniPulisci(); S.stato = await kv("stato") || null; S.coda = await DB.tutti("coda"); if (!S.token) return disattivato(); home(); aggiorna(); if (await kv("assistenza")) assInizia(true) }
 async function disattivato(msg) {
   S.token = null; S.stato = null; S.coda = []; S.sbloccato = false; S.daVecchio = false; CIFRA.dk = null; CIFRA.raw = null; gpsFerma();
   for (const st of ["kv", "coda", "file"]) try { await DB.svuota(st) } catch (x) { }
@@ -1746,15 +1746,61 @@ async function segnalaVista() {
   };
 }
 
+/* ---------------- 🆘 assistenza da remoto (1.30.0) ----------------
+   La avvia solo il dipendente; finché è attiva resta la fascia «Assistenza in corso – Termina». Si manda l'immagine della sola schermata
+   dell'app (mai con PIN o password a video) e si eseguono i comandi dell'ufficio: messaggio, cerchio su un punto, invio dei dati, ricarica, diagnosi. */
+async function assInizia(riprendi) {
+  if (S.ass) return;
+  if (!riprendi && !(await conferma(t("Chiedere assistenza all'ufficio? Vedranno la schermata dell'app (solo dell'app) finché non premi «Termina»."), "Chiedi assistenza", "Annulla"))) return;
+  try { const r = await api("app_ass_inizia", { body: { motivo: "" } }); S.ass = { id: r.id, timer: null, inCorso: false }; await kv("assistenza", 1) } catch (x) { if (!riprendi) alert(x.message); return }
+  let b = $("assBar"); if (!b) { b = document.createElement("div"); b.id = "assBar"; document.body.prepend(b) }
+  b.innerHTML = `<span>🆘 ${esc(t("Assistenza in corso con l'ufficio"))}</span><button type="button" id="assFine">${esc(t("Termina"))}</button>`; traduci(b);
+  $("assFine").onclick = () => assFine(); assGiro(); S.ass.timer = setInterval(assGiro, 3000);
+}
+async function assFine(dalServer) {
+  if (!S.ass) return; clearInterval(S.ass.timer); S.ass = null; await kv("assistenza", 0); const b = $("assBar"); if (b) b.remove();
+  if (!dalServer) try { await api("app_ass_fine", { body: {} }) } catch (x) { }
+}
+async function assGiro() {
+  if (!S.ass || S.ass.inCorso || document.hidden) return; S.ass.inCorso = true;
+  try {
+    let img = "";
+    const privata = !S.sbloccato || ["accesso", "pin", "password", "lingua"].includes(S.schermata) || document.querySelector("#m input[type=password]");
+    if (!privata) try { await caricaJs("html2canvas.js"); const c = await html2canvas(document.body, { scale: Math.min(1, 480 / Math.max(1, innerWidth)), x: scrollX, y: scrollY, width: innerWidth, height: innerHeight, logging: false, useCORS: true, ignoreElements: x => x.id === "assBar" || x.id === "assMsg" }); img = c.toDataURL("image/jpeg", 0.55) } catch (x) { }
+    const r = await api("app_ass_frame", { body: { img, schermata: privata ? "riservata" : (S.schermata || "home"), info: { versione: VERSIONE, build: S.agg && S.agg.vc || 0, coda: S.coda.filter(x => x.stato !== "errore").length, online: S.online, larghezza: innerWidth, altezza: innerHeight } }, tempo: 15000 });
+    if (r.chiusa) return assFine(true);
+    for (const c of r.comandi || []) assComando(c);
+  } catch (x) { } finally { if (S.ass) S.ass.inCorso = false }
+}
+async function assComando(c) {
+  const esito = v => api("app_ass_esito", { body: { id: c.id, esito: v } }).catch(() => { });
+  if (c.tipo === "messaggio") { let m = $("assMsg"); if (!m) { m = document.createElement("div"); m.id = "assMsg"; document.body.appendChild(m) }
+    m.innerHTML = `<b>💬 ${esc(t("Dall'ufficio"))}</b><p class="no-tr">${esc(String(c.dati))}</p><button type="button">OK</button>`; m.querySelector("button").onclick = () => m.remove(); return esito("mostrato") }
+  if (c.tipo === "evidenzia") { const d = c.dati || {}, o = document.createElement("div"); o.className = "assCerchio"; o.style.left = (d.x * innerWidth / 100) + "px"; o.style.top = (d.y * innerHeight / 100) + "px";
+    if (d.testo) o.innerHTML = `<span class="no-tr">${esc(d.testo)}</span>`; document.body.appendChild(o); setTimeout(() => o.remove(), 7000); return esito("mostrato") }
+  if (c.tipo === "sincronizza") { await aggiorna(); return esito({ coda: S.coda.filter(x => x.stato !== "errore").length, errori: S.coda.filter(x => x.stato === "errore").map(x => ({ tipo: x.tipo, errore: x.errore })) }) }
+  if (c.tipo === "apri_home") { if (S.sbloccato) home(); return esito("ok") }
+  if (c.tipo === "ricarica") { await esito("ricarico"); if (LU) try { await LU.reload(); return } catch (x) { } location.reload(); return }
+  if (c.tipo === "diagnosi") {
+    const D = { versione: VERSIONE, build: S.agg && S.agg.vc || 0, piattaforma: NATIVO ? CAP.getPlatform() : "browser", online: S.online, lingua: L.cod, schermata: S.schermata,
+      coda: S.coda.reduce((o, x) => { o[x.tipo + (x.stato === "errore" ? " (errore)" : "")] = (o[x.tipo + (x.stato === "errore" ? " (errore)" : "")] || 0) + 1; return o }, {}), errori: ERR_APP.slice(), aggiornamenti: S.agg || null };
+    try { const e = await navigator.storage.estimate(); D.spazio = { usatoMB: Math.round(e.usage / 1048576), quotaMB: Math.round(e.quota / 1048576) } } catch (x) { }
+    try { D.posizione = (await navigator.permissions.query({ name: "geolocation" })).state } catch (x) { }
+    try { D.fotocamera = (await navigator.permissions.query({ name: "camera" })).state } catch (x) { }
+    return esito(D);
+  }
+}
+
 /* ---------------- telefono e aiuto ---------------- */
 async function impostazioniVista() {
   const st = S.stato;
   vista(`<div class="card">${indietro()}<h1>Telefono e aiuto</h1><p><span class="nota">Utente</span><br><b>${esc(st.dipendente.nome)}</b>${st.profilo ? " · " + esc(t(st.profilo)) : ""}<br><span class="nota no-tr">${esc(st.utente || "")}</span></p><p><span class="nota">Azienda</span><br>${esc(st.dipendente.azienda)}</p>
     <p><span class="nota">App</span><br>versione ${VERSIONE}${NATIVO ? " · " + esc(CAP.getPlatform()) + (S.agg && S.agg.vc ? " · build " + S.agg.vc : "") : " · dal browser"}${LU ? `<br><button class="btn chiaro piccolo" id="aggCerca">${esc(t("Cerca aggiornamenti"))}</button> <span class="nota" id="aggEsito"></span>` : ""}</p>
     <p><span class="nota">Posizione</span><br>${st.gps && st.gps.periodico ? esc(t("alla timbratura di inizio e di fine e, mentre lavori, ogni {ore} ore. Fuori dal lavoro mai.", { ore: ore(st.gps.ore) })) : "solo alla timbratura di inizio e di fine."}</p>
-    <button class="btn" id="agg">Aggiorna i dati adesso</button>${(st.lingue || []).length > 1 ? `<button class="btn chiaro" id="lng">${esc(t("🌐 Lingua"))} · <span class="no-tr">${esc(((st.lingue || []).find(x => x.codice === L.cod) || {}).nativo || "Italiano")}</span></button>` : ""}<button class="btn chiaro" id="pin">Cambia il PIN</button><button class="btn chiaro" id="pwd">Cambia la password</button><button class="btn rosso" id="esci">Esci dall'app su questo telefono</button></div>`);
+    <button class="btn" id="agg">Aggiorna i dati adesso</button><button class="btn chiaro" id="assB">🆘 ${esc(t("Chiedi assistenza all'ufficio"))}</button>${(st.lingue || []).length > 1 ? `<button class="btn chiaro" id="lng">${esc(t("🌐 Lingua"))} · <span class="no-tr">${esc(((st.lingue || []).find(x => x.codice === L.cod) || {}).nativo || "Italiano")}</span></button>` : ""}<button class="btn chiaro" id="pin">Cambia il PIN</button><button class="btn chiaro" id="pwd">Cambia la password</button><button class="btn rosso" id="esci">Esci dall'app su questo telefono</button></div>`);
   legaIndietro();
   $("agg").onclick = async () => { $("agg").textContent = t("Aggiorno…"); await aggiorna(); if (S.token && S.stato) impostazioniVista() };
+  $("assB").onclick = () => assInizia();
   if ($("aggCerca")) $("aggCerca").onclick = async () => { $("aggEsito").textContent = t("Cerco…"); const A = await aggControlla();
     $("aggEsito").textContent = !A ? t("Server non raggiungibile.") : A.errore ? t("Aggiornamento non riuscito: {e}", { e: A.errore }) : A.apk ? t("C'è una nuova versione da installare: torna alla pagina iniziale.") : A.serveApk ? t("Per la versione {v} serve l'app aggiornata.", { v: A.serveApk }) : A.pronto ? t("Aggiornamento {v} pronto: torna alla pagina iniziale e premi «Aggiorna ora».", { v: A.pronto }) : t("L'app è aggiornata.") };
   $("pin").onclick = () => pinVista("nuovo"); $("pwd").onclick = () => passwordVista(null, impostazioniVista, impostazioniVista);

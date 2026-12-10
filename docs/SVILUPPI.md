@@ -6,6 +6,16 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v314 — 10/12/2026 — Assistenza da remoto (schema 192, app 1.30.0)
+
+- lib/assistenza.php (nuovo):
+  - tabelle `ass_sessioni` e `ass_comandi`; `ASS_MIN_SILENZIO` 5, `ASS_MIN_MAX` 60, `ASS_COMANDI`;
+  - `ass_scadute`, `ass_chiudi`; l'immagine sta in `allegati/assistenza/<id>.jpg`, una sola per sessione, cancellata alla chiusura;
+  - lato app `ass_app`: `app_ass_inizia` (avviso agli amministratori), `app_ass_frame` (immagine e informazioni → comandi in attesa), `app_ass_esito`, `app_ass_fine`;
+  - lato gestionale `ass_api` (solo amministratore generale, non durante un «come»): `ass_elenco`, `ass_stato`, `ass_immagine`, `ass_comando`, `ass_chiudi`.
+- App 1.30.0: `assInizia` (ripresa dopo una ricarica con kv `assistenza`), `assGiro` ogni 3 s (html2canvas della parte visibile; niente immagine su accesso, PIN, password, lingua), `assComando`, `assFine`; CSS `#assBar`, `#assMsg`, `.assCerchio`.
+- JS gestionale: vista `assistenza` (`asApri`, interrogazione ogni 2 s, `asFerma` uscendo dalla vista).
+
 ### v313 — 10/12/2026 — Collaudo e segnalazioni (schema 191, app 1.29.0)
 
 - lib/collaudo.php (nuovo):
