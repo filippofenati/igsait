@@ -6,6 +6,17 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v301 — 10/12/2026 — Barriere: codici punzonati e tracciabilità (schema 185)
+
+- lib/barriere.php (nuovo):
+  - `bar_tabelle` (`articoli.tracciato`, `articoli_barriera`, `mag_lotti`, `lotto_id` su `md_righe`/`str_movimenti`/`str_prest_righe`, tipo di allegato `mag_lotto`);
+  - `bar_righe_lotti` (md_salva: codice → lotto; nasce con la riga se la causale parte da «esterno», altrimenti deve esistere; alla conferma obbligatorio per gli articoli tracciati che non entrano), `bar_codice` («//», «/», «-» = manca), `bar_collega_righe` (lotto ↔ riga d'arrivo; toglie i lotti orfani di bozze modificate), `bar_giacenze_luogo`, `bar_stato`;
+  - `bar_avvisi` (una volta al giorno, dal giro di fine richiesta: lotti di DDT del giorno prima o più vecchi senza documento → notifica nel programma a chi ha `acq_tracciabilita` in modifica; `richiesta_doc_il` evita i doppioni);
+  - API `bar_lotti`, `bar_lotto`, `bar_lotto_salva`, `bar_lotti_scelta`.
+- lib/motore_doc.php: `md_righe_scrivi` scrive `lotto_id` (resta com'è se chi scrive la riga non lo porta), `md_movimenti` e `mag_movimenti` lo passano ai movimenti, `md_json` restituisce `tracciato`/`lottoCodice`, `md_proposta` lo porta nel documento successivo, `md_prestazione_documenti` raggruppa lo scarico per codice e fa il rientro per codice.
+- api.php: `md_salva` (`lottoCodice`), `str_prestazione_scrivi` (codice delle barriere usate; se manca, avviso sulla riga), `art_salva`/`anag_dati` (`tracciato`, `barriera`), permesso `acq_tracciabilita`, allegato `mag_lotto` in `allegato_extra_liv`.
+- JS: codice punzonato nelle righe dei documenti (`mdLottoHtml`, suggerimenti dei codici in giacenza) e nei materiali della prestazione (`psLottoHtml`), caratteristiche della barriera nell'articolo (`arBarrieraHtml`), pagina `strlotti` (Magazzino › Codici punzonati e tracciabilità), notifica `#strlotti`.
+
 ### v300 — 10/12/2026 — Viste personalizzate (schema 184)
 
 - lib/viste.php (nuovo):

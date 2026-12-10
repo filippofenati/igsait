@@ -314,7 +314,8 @@ function mag_giacenze(int $az, string $tipo, int $id): array
 function mag_movimenti(int $az, string $docTipo, int $docId, array $mov, string $chi): void
 {
     db()->prepare('DELETE FROM str_movimenti WHERE doc_tipo = ? AND doc_id = ?')->execute([$docTipo, $docId]);
-    $ins = db()->prepare('INSERT INTO str_movimenti (azienda_id, data, articolo_id, quantita, da_tipo, da_id, a_tipo, a_id, doc_tipo, doc_id, note, creato, creato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)');
-    foreach ($mov as $m) if ((float)$m['quantita'] != 0) $ins->execute([$az, $m['data'], $m['articolo_id'], $m['quantita'], $m['da_tipo'], $m['da_id'], $m['a_tipo'], $m['a_id'], $docTipo, $docId, mb_substr((string)($m['note'] ?? ''), 0, 255), $chi]);
+    $lt = bar_attivo();   // v301: codice punzonato del movimento
+    $ins = db()->prepare('INSERT INTO str_movimenti (azienda_id, data, articolo_id, quantita, da_tipo, da_id, a_tipo, a_id, doc_tipo, doc_id, note, creato, creato_da' . ($lt ? ', lotto_id' : '') . ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?' . ($lt ? ', ?' : '') . ')');
+    foreach ($mov as $m) if ((float)$m['quantita'] != 0) $ins->execute(array_merge([$az, $m['data'], $m['articolo_id'], $m['quantita'], $m['da_tipo'], $m['da_id'], $m['a_tipo'], $m['a_id'], $docTipo, $docId, mb_substr((string)($m['note'] ?? ''), 0, 255), $chi], $lt ? [$m['lotto_id'] ?? null] : []));
 }
 

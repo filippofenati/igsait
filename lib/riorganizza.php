@@ -214,6 +214,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 176) ris_scarti_tabella($pdo, $T);   // v278: bozze di riserva scartate (riserve passo 3)
     if ($v < 177) { vs_177($pdo); sq_177($pdo); }
     if ($v < 178) { ce_tabelle($pdo, $T); riorg_viste_cantieri($pdo); riorg_vista_genere($pdo, 'programmazione'); }   // v291: centri di esercizio, «senza SIV» della squadra   // v286: bozze delle visite, funzione dei mezzi in squadra, gancio di traino, urgenza dei tipi di lavorazione, preposto segnaletica
+    if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino
     if ($v < 182) param_tabelle($pdo, $T);   // v298: cache delle letture OpenStreetMap delle soste
@@ -530,7 +531,7 @@ const ALL_PROPRIETARI = [
     'str_hr_lettera' => ['SELECT o.azienda_id FROM str_hr_lettere o WHERE o.id = x.ref_id', 'strade'],
     'str_hr_firma' => ['SELECT MIN(o.azienda_id) FROM utenti_aziende o WHERE o.utente_id = x.ref_id', 'strade'],
     'str_prog' => ['SELECT o.azienda_id FROM str_prog_squadre o WHERE o.id = x.ref_id', 'strade'], 'str_anomalia' => ['SELECT o.azienda_id FROM str_anomalie o WHERE o.id = x.ref_id', 'strade'],
-    'str_mezzo' => ['SELECT o.azienda_id FROM mezzi o WHERE o.id = x.ref_id', null], 'mz_modello' => ['SELECT o.azienda_id FROM mezzi_modelli o WHERE o.id = x.ref_id', 'strade'], 'str_segn' => ['SELECT o.azienda_id FROM str_segn_doc o WHERE o.id = x.ref_id', 'strade'],
+    'str_mezzo' => ['SELECT o.azienda_id FROM mezzi o WHERE o.id = x.ref_id', null], 'mz_modello' => ['SELECT o.azienda_id FROM mezzi_modelli o WHERE o.id = x.ref_id', 'strade'], 'str_segn' => ['SELECT o.azienda_id FROM str_segn_doc o WHERE o.id = x.ref_id', 'strade'], 'mag_lotto' => ['SELECT o.azienda_id FROM mag_lotti o WHERE o.id = x.ref_id', 'strade'],
     'ns_spesa' => ['SELECT h.azienda_id FROM md_righe o JOIN md_teste h ON h.id = o.testa_id WHERE o.id = x.ref_id', 'col', 'SELECT h.divisione_id FROM md_righe o JOIN md_teste h ON h.id = o.testa_id WHERE o.id = x.ref_id'],
     'str_segn_img' => ['SELECT d.azienda_id FROM str_segn_righe o JOIN str_segn_doc d ON d.id = o.doc_id WHERE o.id = x.ref_id', 'strade'],
     'sol_controllo' => ['SELECT o.azienda_id FROM sol_controlli o WHERE o.id = x.ref_id', 'strade'], 'sol_doc' => ['SELECT o.azienda_id FROM attrezzature o WHERE o.id = x.ref_id', 'strade'],

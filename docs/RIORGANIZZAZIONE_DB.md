@@ -186,13 +186,18 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
 - v179 (`pr_tabelle`, lib/prestazioni.php): `str_prest_spostamenti` (storico degli spostamenti di costi tra prestazioni: da, a, chi, motivo, riepilogo delle righe, fotografia delle righe e delle ore del registro prima dello spostamento, versioni delle due prestazioni dopo). Nessun campo nuovo sulle righe: la fotografia serve solo all'annullamento, che è ammesso solo se le versioni coincidono.
 - v180 (`pgg_tabelle`, lib/giornaliero.php): `str_attuativi.tipologia` (lavori/servizi). Vale per ODL e cantieri dell'attuativo, senza copie; il N° contratto SAP è il `codice_committente` dell'attuativo.
 - v181 (`sgm_tabelle`, lib/segn_materiale.php):
-- v182 (`param_tabelle`, lib/parametri.php): `str_soste_poi`, cache delle letture OpenStreetMap per posizione arrotondata e raggio. I parametri generali stanno in `impostazioni` (`param_div_<id>`, JSON), senza tabella nuova.
-- v183 (`sgv_tabelle`): `str_segn_voci` (schema × listino × voce, quantità, per ora). Le voci sono gli articoli del listino, senza copie di descrizioni o prezzi.
-- v184 (`viste_tabelle`, lib/viste.php): `viste` (query per divisione, posizione e parametri) e `viste_ruoli`. Nessuna vista vera nel database: le migrazioni non dipendono da quelle scritte a mano.
   - `articoli.segnaletica`;
   - `str_segn_distinta` (schema → articoli e quantità);
   - `str_segn_elem_art` (abbinamenti elemento della catena → articolo, solo per proporre);
   - `str_prog_segn_var` (solo la differenza della squadra rispetto agli schemi, nessuna copia).
+- v182 (`param_tabelle`, lib/parametri.php): `str_soste_poi`, cache delle letture OpenStreetMap per posizione arrotondata e raggio. I parametri generali stanno in `impostazioni` (`param_div_<id>`, JSON), senza tabella nuova.
+- v183 (`sgv_tabelle`): `str_segn_voci` (schema × listino × voce, quantità, per ora). Le voci sono gli articoli del listino, senza copie di descrizioni o prezzi.
+- v184 (`viste_tabelle`, lib/viste.php): `viste` (query per divisione, posizione e parametri) e `viste_ruoli`. Nessuna vista vera nel database: le migrazioni non dipendono da quelle scritte a mano.
+- v185 (`bar_tabelle`, lib/barriere.php): barriere e codici punzonati.
+  - `articoli.tracciato` (l'articolo si movimenta per codice punzonato) e `articoli_barriera` (1:1 con l'articolo: elemento, sezione, spessore, lunghezza, interasse, acciaio, peso).
+  - `mag_lotti`: un codice punzonato per articolo e arrivo. L'arrivo è la riga del DDT (`md_riga_id`): fornitore, numero e data si leggono dal documento, non si copiano. Solo lo storico importato (`origine = storico`, senza documento nel programma) tiene numero e data del DDT e il percorso dell'archivio. Codice NULL = manca (da completare).
+  - `lotto_id` su `md_righe`, `str_movimenti` e `str_prest_righe`: il codice segue la merce; giacenza per luogo e codice si calcola dai movimenti (nessun saldo salvato).
+  - Documento di tracciabilità: allegato tipo `mag_lotto` (archivio unico dei file).
 
   La segnaletica della squadra si calcola; nella RM entra come righe del documento, che è il suo posto.
 - v171 (`anac_tabelle`, lib/anac.php): `anac_cig`, `anac_categorie`, `anac_aggiudicatari` (copia dei dati aperti di ANAC solo per i nostri CIG, sostituita a ogni caricamento), `anac_file` (registro dei caricamenti). Le proposte non si salvano: si calcolano dal confronto con `contratto_qualifiche`; applicate, diventano righe di `contratto_qualifiche`.

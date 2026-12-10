@@ -2,6 +2,22 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v301 — 10/12/2026 — Barriere: codici punzonati e tracciabilità
+
+Primo modulo del magazzino: la struttura per le barriere. Lo storico dell'archivio non è ancora importato (serve il tuo OK, vedi sotto).
+
+- **Articoli:** nuova spunta «🔩 Si movimenta per codice punzonato». Se è attiva, compaiono le caratteristiche della barriera (elemento, sezione, spessore, lunghezza, interasse, acciaio, peso), tutte facoltative.
+- **Movimenti:** le barriere si movimentano come il resto, con in più il codice punzonato su ogni riga (un pezzo o un lotto).
+  - DDT del fornitore (anche con consegna diretta in cantiere): il codice nasce con la riga. Vuoto o «//» = manca, resta da completare.
+  - Richiesta al magazzino, prelievo, carico del furgone, rientro: si sceglie fra i codici in giacenza (il programma li suggerisce). Alla conferma il codice è obbligatorio.
+  - Prestazione: nei materiali usati si indica il codice. Se manca, la riga lo segnala. Lo scarico al cantiere e la lista di rientro si fanno per codice. Sostituisce i fogli «CODICI INCIDENTE».
+- **Magazzino › Codici punzonati e tracciabilità:**
+  - per ogni codice: articolo, fornitore, DDT, quantità, dove si trova adesso (magazzino, furgone, cantiere) e i movimenti;
+  - si completa il codice mancante;
+  - si carica il documento di tracciabilità (foto o PDF). Lo può caricare il magazziniere o l'ufficio acquisti.
+- **Avviso:** se il giorno dopo l'arrivo il documento di tracciabilità manca, chi ha il nuovo permesso «Acquisti: richieste di tracciabilità ai fornitori» riceve una notifica nel programma (di base: acquisti e titolare). Una sola volta per DDT. Nessuna email parte da sola. L'avviso sparisce quando il documento è caricato.
+- Nessuna intelligenza artificiale in questo modulo.
+
 ## v300 — 10/12/2026 — Viste personalizzate e catalogo delle viste
 
 - **Amministrazione › Database › Viste** (solo l'amministratore generale), per la divisione in cui sei.

@@ -177,12 +177,13 @@ function md_righe_scrivi(int $id, array $R): void
         an_righe_completa((int)$h['azienda_id'], $h['divisione_id'] === null ? null : (int)$h['divisione_id'], (string)$h['ciclo'], $R, (string)(utente_corrente()['username'] ?? 'sistema'), false);
     // v219: le righe che arrivano con il loro id restano le stesse (id stabili per l'analitica e per la quadratura con Project); le altre si aggiungono, quelle non più presenti si tolgono
     $C = ['ordine', 'articolo_id', 'descrizione', 'um', 'quantita', 'prezzo', 'sconto', 'iva', 'importo', 'cantiere_id', 'origine_riga_id', 'qta_disp', 'note', 'riservata', 'voce_id',
-        'voce_spesa_id', 'centro_costo_id', 'pdc_id', 'data_inizio', 'data_fine', 'frequenza', 'anticipata']; if ($an) array_push($C, 'an_vds_id', 'an_cdc_id'); static $dp; if ($dp ??= colonna_esiste('md_righe', 'dipendente_id')) $C[] = 'dipendente_id';   // v223: persona della riga (pernotti)
+        'voce_spesa_id', 'centro_costo_id', 'pdc_id', 'data_inizio', 'data_fine', 'frequenza', 'anticipata']; if ($an) array_push($C, 'an_vds_id', 'an_cdc_id'); static $lt; if ($lt ??= bar_attivo()) $C[] = 'lotto_id';   // v301: codice punzonato
+    static $dp; if ($dp ??= colonna_esiste('md_righe', 'dipendente_id')) $C[] = 'dipendente_id';   // v223: persona della riga (pernotti)
     $esist = array_map('intval', db()->query("SELECT id FROM md_righe WHERE testa_id = $id")->fetchAll(PDO::FETCH_COLUMN));
     $tieni = array_values(array_intersect($esist, array_map(fn($r) => (int)($r['id'] ?? 0), $R)));
     $via = array_diff($esist, $tieni); if ($via) db()->exec("DELETE FROM md_righe WHERE id IN (" . implode(',', $via) . ')');
     $ins = db()->prepare('INSERT INTO md_righe (testa_id, ' . implode(', ', $C) . ') VALUES (?' . str_repeat(', ?', count($C)) . ')');
-    $upd = db()->prepare('UPDATE md_righe SET ' . implode(', ', array_map(fn($c) => $c === 'dipendente_id' ? 'dipendente_id = IF(? <=> -1, dipendente_id, ?)' : "$c = ?", $C)) . ' WHERE id = ?');   // persona: resta com'è se la riga non la porta (editor generico)
+    $upd = db()->prepare('UPDATE md_righe SET ' . implode(', ', array_map(fn($c) => in_array($c, ['dipendente_id', 'lotto_id'], true) ? "$c = IF(? <=> -1, $c, ?)" : "$c = ?", $C)) . ' WHERE id = ?');   // persona: resta com'è se la riga non la porta (editor generico)
     $usati = [];
     foreach (array_values($R) as $i => $r) {
         $q = (float)$r['quantita']; $p = $r['prezzo'] ?? null; $imp = $p === null ? null : round($q * (float)$p * (1 - (float)($r['sconto'] ?? 0) / 100), 2);
@@ -191,8 +192,9 @@ function md_righe_scrivi(int $id, array $R): void
             $r['voce_spesa_id'] ?? null, $r['centro_costo_id'] ?? null, $r['pdc_id'] ?? null, $r['data_inizio'] ?? null, $r['data_fine'] ?? null, $r['frequenza'] ?? null, $r['anticipata'] ?? null];
         if ($an) array_push($v, $r['an_vds_id'] ?? null, $r['an_cdc_id'] ?? null);
         $rid = (int)($r['id'] ?? 0); $dv = array_key_exists('dipendente_id', $r) ? $r['dipendente_id'] : -1;
-        if ($rid && in_array($rid, $tieni, true) && !isset($usati[$rid])) { $usati[$rid] = 1; $upd->execute(array_merge($v, $dp ? [$dv, $dv] : [], [$rid])); }
-        else $ins->execute(array_merge([$id], $v, $dp ? [$dv === -1 ? null : $dv] : []));
+        $lv = array_key_exists('lotto_id', $r) ? $r['lotto_id'] : -1;   // v301: il codice punzonato resta com'è se chi scrive la riga non lo porta
+        if ($rid && in_array($rid, $tieni, true) && !isset($usati[$rid])) { $usati[$rid] = 1; $upd->execute(array_merge($v, $lt ? [$lv, $lv] : [], $dp ? [$dv, $dv] : [], [$rid])); }
+        else $ins->execute(array_merge([$id], $v, $lt ? [$lv === -1 ? null : $lv] : [], $dp ? [$dv === -1 ? null : $dv] : []));
     }
 }
 function md_totale(int $id): void { db()->exec("UPDATE md_teste SET totale = (SELECT SUM(importo) FROM md_righe WHERE testa_id = $id) WHERE id = $id"); }
@@ -213,7 +215,7 @@ function md_movimenti(int $id, string $chi): void
         $da = $luogo($h['da_tipo'], 'da'); $a = $luogo($h['a_tipo'], 'a');
         if (($h['da_tipo'] !== 'esterno' && !$da) || ($h['a_tipo'] !== 'esterno' && !$a)) errore('Indica ' . ($h['da_tipo'] !== 'esterno' && !$da ? 'da dove esce il materiale (' . MD_LUOGHI[$h['da_tipo']] . ')' : 'dove va il materiale (' . MD_LUOGHI[$h['a_tipo']] . ')') . '.');
         foreach (db()->query("SELECT * FROM md_righe WHERE testa_id = $id AND articolo_id IS NOT NULL") as $r)
-            $mov[] = ['data' => $h['data'], 'articolo_id' => (int)$r['articolo_id'], 'quantita' => (float)$r['quantita'], 'da_tipo' => $h['da_tipo'], 'da_id' => $da, 'a_tipo' => $h['a_tipo'], 'a_id' => $a, 'note' => $r['note']];
+            $mov[] = ['data' => $h['data'], 'articolo_id' => (int)$r['articolo_id'], 'quantita' => (float)$r['quantita'], 'da_tipo' => $h['da_tipo'], 'da_id' => $da, 'a_tipo' => $h['a_tipo'], 'a_id' => $a, 'note' => $r['note'], 'lotto_id' => isset($r['lotto_id']) ? ($r['lotto_id'] === null ? null : (int)$r['lotto_id']) : null];
     }
     mag_movimenti((int)$h['azienda_id'], 'md', $id, $mov, $chi);
 }
@@ -267,8 +269,8 @@ function md_json(int $id): array
         LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN cantieri k ON k.id = h.cantiere_id LEFT JOIN v_dipendenti_strade d ON d.id = h.caposquadra_id LEFT JOIN v_rda rd ON rd.id = h.rda_id LEFT JOIN str_accordi_quadro aq ON aq.id = h.aq_id LEFT JOIN str_attuativi att ON att.id = h.att_id WHERE h.id = $id")->fetch();
     if (!$h) errore('Documento non trovato.', 404);
     $R = db()->query("SELECT r.*, a.codice ac, a.descrizione ad, " . (sgm_attivo() ? 'a.segnaletica' : '0') . " sg, o.testa_id ot, kk.codice rkc, CONCAT(vs.codice, ' ', vs.descrizione) vds, CONCAT(cc.codice, ' ', cc.descrizione) cdc,
-        CONCAT(av.codice, ' ', av.nome) anv, act.nome anct, act.id anctid, " . an_cdc_nome_sql('ac', 'act') . " anc FROM md_righe r LEFT JOIN articoli a ON a.id = r.articolo_id LEFT JOIN md_righe o ON o.id = r.origine_riga_id LEFT JOIN cantieri kk ON kk.id = r.cantiere_id
-        LEFT JOIN voci_spesa vs ON vs.id = r.voce_spesa_id LEFT JOIN centri_costo cc ON cc.id = r.centro_costo_id LEFT JOIN an_vds av ON av.id = r.an_vds_id LEFT JOIN an_cdc ac ON ac.id = r.an_cdc_id LEFT JOIN an_cdc_tipi act ON act.id = ac.tipo_id WHERE r.testa_id = $id ORDER BY r.ordine, r.id")->fetchAll();
+        CONCAT(av.codice, ' ', av.nome) anv, " . (bar_attivo() ? 'a.tracciato tr, ml.codice lc,' : '0 tr, NULL lc,') . " act.nome anct, act.id anctid, " . an_cdc_nome_sql('ac', 'act') . " anc FROM md_righe r LEFT JOIN articoli a ON a.id = r.articolo_id LEFT JOIN md_righe o ON o.id = r.origine_riga_id LEFT JOIN cantieri kk ON kk.id = r.cantiere_id
+        LEFT JOIN voci_spesa vs ON vs.id = r.voce_spesa_id LEFT JOIN centri_costo cc ON cc.id = r.centro_costo_id LEFT JOIN an_vds av ON av.id = r.an_vds_id LEFT JOIN an_cdc ac ON ac.id = r.an_cdc_id LEFT JOIN an_cdc_tipi act ON act.id = ac.tipo_id" . (bar_attivo() ? ' LEFT JOIN mag_lotti ml ON ml.id = r.lotto_id' : '') . " WHERE r.testa_id = $id ORDER BY r.ordine, r.id")->fetchAll();
     // evasione libera (SAL → fattura): righe di origine di ogni riga creata e righe create da ogni riga di origine
     $EL = []; foreach (db()->query("SELECT e.*, o.ordine oo, f.ordine fo, ho.id hoi, CONCAT(tho.codice, ' ', ho.anno, '/', ho.numero) hon, CONCAT(thf.codice, ' ', hf.anno, '/', hf.numero) hfn FROM md_evasioni e
         JOIN md_righe o ON o.id = e.origine_riga_id JOIN md_teste ho ON ho.id = o.testa_id JOIN md_tipi tho ON tho.id = ho.tipo_id JOIN md_righe f ON f.id = e.riga_id JOIN md_teste hf ON hf.id = f.testa_id JOIN md_tipi thf ON thf.id = hf.tipo_id
@@ -294,7 +296,7 @@ function md_json(int $id): array
         'totale' => $h['totale'] === null ? null : (float)$h['totale'], 'pagRichiesto' => $h['pag_richiesto'] ?? null, 'pagRichiestoDa' => $h['pag_richiesto_da'] ?? '', 'pagatoIl' => $h['pagato_il'] ?? null, 'pagatoDa' => $h['pagato_da'] ?? '', 'creato' => $h['creato'], 'creatoDa' => $h['creato_da'], 'confermatoIl' => $h['confermato_il'], 'confermatoDa' => $h['confermato_da'],
         'origini' => $orig, 'successivi' => $figli,
         'righe' => array_map(fn($r) => ['id' => (int)$r['id'], 'articoloId' => (int)($r['articolo_id'] ?? 0), 'articolo' => $r['ac'] ? $r['ac'] . ' · ' . $r['ad'] : '', 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'quantita' => (float)$r['quantita'],
-            'evasa' => (float)$r['qta_evasa'], 'chiusa' => (int)$r['chiusa'], 'segnaletica' => (int)($r['sg'] ?? 0), 'prezzo' => $r['prezzo'] === null ? null : (float)$r['prezzo'], 'sconto' => $r['sconto'] === null ? null : (float)$r['sconto'], 'iva' => $r['iva'] === null ? null : (float)$r['iva'],
+            'evasa' => (float)$r['qta_evasa'], 'chiusa' => (int)$r['chiusa'], 'segnaletica' => (int)($r['sg'] ?? 0), 'tracciato' => (int)($r['tr'] ?? 0), 'lottoId' => (int)($r['lotto_id'] ?? 0), 'lottoCodice' => (string)($r['lc'] ?? ''), 'prezzo' => $r['prezzo'] === null ? null : (float)$r['prezzo'], 'sconto' => $r['sconto'] === null ? null : (float)$r['sconto'], 'iva' => $r['iva'] === null ? null : (float)$r['iva'],
             'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'origineRigaId' => (int)($r['origine_riga_id'] ?? 0), 'qtaDisp' => $r['qta_disp'] === null ? null : (float)$r['qta_disp'], 'note' => $r['note'],
             'giacenza' => $r['articolo_id'] && $G !== [] ? ($G[(int)$r['articolo_id']] ?? 0) : ($r['articolo_id'] && $h['orig_tipo'] === 'magazzino' && $h['orig_id'] ? 0 : null),
             'libera' => $libera((int)$r['articolo_id']), 'riservata' => (int)$r['riservata'], 'voceId' => (int)($r['voce_id'] ?? 0),
@@ -359,7 +361,8 @@ function md_proposta(int $az, string $tipo, array $ids, int $rda = 0, bool $vuot
         foreach ($o['righe'] as $r) { if ($r['chiusa']) continue; $res = round($r['quantita'] - $r['evasa'], 3); if ($res <= 0.0005) continue;
             $D['righe'][] = ['articoloId' => $r['articoloId'], 'articolo' => $r['articolo'], 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'quantita' => $res, 'prezzo' => $r['prezzo'], 'sconto' => $r['sconto'], 'iva' => $r['iva'],
                 'origineRigaId' => $r['id'], 'note' => $r['note'], 'voceSpesaId' => $r['voceSpesaId'], 'centroCostoId' => $r['centroCostoId'], 'pdcId' => $r['pdcId'], 'dataInizio' => $r['dataInizio'], 'dataFine' => $r['dataFine'], 'riservata' => $r['riservata'], 'voceId' => $r['voceId'], 'cantiereRigaId' => $r['cantiereRigaId'], 'cantiereRiga' => $r['cantiereRiga'],
-                'anVdsId' => $r['anVdsId'], 'anVds' => $r['anVds'], 'anCdcId' => $r['anCdcId'], 'anCdcTipoId' => $r['anCdcTipoId'], 'anCdc' => $r['anCdc']]; }
+                'anVdsId' => $r['anVdsId'], 'anVds' => $r['anVds'], 'anCdcId' => $r['anCdcId'], 'anCdcTipoId' => $r['anCdcTipoId'], 'anCdc' => $r['anCdc'],
+                'tracciato' => $r['tracciato'], 'lottoCodice' => $r['lottoCodice']]; }   // v301: il codice punzonato segue la merce (prelievo → carico del furgone)
     }
     if (!$D['righe']) errore('Non ci sono quantità residue da evadere.');
     return $D;
@@ -466,13 +469,15 @@ function md_prestazione_documenti(int $az, int $pid, string $chi): array
     $esist = fn($cod) => db()->query("SELECT h.* FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.prestazione_id = $pid AND t.codice = " . db()->quote($cod) . " AND h.stato <> 'annullato' ORDER BY h.id DESC LIMIT 1")->fetch() ?: null;
     $succ = fn($id) => (int)db()->query("SELECT COUNT(*) FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste h ON h.id = f.testa_id WHERE r.testa_id = $id AND h.stato <> 'annullato'")->fetchColumn();
     // 1) materiale usato: per ogni mezzo di origine uno scarico al cantiere
-    $U = []; foreach (db()->query("SELECT r.mezzo_id, r.articolo_id, SUM(r.quantita) q, MAX(a.um) um FROM v_str_prest_righe r JOIN articoli a ON a.id = r.articolo_id WHERE r.prestazione_id = $pid AND r.tipo = 'materiale' AND r.origine = 'mezzo' AND r.mezzo_id IS NOT NULL GROUP BY r.mezzo_id, r.articolo_id") as $x) $U[(int)$x['mezzo_id']][] = $x;
+    $bl = bar_attivo();   // v301: una riga per codice punzonato
+    $U = []; foreach (db()->query("SELECT r.mezzo_id, r.articolo_id, SUM(r.quantita) q, MAX(a.um) um, " . ($bl ? 'pr.lotto_id' : 'NULL lotto_id') . " FROM v_str_prest_righe r JOIN articoli a ON a.id = r.articolo_id" . ($bl ? ' JOIN str_prest_righe pr ON pr.id = r.id' : '') . "
+        WHERE r.prestazione_id = $pid AND r.tipo = 'materiale' AND r.origine = 'mezzo' AND r.mezzo_id IS NOT NULL GROUP BY r.mezzo_id, r.articolo_id" . ($bl ? ', pr.lotto_id' : '')) as $x) $U[(int)$x['mezzo_id']][] = $x;
     foreach (db()->query("SELECT h.id FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.prestazione_id = $pid AND t.codice = 'SF' AND h.stato <> 'annullato'")->fetchAll(PDO::FETCH_COLUMN) as $sf) {
         $o = (int)db()->query("SELECT orig_id FROM md_teste WHERE id = $sf")->fetchColumn();
         if (!isset($U[$o])) md_annulla((int)$sf, $chi);
     }
     foreach ($U as $mz => $L) {
-        $R = array_map(fn($x) => ['articolo_id' => (int)$x['articolo_id'], 'um' => $x['um'], 'quantita' => (float)$x['q'], 'cantiere_id' => (int)$p['cantiere_id'], 'note' => 'Prestazione'], $L);
+        $R = array_map(fn($x) => ['articolo_id' => (int)$x['articolo_id'], 'um' => $x['um'], 'quantita' => (float)$x['q'], 'cantiere_id' => (int)$p['cantiere_id'], 'note' => 'Prestazione', 'lotto_id' => $x['lotto_id'] === null ? null : (int)$x['lotto_id']], $L);
         $old = db()->query("SELECT h.* FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.prestazione_id = $pid AND t.codice = 'SF' AND h.orig_id = $mz AND h.stato <> 'annullato' LIMIT 1")->fetch();
         if ($old) { db()->prepare('UPDATE md_teste SET data = ?, dest_id = ?, cantiere_id = ?, caposquadra_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$p['data'], $p['cantiere_id'], $p['cantiere_id'], $p['caposquadra_id'], $chi, $old['id']]);
             md_righe_scrivi((int)$old['id'], $R); md_movimenti((int)$old['id'], $chi); }
@@ -489,7 +494,10 @@ function md_prestazione_documenti(int $az, int $pid, string $chi): array
     $mag = db()->query("SELECT h.orig_id FROM md_teste h JOIN md_causali c ON c.id = h.causale_id WHERE h.azienda_id = $az AND h.dest_tipo = 'mezzo' AND h.dest_id = $furg AND h.orig_tipo = 'magazzino' AND c.da_tipo = 'magazzino' AND h.stato <> 'annullato' ORDER BY h.data DESC, h.id DESC LIMIT 1")->fetchColumn();
     $mag = $mag ? (int)$mag : md_magazzino_area($az, $p['karea'] ? (int)$p['karea'] : null);
     $A = db()->query('SELECT id, um FROM articoli WHERE id IN (' . implode(',', array_keys($G)) . ')')->fetchAll(PDO::FETCH_KEY_PAIR);
-    $R = []; foreach ($G as $a => $q) $R[] = ['articolo_id' => (int)$a, 'um' => $A[$a] ?? '', 'quantita' => round($q, 3), 'note' => 'Rimasto sul furgone'];
+    $R = []; foreach ($G as $a => $q) {
+        $GL = $bl ? bar_giacenze_luogo($az, 'mezzo', $furg, (int)$a) : [];   // v301: le barriere tornano per codice punzonato
+        foreach ($GL as $l => $ql) { $ql = min($ql, $q); if ($ql <= 0.0005) continue; $R[] = ['articolo_id' => (int)$a, 'um' => $A[$a] ?? '', 'quantita' => round($ql, 3), 'note' => 'Rimasto sul furgone', 'lotto_id' => $l]; $q -= $ql; }
+        if ($q > 0.0005) $R[] = ['articolo_id' => (int)$a, 'um' => $A[$a] ?? '', 'quantita' => round($q, 3), 'note' => 'Rimasto sul furgone', 'lotto_id' => null]; }
     if ($lr) { db()->prepare('UPDATE md_teste SET data = ?, orig_id = ?, dest_id = COALESCE(dest_id, ?), cantiere_id = ?, caposquadra_id = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$p['data'], $furg, $mag, $p['cantiere_id'], $p['caposquadra_id'], $chi, $lr['id']]); md_righe_scrivi((int)$lr['id'], $R); }
     else { $id = md_crea($az, 'LR', ['data' => $p['data'], 'orig_tipo' => 'mezzo', 'orig_id' => $furg, 'dest_tipo' => 'magazzino', 'dest_id' => $mag, 'cantiere_id' => $p['cantiere_id'], 'caposquadra_id' => $p['caposquadra_id'], 'stato' => 'confermato', 'note' => 'Materiale non usato rimasto sul furgone'], $R, $chi);
         db()->prepare('UPDATE md_teste SET prestazione_id = ? WHERE id = ?')->execute([$pid, $id]); }
