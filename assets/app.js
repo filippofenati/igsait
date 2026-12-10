@@ -6196,7 +6196,8 @@ $("rdaBox").addEventListener("change",e=>{const t=e.target,F=S.rdF||{aperte:true
   if(t.id==="rdSt"){S.rdF={...F,stato:t.value,aperte:t.value?false:F.aperte};renderRdaLista()}
   if(t.id==="rdCant"){S.rdF={...F,cant:t.value};renderRdaLista()}
   if(["rdAperte","rdTocca","rdMie"].includes(t.id)){S.rdF={...F,[{rdAperte:"aperte",rdTocca:"tocca",rdMie:"mie"}[t.id]]:t.checked};renderRdaLista()}
-  if(S.rdaDett&&t.closest("#rdRighe")&&t.dataset.rr==="articoloId"){rdaLeggi();const R=S.rdaDett.righe[+t.closest("tr").dataset.ri],a=S.rd.articoli.find(x=>x.id===+t.value);if(a){R.descrizione=a.descrizione;R.um=a.um}renderRdaDett()}
+  if(S.rdaDett&&t.closest("#rdRighe")&&t.dataset.rr==="articoloId"){rdaLeggi();const tr=t.closest("tr"),R=S.rdaDett.righe[+tr.dataset.ri],a=S.rd.articoli.find(x=>x.id===+t.value);
+    if(a){R.descrizione=a.descrizione;R.um=a.um;const de=tr.querySelector('[data-rr="descrizione"]'),um=tr.querySelector('[data-rr="um"]');if(de)de.value=a.descrizione||"";if(um)um.value=a.um||""}}   // v322: si aggiornano solo descrizione e UM della riga, senza ridisegnare la pagina (era lento con molti articoli e cantieri)
   if(S.rdaDett&&t.id==="rdFpSel"){rdaLeggi();renderRdaDett()}});
 async function rdaApriDett(id){try{const d=await api("rda",undefined,"&id="+id);S.rdaDett=d.rda;S.rdaDirty=false;renderRdaDett();history.replaceState(null,"","#rda/"+id);scrollTo(0,0)}catch(err){toast(err.message,7000);renderRdaLista()}}
 function rdaTappe(R){
@@ -6213,7 +6214,10 @@ function renderRdaDett(){
   const R=S.rdaDett,A=R.azioni,dopo=A.includes("modifica")&&S.rdaMod===R.id,ed=A.includes("salva")||dopo,mg=A.includes("salva_magazzino"),of=A.includes("salva_offerte");
   const verif=R.righe.some(x=>x.qtaDisp!==null)||mg;
   const daAcq=x=>Math.max(0,x.qta-(x.qtaDisp||0));
-  const artOpt=sel=>`<option value="0">— descrizione libera —</option>`+S.rd.articoli.filter(a=>a.attivo||a.id===sel).map(a=>`<option value="${a.id}" ${a.id===sel?"selected":""}>${esc(a.codice)} · ${esc(a.descrizione)}${a.dpi?" (DPI)":""}</option>`).join("");
+  // v322: le opzioni di articoli e cantieri (migliaia) si preparano una volta sola; il valore scelto si imposta dopo il disegno
+  const artTxt=a=>`${esc(a.codice)} · ${esc(a.descrizione)}${a.dpi?" (DPI)":""}`,artBase=S.rd._artH||(S.rd._artH=S.rd.articoli.filter(a=>a.attivo).map(a=>`<option value="${a.id}">${artTxt(a)}</option>`).join(""));
+  const artOpt=sel=>{const a=sel?S.rd.articoli.find(x=>x.id===sel):null;return `<option value="0">— descrizione libera —</option>`+(a&&!a.attivo?`<option value="${a.id}">${artTxt(a)}</option>`:"")+artBase};
+  const cantBase=S.rd._cantH||(S.rd._cantH=S.rd.cantieri.filter(k=>k.attivo).map(k=>`<option value="${k.id}">${esc(k.nome)}</option>`).join("")),cantX=R.cantiereId?S.rd.cantieri.find(k=>k.id===R.cantiereId&&!k.attivo):null;
   const righe=ed?`<table class="simple rdrighe" id="rdRighe"><tr><th>Articolo</th><th>Descrizione</th><th>UM</th><th>Quantità</th><th>Note</th><th></th></tr>
      ${R.righe.map((x,i)=>`<tr data-ri="${i}"><td><div style="display:flex;gap:4px;align-items:center"><select data-rr="articoloId">${artOpt(x.articoloId)}</select><button class="btn small" type="button" data-rdtrova="${i}" title="Trova l'articolo: ricerca con parole tue e aiuto dell'IA">🔎</button></div></td><td><input data-rr="descrizione" value="${esc(x.descrizione)}" maxlength="255"></td><td><input data-rr="um" value="${esc(x.um)}" style="width:60px" maxlength="10"></td>
        <td><input data-rr="qta" inputmode="decimal" value="${esc(typeof x.qta==="number"?qf(x.qta):x.qta)}" style="width:80px"></td><td><input data-rr="note" value="${esc(x.note)}"></td><td>${x.bloccata?`<span class="note" title="Il magazzino ha già messo a disposizione ${qf(x.qtaDisp)}: la quantità non scende sotto e la riga non si toglie">🔒</span>`:`<button class="btn small danger" type="button" data-rrdel="${i}" aria-label="Togli riga">✕</button>`}</td></tr>`).join("")}</table>
@@ -6237,7 +6241,7 @@ function renderRdaDett(){
    <div class="card rdsez"><div class="rowflex"><h3 style="margin:0">Richiesta</h3>${ed?`<span class="actions">${dopo?`<button class="btn" type="button" id="rdModOff">Annulla le modifiche</button>`:""}<button class="btn ${dopo?"primary":""}" type="button" data-rdsave="1">${dopo?"Salva le modifiche":"Salva bozza"}</button></span>`:""}</div>
     ${dopo?`<p class="note">Stai modificando una richiesta già inserita: chi la sta lavorando viene avvisato e vede riga per riga cosa è cambiato.</p>`:""}
     <div class="frm">${ed?`<label class="wide">Oggetto<input id="rdOgg" value="${esc(R.oggetto)}" maxlength="200" required placeholder="es. Materiale per rifacimento segnaletica km 12"></label>
-      <label>Cantiere<select id="rdCantSel" ${dopo?"disabled title=\"Il cantiere non si cambia dopo l'inserimento\"":""}><option value="0">— nessuno (uso generale) —</option>${S.rd.cantieri.filter(k=>k.attivo||k.id===R.cantiereId).map(k=>`<option value="${k.id}" ${k.id===R.cantiereId?"selected":""}>${esc(k.nome)}</option>`).join("")}</select></label>
+      <label>Cantiere<select id="rdCantSel" ${dopo?"disabled title=\"Il cantiere non si cambia dopo l'inserimento\"":""}><option value="0">— nessuno (uso generale) —</option>${cantX?`<option value="${cantX.id}">${esc(cantX.nome)}</option>`:""}${cantBase}</select></label>
       <label>Data di esecuzione della lavorazione<input type="date" id="rdEsec" value="${esc(R.dataEsecuzione)}"></label>
       <label>Fornitore proposto<select id="rdFpSel"><option value="0">— nessuno / scrivo il nome —</option>${S.rd.fornitori.filter(f=>f.attivo||f.id===R.fornitorePropId).map(f=>`<option value="${f.id}" ${f.id===R.fornitorePropId?"selected":""}>${esc(f.nome)}</option>`).join("")}</select></label>
       ${R.fornitorePropId?"":`<label>…oppure nome del fornitore<input id="rdFpTxt" value="${esc(R.fornitoreProp)}" maxlength="200"></label>`}
@@ -6257,6 +6261,8 @@ function renderRdaDett(){
    </div>
    <div class="card rdsez"><h3 style="margin:0 0 6px">Storico</h3><table class="simple"><tr><th>Quando</th><th>Chi</th><th>Cosa</th><th>Stato</th><th>Nota</th></tr>
     ${R.eventi.map(e=>`<tr><td class="note" style="white-space:nowrap">${esc(itDateTime(e.ts))}</td><td>${esc(e.utente)}</td><td>${esc(RDA_EV[e.azione]||e.azione)}</td><td class="note">${e.a?`${esc(S.rd.stati[e.da]||e.da)} → <b>${esc(S.rd.stati[e.a]||e.a)}</b>`:""}</td><td class="note" style="white-space:pre-wrap">${esc(e.nota)}</td></tr>`).join("")}</table></div>`;
+  if($("rdCantSel"))$("rdCantSel").value=String(R.cantiereId||0);
+  document.querySelectorAll('#rdRighe tr[data-ri] [data-rr="articoloId"]').forEach(el=>{el.value=String(R.righe[+el.closest("tr").dataset.ri].articoloId||0)});
 }
 /* confronto offerte: righe da acquistare × fornitori interpellati */
 /* v242: modifiche del richiedente dopo l'inserimento */

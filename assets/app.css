@@ -973,3 +973,5 @@ body.amb-prova [data-view="prova"],body:not(.amb-prova) [data-view="postaprova"]
 #guidaBub p{margin:6px 0}
 /* v318: righe dei documenti: articoli e voci con nomi lunghi non allargano la tabella oltre la scheda (il nome intero resta nel suggerimento) */
 #mdForm td .ss{display:block;width:100%;max-width:380px}#mdForm td .ss-btn{max-width:380px}#mdForm td>select{max-width:380px}
+/* v322: righe della richiesta d'acquisto: l'articolo con il nome lungo non schiaccia descrizione, UM e quantità */
+#rdRighe td:first-child{max-width:420px}#rdRighe td:first-child .ss{flex:1;min-width:0;max-width:370px}#rdRighe td:first-child>div>select{max-width:370px}#rdRighe input[data-rr="descrizione"]{min-width:180px}

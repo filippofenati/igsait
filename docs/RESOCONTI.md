@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v322 — 10/12/2026 — Richieste d'acquisto: articolo scelto subito, righe in ordine
+
+- Scegliendo l'articolo di una riga il programma ridisegnava tutta la richiesta, con oltre 13.600 articoli per riga e 12.300 cantieri: per questo si notava un'attesa. Ora si aggiornano solo descrizione e unità di misura della riga, subito.
+- Quando la richiesta si ridisegna (per esempio con «+ Riga») gli elenchi di articoli e cantieri si preparano una volta sola: circa un terzo più veloce.
+- Gli articoli con il nome lungo non schiacciano più descrizione, UM e quantità: il nome intero si vede passando sopra con il mouse.
+
 ## v321 — 10/12/2026 — Cantieri visibili a chi ha un'area anche nelle Strade
 
 - Nelle Strade i cantieri non hanno ancora un'area, quindi chi ha un'area nella divisione Strade non vedeva **nessun cantiere**: nelle richieste d'acquisto il cantiere non si poteva scegliere, e lo stesso valeva per gli altri elenchi dei cantieri. Erano Andrea Gazzetti (Generale), Luca Belotti (Dt3) e Antonio Adardi (Dt2).

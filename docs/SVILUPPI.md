@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v322 — 10/12/2026 — Richieste d'acquisto più rapide (schema 195)
+
+- assets/app.js: cambio dell'articolo nella riga della RdA senza `renderRdaDett()` (si scrivono descrizione e UM nella riga); in `renderRdaDett` opzioni di articoli e cantieri attivi preparate una volta (`S.rd._artH`, `S.rd._cantH`, si rifanno a ogni caricamento di rda_dati) e valori impostati dopo il disegno. assets/app.css: larghezze massime nella colonna Articolo di `#rdRighe`.
+
 ### v321 — 10/12/2026 — solo_area con i cantieri senza area (schema 195)
 
 - lib/core.php `solo_area`: `(k.area_id = ? OR k.area_id IS NULL)` al posto di `k.area_id = ?` (vale anche per `filtro_area`, `cantiere_visibile`, `str_cantiere_visibile` e gli elenchi che la usano).
