@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.25.0 | v303 | 10/12/2026 | «📦 DDT ricevuto» per tutti: magazzino o cantiere, foto delle pagine del DDT, controllo di quantità e integrità con nota, anche senza rete; il magazziniere lo registra |
 | 1.24.0 | v291 | 09/12/2026 | Preposto: idoneità, limitazioni e formazione dei compagni di squadra solo nei giorni della lavorazione (poi cancellate dal telefono) |
 | 1.23.0 | v286 | 09/12/2026 | Visite in cantiere: più visite in corso sul telefono (riprendi o elimina ciascuna), «Invia come bozza» da completare dal programma; ruolo «preposto segnaletica»; orario SIV nella squadra |
 | 1.22.0 | v254 | 08/12/2026 | Visite in cantiere: persone presenti scelte dall'anagrafica (anche più di una, con ✕ per toglierle), preposto della visita senza programmazione dall'anagrafica; testo solo per chi non è in anagrafica |

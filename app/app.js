@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.24.0";
+const VERSIONE = "1.25.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -250,7 +250,7 @@ async function sincronizza() {
   try {
     S.coda = await DB.tutti("coda");
     const da = S.coda.filter(x => x.stato !== "errore").sort((a, b) => a.quando.localeCompare(b.quando));
-    const ev = da.filter(x => x.tipo !== "anomalia" && x.tipo !== "foto" && x.tipo !== "spesa" && x.tipo !== "solcontrollo" && x.tipo !== "visita");
+    const ev = da.filter(x => x.tipo !== "ddt" && x.tipo !== "anomalia" && x.tipo !== "foto" && x.tipo !== "spesa" && x.tipo !== "solcontrollo" && x.tipo !== "visita");
     if (ev.length) {
       const r = await api("app_sync", { body: { eventi: ev.map(x => ({ uuid: x.uuid, tipo: x.tipo, quando: x.quando, ...x.dati })) } });
       for (const e of r.esiti) {
@@ -276,6 +276,11 @@ async function sincronizza() {
       const fd = new FormData(); fd.append("uuid", x.uuid); fd.append("dati", JSON.stringify(x.dati)); (x.foto || []).forEach((f, i) => fd.append("foto[]", f, `foto${i + 1}.jpg`));
       if (x.firmaP) fd.append("firmaP", x.firmaP, "firma_preposto.png"); if (x.firmaI) fd.append("firmaI", x.firmaI, "firma_ispettore.png");
       try { const r = await api("app_vs_salva", { form: fd, tempo: 180000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
+      catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
+    }
+    for (const x of da.filter(c => c.tipo === "ddt")) {   // 1.25.0: DDT ricevuto con le foto
+      const fd = new FormData(); fd.append("uuid", x.uuid); fd.append("dati", JSON.stringify(x.dati)); (x.foto || []).forEach((f, i) => fd.append("foto[]", f, `ddt${i + 1}.jpg`));
+      try { const r = await api("app_ddt", { form: fd, tempo: 120000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
       catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
     }
     for (const x of da.filter(c => c.tipo === "anomalia")) {
@@ -333,7 +338,7 @@ function home() {
   const st = S.stato, ap = aperta(), errati = S.coda.filter(x => x.stato === "errore");
   if (!st) { vista(`<div class="card centro"><h2>Primo collegamento</h2><p>Serve la rete per scaricare i tuoi dati la prima volta.</p><div class="giro"></div><button class="btn" id="rip">Riprova</button></div>`, "home"); $("rip").onclick = aggiorna; return }
   const d = st.dipendente, sq = st.squadre || [];
-  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ anomalia: "Segnalazione", solcontrollo: "Controllo accessorio", visita: "Visita di sicurezza", foto: "Foto", lettura: "Conferma di lettura", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
+  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ ddt: "DDT ricevuto", anomalia: "Segnalazione", solcontrollo: "Controllo accessorio", visita: "Visita di sicurezza", foto: "Foto", lettura: "Conferma di lettura", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
   h += `<div class="card"><h1>${ap ? "Sei al lavoro" : esc(t("Ciao {nome}", { nome: d.nomeBreve || d.nome }))}</h1>`;
   h += ap ? `<p>${esc(t("Dalle {ora}", { ora: ap.ora }))}${ap.cantiere ? ` · ${esc(t("cantiere"))} <b>${esc(ap.cantiere)}</b>` : ""}${ap.locale ? ` <span class="pill avv">da inviare</span>` : ""}</p>`
     : `<p class="nota">${esc(st.oggi ? dataTesto(st.oggi) : "")}${sq.length ? ` · ${esc(t("sei in squadra su"))} <b>${esc(sq[0].cantiere)}</b>${sq[0].orario ? " · " + esc(sq[0].orario) : ""}` : ""}</p>`;
@@ -349,6 +354,7 @@ function home() {
     ${ha("ferie") ? `<button class="big chiaro" id="fer" style="${fe && (fe.blocco || fe.daAutorizzare || (fe.scadenze || []).some(x => !x.fatto)) ? "border:3px solid " + (fe.blocco ? "#b3261e" : "#9a5b00") : ""}"><span class="ic">🏖️</span>Ferie e permessi${fe && fe.daAutorizzare ? `<small class="ko">${esc(t("{n} da autorizzare", { n: fe.daAutorizzare }))}</small>` : fe && fe.blocco ? `<small class="ko">${esc(t("da chiedere"))}</small>` : fe && (fe.scadenze || []).some(x => !x.fatto) ? `<small class="avv">${esc(t("da chiedere"))}</small>` : ""}</button>` : ""}
     ${ha("mezzi") ? `<button class="big chiaro" id="mzm"><span class="ic">🚚</span>Mezzi</button><button class="big chiaro" id="mza"><span class="ic">🧰</span>Attrezzature</button>` : ""}
     ${ha("rda") ? `<button class="big chiaro" id="rdab"><span class="ic">🛒</span>Richieste d'acquisto</button>` : ""}
+    ${st.ddtMagazzini ? `<button class="big chiaro" id="ddtb"><span class="ic">📦</span>${esc(t("DDT ricevuto"))}${(S.coda || []).some(x => x.tipo === "ddt") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "ddt").length} ${esc(t("da inviare"))}</small>` : ""}</button>` : ""}
     ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo o attrezzatura</button>` : ""}
     ${ha("visite") ? `<button class="big chiaro" id="vsb"><span class="ic">🦺</span>Visite in cantiere${(S.coda || []).some(x => x.tipo === "visita") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "visita").length} da inviare</small>` : ""}</button>` : ""}
     ${ha("sollevamento") ? `<button class="big chiaro" id="sol"><span class="ic">⛓️</span>Accessori di sollevamento${(S.coda || []).some(x => x.tipo === "solcontrollo") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "solcontrollo").length} da inviare</small>` : ""}</button>` : ""}
@@ -365,7 +371,7 @@ function home() {
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
-  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("sol", bl(() => solVista())); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("pecb", bl(pecVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
+  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("ddtb", bl(ddtFlusso)); on("sol", bl(() => solVista())); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("pecb", bl(pecVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
   on("dimp", () => docImpVista()); on("vsb", bl(() => visiteVista())); on("rdab", bl(() => rdaVista())); on("org", bl(() => orgVista())); on("fit", bl(() => fiVista())); on("fir", bl(() => fiRefElenco())); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
@@ -1088,6 +1094,53 @@ async function mezzoVista(og, id) {
   });
 }
 
+/* ---------------- DDT ricevuto (1.25.0): dove, foto del DDT, controlli di chi riceve; lo registra il magazziniere ---------------- */
+function ddtFlusso() { S.flusso = { tipo: "ddt", foto: [], luogo: "", magazzinoId: 0, cantiereId: 0, cantiere: "", ctrQta: "", ctrNat: "", note: "" }; ddtDove() }
+async function ddtDove(q) {
+  const F = S.flusso, st = S.stato, M = st.ddtMagazzini || [], prog = (st.squadre || []).filter(x => x.cantiereId);
+  let L = []; if (q && q.length >= 2) try { L = (await api("app_cantieri", { q: "&q=" + encodeURIComponent(q) })).cantieri } catch (e) { }
+  vista(`<div class="card">${indietro()}<h1>${esc(t("Dove è arrivata la merce?"))}</h1>
+    <h3>${esc(t("In magazzino"))}</h3><div class="risposte">${M.map(m => `<button class="big chiaro" data-mg="${m[0]}">🏭 ${esc(m[1])}</button>`).join("")}</div>
+    <h3>${esc(t("In cantiere"))}</h3><div class="risposte">${prog.map(x => `<button class="big chiaro" data-k="${x.cantiereId}" data-kn="${esc(x.cantiere || x.codice || "")}">🚧 ${esc(x.cantiere || x.codice || "")}</button>`).join("")}</div>
+    <input id="kq" placeholder="${esc(t("cerca un altro cantiere"))}" value="${esc(q || "")}">${L.map(k => `<button class="big chiaro" data-k="${k.id}" data-kn="${esc(k.codice)}">${esc(k.codice)} · ${esc(k.descrizione)}</button>`).join("")}</div>`);
+  legaIndietro(home);
+  document.querySelectorAll("[data-mg]").forEach(b => b.onclick = () => { F.luogo = "magazzino"; F.magazzinoId = +b.dataset.mg; F.dove = b.textContent.trim(); ddtFoto() });
+  document.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { F.luogo = "cantiere"; F.cantiereId = +b.dataset.k; F.dove = "🚧 " + b.dataset.kn; ddtFoto() });
+  const i = $("kq"); i.oninput = () => { clearTimeout(S.tKq); S.tKq = setTimeout(() => { ddtDove(i.value); const n = $("kq"); n.focus(); n.setSelectionRange(n.value.length, n.value.length) }, 450) };
+}
+function ddtFoto() {
+  const F = S.flusso;
+  vista(`<div class="card">${indietro()}<h1>${esc(t("Foto del DDT"))}</h1><p class="nota">${esc(t("Fotografa tutte le pagine del DDT, bene a fuoco e dritte (al massimo 8)."))}</p><div class="foto">${F.foto.map(f => `<img src="${URL.createObjectURL(f)}" alt="">`).join("")}</div>
+    ${F.foto.length < 8 ? `<label class="big chiaro" style="color:#0f4c5c">📷 ${esc(t(F.foto.length ? "Un'altra pagina" : "Scatta la foto del DDT"))}<input type="file" id="ff" accept="image/*" capture="environment" style="display:none"></label>` : ""}
+    ${F.foto.length ? `<button class="big" id="avanti">${esc(t("Avanti"))} ▶</button>` : ""}</div>`);
+  legaIndietro(() => ddtDove());
+  const ff = $("ff"); if (ff) ff.onchange = async () => { const f = ff.files[0]; if (f) { S.inCorso = true; F.foto.push(await riduci(f)); S.inCorso = false } ddtFoto() };
+  const av = $("avanti"); if (av) av.onclick = ddtControlli;
+}
+function ddtControlli() {
+  const F = S.flusso, sn = (k, d) => `<div class="risposte"><button class="big verde" data-c="${k}" data-v="ok" style="${F[k] === "ok" ? "outline:5px solid #f2b705" : ""}">${esc(t("Sì"))}</button><button class="big rosso" data-c="${k}" data-v="no" style="${F[k] === "no" ? "outline:5px solid #f2b705" : ""}">${esc(t("No"))}</button></div>`;
+  vista(`<div class="card">${indietro()}<h1>${esc(t("Controllo della merce"))}</h1>
+    <h3>${esc(t("Le quantità corrispondono al DDT?"))}</h3>${sn("ctrQta")}<h3>${esc(t("La merce è quella del DDT, integra e senza danni?"))}</h3>${sn("ctrNat")}
+    <h3>${esc(t("Note"))}</h3><textarea id="nt" rows="3" placeholder="${esc(t("cosa manca o cosa non va"))}">${esc(F.note)}</textarea><button class="big" id="avanti">${esc(t("Avanti"))} ▶</button></div>`);
+  legaIndietro(ddtFoto);
+  document.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { F.note = $("nt").value; F[b.dataset.c] = b.dataset.v; ddtControlli() });
+  $("avanti").onclick = () => { F.note = $("nt").value.trim(); if (!F.ctrQta || !F.ctrNat) { alert(t("Rispondi alle due domande.")); return } if ((F.ctrQta === "no" || F.ctrNat === "no") && !F.note) { $("nt").focus(); $("nt").placeholder = t("Scrivi cosa non va"); return } ddtRiepilogo() };
+}
+function ddtRiepilogo() {
+  const F = S.flusso;
+  vista(`<div class="card">${indietro()}<h1>${esc(t("Controlla e invia"))}</h1><p><span class="nota">${esc(t("Dove"))}</span><br><b>${esc(F.dove)}</b></p><p><span class="nota">${esc(t("Foto"))}</span><br>${F.foto.length}</p>
+    <p><span class="nota">${esc(t("Quantità giuste"))}</span><br><b class="${F.ctrQta === "ok" ? "ok" : "ko"}">${esc(t(F.ctrQta === "ok" ? "Sì" : "No"))}</b> · <span class="nota">${esc(t("Merce integra"))}</span> <b class="${F.ctrNat === "ok" ? "ok" : "ko"}">${esc(t(F.ctrNat === "ok" ? "Sì" : "No"))}</b></p>
+    ${F.note ? `<p><span class="nota">${esc(t("Note"))}</span><br>${esc(F.note)}</p>` : ""}<button class="big verde" id="invia">${esc(t("Invia al magazzino"))}</button></div>`);
+  legaIndietro(ddtControlli);
+  $("invia").onclick = async () => {
+    $("invia").disabled = true;
+    const ev = await accoda({ tipo: "ddt", quando: new Date().toISOString(), dati: { luogoTipo: F.luogo, magazzinoId: F.magazzinoId, cantiereId: F.cantiereId, note: F.note, ctrQta: F.ctrQta, ctrNat: F.ctrNat }, foto: F.foto });
+    vista(`<div class="card centro"><h2>${esc(t("Invio…"))}</h2><div class="giro"></div></div>`); await sincronizza();
+    const e = S.esiti[ev.uuid];
+    vista(`<div class="card centro">${e && e.ok ? `<div class="fatto ok">✔</div><h1>${esc(t("DDT inviato"))}</h1><p>${esc(t("Il magazziniere lo controlla e lo registra."))}</p>` : e ? `<div class="fatto ko">✖</div><h1>${esc(t("Non inviato"))}</h1><p class="ko">${esc(t(e.errore))}</p>` : `<div class="fatto avv">✔</div><h1>${esc(t("Salvato sul telefono"))}</h1><p class="avv">${esc(t("Verrà inviato da solo appena c'è rete."))}</p>`}<button class="big" id="ok">OK</button></div>`);
+    $("ok").onclick = home;
+  };
+}
 /* ---------------- anomalia di un mezzo o di un'attrezzatura (1.15.0: scelti dall'anagrafica) ---------------- */
 function anomaliaFlusso() { S.flusso = { tipo: "anomalia", foto: [], fermo: null, genere: "mezzo" }; anomaliaTarga() }
 async function anomaliaTarga(q) {

@@ -598,7 +598,7 @@ function app_api(string $a): void
     app_cors();
     $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
-    $post = ['app_rda_salva', 'app_art_ia', 'app_art_scelta', 'app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
+    $post = ['app_ddt', 'app_rda_salva', 'app_art_ia', 'app_art_scelta', 'app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
     if ($a === 'app_accedi') app_accedi();
     if ($a === 'app_attiva') errore('Da questa versione si entra con utente e password: aggiorna l\'app e chiedi utente e password all\'ufficio.');
@@ -623,6 +623,25 @@ function app_api(string $a): void
             $st->execute([$az, "%$q%", "%$q%", "%$q%", "%$q%"]);
             json_out(['cantieri' => array_map(fn($k) => ['id' => (int)$k['id'], 'codice' => $k['codice'], 'descrizione' => mb_substr($k['descrizione'], 0, 80)], $st->fetchAll())]);
         case 'app_sync': json_out(app_sync($d, $disp));
+        case 'app_ddt':   // 1.25.0: DDT ricevuto (foto del DDT, magazzino o cantiere, controlli di chi riceve): va al magazziniere
+            if (!function_exists('ric_attivo') || !ric_attivo()) errore('Funzione non ancora attiva.');
+            $uuid = (string)($_POST['uuid'] ?? ''); if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('DDT non valido.');
+            $in = json_decode((string)($_POST['dati'] ?? ''), true) ?: []; $chi = (string)db()->query('SELECT username FROM utenti WHERE id = ' . (int)$disp['utente_id'])->fetchColumn();
+            $foto = $_FILES['foto'] ?? null; if (!$foto || !is_array($foto['name'] ?? null) || !count($foto['name'])) errore('Manca la foto del DDT.');
+            $st = db()->prepare('SELECT id FROM mag_arrivi WHERE uuid = ?'); $st->execute([$uuid]); if ($gia = $st->fetchColumn()) json_out(['ok' => true, 'id' => (int)$gia]);
+            $pdo = db(); $pdo->beginTransaction(); $id = ric_nuovo($az, $chi, 'app', ['luogoTipo' => $in['luogoTipo'] ?? '', 'magazzinoId' => $in['magazzinoId'] ?? 0, 'cantiereId' => $in['cantiereId'] ?? 0, 'note' => $in['note'] ?? '',
+                'controlli' => ['merce_qta' => $in['ctrQta'] ?? '', 'merce_natura' => $in['ctrNat'] ?? '']], $uuid);
+            $fi = new finfo(FILEINFO_MIME_TYPE); $n = 0;
+            foreach (array_keys($foto['name']) as $i) { if ($n >= 8 || $foto['error'][$i] !== UPLOAD_ERR_OK || $foto['size'][$i] > 15 * 1024 * 1024) continue; $mime = $fi->file($foto['tmp_name'][$i]) ?: '';
+                if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'], true)) continue;
+                $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
+                if (!move_uploaded_file($foto['tmp_name'][$i], cartella_allegati() . '/' . $file)) continue;
+                $pdo->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES ('mag_arrivo', ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+                    ->execute([$id, 'DDT pagina ' . ($n + 1) . ($mime === 'application/pdf' ? '.pdf' : '.jpg'), $file, $mime, (int)$foto['size'][$i], mb_substr($chi, 0, 60), ++$n, $az, divisione_di($az, 'strade')]); }
+            if (!$n) errore('La foto del DDT non è valida.');
+            $pdo->commit(); ric_hash($id);
+            ric_notifica($az, 'str_magazzino', "DDT ricevuto n. $id caricato dall'app da " . trim($d['cognome'] . ' ' . $d['nome']) . ': da registrare.', "#strricevimento/$id");
+            registra('app_ddt', "arrivo $id"); json_out(['ok' => true, 'id' => $id]);
         case 'app_anomalia':
             app_richiedi($d, 'anomalie');
             $uuid = (string)($_POST['uuid'] ?? ''); if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('Segnalazione non valida.');
@@ -837,6 +856,7 @@ function app_stato(array $d, array $disp): array
         'aperta' => $ap ? ['ora' => pr_locale($ap['quando'], 'H:i'), 'giorno' => pr_locale($ap['quando'], 'Y-m-d'), 'quando' => gmdate('c', strtotime($ap['quando'] . ' UTC')), 'cantiereId' => (int)($ap['cantiere_id'] ?? 0), 'cantiere' => $ap['codice'] ?? ''] : null,
         'timbratureOggi' => array_map(fn($t) => ['tipo' => $t['tipo'], 'ora' => pr_locale($t['quando'], 'H:i'), 'cantiere' => $t['codice'] ?? '', 'esito' => $t['esito'], 'distanza' => $t['distanza'] === null ? null : (int)$t['distanza']], $st->fetchAll()),
         'squadre' => tb_squadre($dip), 'squadreDomani' => tb_squadre($dip, $domani),
+        'ddtMagazzini' => function_exists('ric_attivo') && ric_attivo() ? array_map(fn($m) => [(int)$m['id'], $m['nome']], db()->query("SELECT id, nome FROM str_magazzini WHERE azienda_id = $az AND attivo = 1 ORDER BY centrale DESC, nome")->fetchAll()) : null,   // 1.25.0: DDT ricevuto
         'programmazione' => in_array('programmazione', $F, true) ? [$oggi => app_prog($d, $oggi), $domani => app_prog($d, $domani)] : (object)[],
         'cantieri' => $prog ?: $rec, 'programmati' => $prog ? 1 : 0, 'recenti' => $rec,
         'moduli' => in_array('sicurezza', $F, true) ? sic_moduli() : null,

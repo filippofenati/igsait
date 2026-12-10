@@ -198,6 +198,9 @@ Ordine di lavoro: script di migrazione provato su una copia della struttura di p
   - `mag_lotti`: un codice punzonato per articolo e arrivo. L'arrivo è la riga del DDT (`md_riga_id`): fornitore, numero e data si leggono dal documento, non si copiano. Solo lo storico importato (`origine = storico`, senza documento nel programma) tiene numero e data del DDT e il percorso dell'archivio. Codice NULL = manca (da completare).
   - `lotto_id` su `md_righe`, `str_movimenti` e `str_prest_righe`: il codice segue la merce; giacenza per luogo e codice si calcola dai movimenti (nessun saldo salvato).
   - Documento di tracciabilità: allegato tipo `mag_lotto` (archivio unico dei file).
+- v186 (`ric_tabelle`, lib/ricevimento.php): ricevimento della merce.
+  - `mag_arrivi`: il DDT ricevuto (foto o PDF come allegati `mag_arrivo`), luogo (magazzino o cantiere), controlli ed esito, visto e registrazione, riserva e sua chiusura. Fornitore, numero, data e righe sono dati di lavoro: alla registrazione passano al DDT del fornitore (`md_id`) e nell'arrivo si svuotano, così non ci sono copie.
+  - `mag_doc_richiesti`: documenti da controllare per ambito (tutti, tipologia, articoli tracciati, articoli con scheda di sicurezza).
 
   La segnaletica della squadra si calcola; nella RM entra come righe del documento, che è il suo posto.
 - v171 (`anac_tabelle`, lib/anac.php): `anac_cig`, `anac_categorie`, `anac_aggiudicatari` (copia dei dati aperti di ANAC solo per i nostri CIG, sostituita a ogni caricamento), `anac_file` (registro dei caricamenti). Le proposte non si salvano: si calcolano dal confronto con `contratto_qualifiche`; applicate, diventano righe di `contratto_qualifiche`.

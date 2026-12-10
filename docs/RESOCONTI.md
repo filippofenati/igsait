@@ -2,6 +2,46 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v303 — 10/12/2026 — Ricevimento della merce (DDT volante, controlli della P05, registrazione)
+
+- **Magazzino › Ricevimento merce (DDT):** chiunque può caricare la foto o il PDF del DDT con «📦 DDT ricevuto», dicendo dove è arrivata la merce (magazzino o cantiere). Chi non gestisce il magazzino vede solo i DDT caricati da lui.
+- **App 1.25.0, pulsante «📦 DDT ricevuto» per tutti:**
+  - dove è arrivata la merce (magazzino oppure cantiere: quelli di oggi per primi o con la ricerca);
+  - foto di tutte le pagine del DDT;
+  - due domande: le quantità corrispondono al DDT? la merce è integra? Con un «no» serve la nota;
+  - funziona anche senza rete: il DDT parte quando la rete torna;
+  - i magazzinieri ricevono una notifica.
+- **Scheda del DDT,** che completa il magazziniere:
+  - fornitore, numero, data, nostro ordine (solo gli ordini aperti di quel fornitore) e righe;
+  - «Righe dall'ordine (residuo)» compila le righe;
+  - per le barriere va indicato il codice punzonato;
+  - una quantità oltre il residuo è segnalata.
+- **«🤖 Leggi il DDT»** (nuova voce dell'elenco IA, «Lettura dei DDT ricevuti»), solo su pulsante:
+  - propone il fornitore solo se la partita IVA letta è in anagrafica;
+  - propone l'ordine solo se il numero letto è un ordine aperto di quel fornitore;
+  - propone l'articolo solo se il codice letto è quello del fornitore o il nostro;
+  - tutto il resto compare come testo letto, accanto alla riga;
+  - niente si salva da solo.
+- **Controlli di accettazione della P05:** riferimento all'ordine, ordine e DDT, DDT e merce (quantità; natura e qualità). Ogni controllo ha sì, no o non serve, con la nota e il nome di chi l'ha indicato dall'app.
+- **Documenti richiesti** in base agli articoli del DDT (arrivato, arriva dopo, manca, non serve). La proposta iniziale si modifica nella scheda «Documenti richiesti»:
+  - barriere: tracciabilità, DoP e marcatura CE;
+  - DPI: marcatura CE e nota informativa;
+  - attrezzature: dichiarazione CE e manuale;
+  - articoli con scheda di sicurezza: scheda aggiornata.
+- **Esito:** accettata, evasione parziale (solo con l'ordine), con riserva oppure respinta.
+  - Con un controllo non superato l'esito può essere solo «con riserva» o «respinta», e serve la descrizione dell'anomalia.
+  - **Con riserva:** la merce si preleva lo stesso, ma nelle righe di prelievo compare l'avviso. Gli acquisti ricevono la notifica e chiudono la riserva scrivendo come si è chiusa.
+  - **Respinta:** non si carica nulla e gli acquisti ricevono la notifica.
+  - **DDT senza ordine:** si registra lo stesso e gli acquisti ricevono la segnalazione.
+- **Registra:**
+  - crea il DDT del fornitore, con il carico in magazzino o la consegna in cantiere, i movimenti e i codici punzonati, ed evade l'ordine;
+  - nel documento c'è il collegamento al DDT ricevuto (foto, controlli, esito);
+  - dopo la registrazione le foto non si possono più cancellare.
+- **Doppioni:** lo stesso file, oppure lo stesso numero di DDT dello stesso fornitore, blocca la registrazione.
+- **Amministrazione › Parametri generali › «Registrazione del DDT dal back office»** (spento): se lo accendi, il magazziniere mette il visto (controlli ed esito) e il DDT lo registra il back office.
+- **Nuovo permesso** «Acquisti: anomalie del ricevimento merce» (di base acquisti e titolare): chi lo ha riceve le notifiche e chiude le riserve.
+- La gestione completa delle non conformità dei fornitori (i 3 casi della P05, la PEC preparata, la valutazione) è il prossimo modulo.
+
 ## v302 — 10/12/2026 — Fornitori delle barriere, collegamento dello storico, «Da fare»
 
 - **Fornitori:** creati **Imeva S.p.A.** (Benevento, P.IVA 00041200627) e **Tubosider S.p.A.** (Asti, P.IVA 03141780019), con i dati letti dai loro DDT nell'archivio della tracciabilità. Codice fiscale e CAP di Imeva sono da completare.

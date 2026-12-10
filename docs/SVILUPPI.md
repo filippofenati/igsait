@@ -6,6 +6,18 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v303 — 10/12/2026 — Ricevimento della merce (schema 186, app 1.25.0)
+
+- lib/ricevimento.php (nuovo):
+  - `ric_tabelle` (`mag_arrivi`, `mag_doc_richiesti` con la proposta iniziale, allegato `mag_arrivo`);
+  - `RIC_CONTROLLI`, `RIC_ESITI`, `ric_doc_richiesti`, `ric_scrivi`, `ric_verifica`, `ric_registra` (`md_crea` DF con CAR_FORN o CONS_CANT, `bar_righe_lotti`, `md_conferma`; i dati del DDT passano al documento), `ric_doppioni`, `ric_hash`;
+  - `ric_ia` e `ric_ia_proposta` (punto IA `ddt_leggi`: PDF come `document`, foto come `image`; collegamenti solo per partita IVA, numero d'ordine aperto, codice del fornitore o nostro codice);
+  - `ric_notifica` (notifiche per funzione in modifica), `ric_riserve_aperte` (avviso nelle righe di prelievo da magazzino, `md_json` `riserva`), `ric_nuovo`;
+  - API `ric_elenco`, `ric_nuovo`, `ric_dati`, `ric_of`, `ric_cantieri`, `ric_salva`, `ric_visto`, `ric_registra`, `ric_ia`, `ric_scarta`, `ric_riserva_chiudi`, `ric_regole_salva`.
+- Parametro `ddt_registra_bo` (lib/parametri.php); permesso `acq_ricevimento`; `allegato_extra_liv` per `mag_arrivo` (foto bloccate dopo la registrazione).
+- lib/app.php: `app_ddt` (multipart, coda offline con uuid), `ddtMagazzini` in `app_stato`. App 1.25.0: `ddtFlusso`, `ddtDove`, `ddtFoto`, `ddtControlli`, `ddtRiepilogo`.
+- JS gestionale: pagina `strricevimento` (`rcApri`, `rcSchedaRender`, `rcRegoleHtml`), link `#strricevimento/ID` (notifiche, documento DF), avviso della riserva in `mdRigaInfo`.
+
 ### v302 — 10/12/2026 — «Da fare» delle barriere, fornitori (schema 185)
 
 - lib/barriere.php: `BAR_CODICI_DA_CREARE` (codici di CODICI INCIDENTE non in anagrafica), `bar_note`, API `bar_note`; JS `ltNoteOp` (pulsante «📝 Da fare» nella pagina `strlotti`).
