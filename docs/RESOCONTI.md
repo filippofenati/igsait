@@ -15,6 +15,10 @@ Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto
   - Android accetta solo un APK firmato come quello già installato.
 - **Telefono e aiuto:** «Cerca aggiornamenti» e numero di build dell'app installata.
 - **Una sola volta:** l'APK 1.28.0 va installato a mano sui telefoni, perché le versioni precedenti non sanno aggiornarsi. Da lì in poi gli aggiornamenti arrivano dall'app.
+- **Dati ANAC applicati ai contratti** (dai file scaricati il 9/12):
+  - categorie SOA su **80 contratti** e CPV su **126 contratti**, solo dove non c'era niente di scritto a mano;
+  - gli attuativi uguali al loro accordo quadro ereditano dall'accordo (SOA su 39, CPV su 89);
+  - restano 65 contratti con il CIG scritto in modo non valido e 42 con un CIG che non compare nei file.
 
 ## v311 — 10/12/2026 — Meno spazio per i backup della produzione
 

@@ -602,6 +602,13 @@ case 'anac_stato':
     $D = anac_dati((int)($in['azienda'] ?? 1)); $c = []; foreach ($D['contratti'] as $x) { $c['esito'][$x['esito']] = ($c['esito'][$x['esito']] ?? 0) + 1; if ($x['esito'] === 'dati') { $c['soa'][$x['statoSoa']] = ($c['soa'][$x['statoSoa']] ?? 0) + 1; $c['cpv'][$x['statoCpv']] = ($c['cpv'][$x['statoCpv']] ?? 0) + 1; } }
     esci(['ok' => true, 'conteggi' => $D['conteggi'], 'riepilogo' => $c, 'file' => $D['file']]);
 
+case 'anac_applica':   // v312: applica le proposte SOA e CPV dei dati ANAC (solo dove il contratto non ha righe proprie: quelle scritte a mano non si toccano); con prova = 1 solo l'elenco
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    $az = (int)($in['azienda'] ?? 1); $D = anac_dati($az)['contratti']; $tipi = array_values(array_intersect((array)($in['tipi'] ?? ['soa', 'cpv']), ['soa', 'cpv']));
+    $da = array_values(array_filter($D, fn($x) => $x['esito'] === 'dati' && ((in_array('soa', $tipi, true) && in_array($x['statoSoa'], ['da_applicare', 'diverso_aq'], true)) || (in_array('cpv', $tipi, true) && in_array($x['statoCpv'], ['da_applicare', 'diverso_aq'], true)))));
+    if (!empty($in['prova'])) esci(['ok' => true, 'contratti' => count($da), 'esempi' => array_map(fn($x) => ['codice' => $x['codice'], 'cig' => $x['cig'], 'soa' => $x['statoSoa'] . ' ' . implode(', ', array_map(fn($y) => $y[0] . '/' . $y[1], $x['soa'])), 'cpv' => $x['statoCpv'] . ' ' . implode(', ', array_map(fn($y) => $y[0], $x['cpv']))], array_slice($da, 0, (int)($in['quanti'] ?? 15)))]);
+    try { esci(['ok' => true, 'applicate' => anac_applica(array_column($da, 'chiave'), $tipi, $az, (string)($in['chi'] ?? 'aggiornamento'))]); } catch (Throwable $e) { agg_errore($e->getMessage()); }
+
 case 'om_esegui':
     // v260: fasi della migrazione a Odoo (solo nel database di prova della migrazione) e riepilogo delle decisioni
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();

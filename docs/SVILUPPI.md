@@ -22,6 +22,7 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
   - `capacitor.config.json`: `LiveUpdate` con `publicKey` (RSA 3072), `readyTimeout` 15000, `autoDeleteBundles`, `autoBlockRolledBackBundles`;
   - Manifest `REQUEST_INSTALL_PACKAGES`;
   - build.gradle: `versionCode` e `versionName` letti da `const VERSIONE` in app/app.js (major·10000 + minor·100 + patch). Il workflow non cambia: il token non può modificare i workflow.
+- aggiorna.php: azione `anac_applica` (con `prova` = 1 restituisce solo l'elenco), che chiama `anac_applica` su tutti i contratti «da applicare» o «diverso_aq».
 - deploy/app_rilascio.py, fuori dal repository: zip della cartella app/ (senza sw.js, con config.js del server), firma SHA256withRSA con la chiave privata (solo nel deploy), verifica, caricamento; `apk <versione>` dalla release GitHub. Se la chiave privata andasse persa, si pubblica un APK con una chiave nuova: l'APK passa dal canale degli APK, che non dipende da quella chiave.
 
 ### v311 — 10/12/2026 — Limiti dei backup (schema 190)
