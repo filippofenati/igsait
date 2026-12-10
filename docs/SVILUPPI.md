@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v302 — 10/12/2026 — «Da fare» delle barriere, fornitori (schema 185)
+
+- lib/barriere.php: `BAR_CODICI_DA_CREARE` (codici di CODICI INCIDENTE non in anagrafica), `bar_note`, API `bar_note`; JS `ltNoteOp` (pulsante «📝 Da fare» nella pagina `strlotti`).
+- aggiorna.php: azione `fornitori_crea` (salta chi ha già la stessa partita IVA; divisioni come un fornitore di riferimento). Usata per Imeva S.p.A. e Tubosider S.p.A.
+- strumenti/barriere/collega.py: Excel di collegamento dello storico (descrizione identica = certo; nastri con stesse caratteristiche = proposta; curvi e pezzi speciali esclusi).
+
 ### v301 — 10/12/2026 — Barriere: codici punzonati e tracciabilità (schema 185)
 
 - lib/barriere.php (nuovo):

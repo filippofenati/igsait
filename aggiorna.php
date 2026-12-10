@@ -178,6 +178,15 @@ case 'ce_storico':
     // v292: centri di esercizio dallo storico contabilità (sigla per direzione di tronco) e assegnazione ai cantieri senza centro; chiesto da Filippo il 09/12/2026
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
     try { esci(['ok' => true] + ce_storico_esegui((int)($in['azienda'] ?? 1), (array)($in['sigle'] ?? []), (string)($in['chi'] ?? 'aggiornamento'))); } catch (Throwable $e) { agg_errore($e->getMessage()); }
+case 'txt_stato':
+    // v300: avanzamento della lettura dei testi (anche OCR) dell'archivio, per controllo
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php';
+    esci(['ok' => true, 'stati' => $pdo->query('SELECT stato, metodo, COUNT(*) n, SUM(pagine) pagine, SUM(caratteri) caratteri FROM arc_testi GROUP BY stato, metodo ORDER BY stato, metodo')->fetchAll(),
+        'da_leggere' => function_exists('txt_da_leggere') ? txt_da_leggere() : null, 'ultimi' => $pdo->query('SELECT stato, metodo, letto FROM arc_testi ORDER BY letto DESC LIMIT 3')->fetchAll(),
+        'per_giorno' => $pdo->query('SELECT DATE(letto) g, COUNT(*) n FROM arc_testi GROUP BY DATE(letto) ORDER BY g DESC LIMIT 5')->fetchAll(), 'estratti' => (int)$pdo->query('SELECT COUNT(*) FROM arc_estratti')->fetchColumn(),
+        'ordine' => !empty($in['ordine']) ? array_map(function ($x) use ($pdo) { $f = $pdo->query('SELECT dimensione FROM arc_file WHERE id = ' . (int)$x['id'])->fetchColumn(); return $x + ['byte' => (int)$f]; }, array_slice(txt_ordine(60)['file'], 0, 15)) : null,
+        'anomalie' => tabella_esiste('prj_sync_anomalie') ? $pdo->query('SELECT quando, tipo, livello, agente, messaggio FROM prj_sync_anomalie ORDER BY id DESC LIMIT 12')->fetchAll() : [],
+        'impostazioni' => $pdo->query("SELECT chiave, valore FROM impostazioni WHERE chiave IN ('txt_attivo', 'txt_ocr', 'txt_sezioni', 'txt_ultimo_ordine', 'txt_ultimo_lotto', 'txt_consegne')")->fetchAll(PDO::FETCH_KEY_PAIR)]);
 case 'segn_doc_leggi':
     // v296: documento del Disciplinare segnaletica (allegati str_segn, solo questi) per ricavare le figure dei cartelli
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php';
@@ -185,6 +194,27 @@ case 'segn_doc_leggi':
     if (!$x) { $L = $pdo->query("SELECT id, ref_id, nome, dimensione FROM allegati WHERE tipo = 'str_segn' ORDER BY id")->fetchAll(); esci(['ok' => true, 'elenco' => $L]); }
     $f = cartella_allegati() . '/' . $x['file']; if (!is_file($f)) agg_errore('File non trovato.');
     esci(['ok' => true, 'nome' => $x['nome'], 'base64' => base64_encode((string)file_get_contents($f))]);
+case 'fornitori_crea':
+    // v301: fornitori delle barriere mancanti in anagrafica (dati letti dai loro DDT nell'archivio della tracciabilità); OK di Filippo del 10/12/2026. Mai doppioni: si salta chi ha la stessa partita IVA
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();
+    try {
+        $az = (int)($in['azienda'] ?? 1); $chi = (string)($in['chi'] ?? 'aggiornamento'); $GLOBALS['APP_CTX'] = ['az' => $az, 'u' => ['username' => $chi]]; $pdo = db();
+        $ref = (int)($in['divisioniCome'] ?? 0); $div = array_map('intval', $pdo->query('SELECT divisione_id FROM fornitori_divisioni WHERE fornitore_id = ' . $ref)->fetchAll(PDO::FETCH_COLUMN));
+        $pdo->beginTransaction(); $o = [];
+        foreach ((array)($in['fornitori'] ?? []) as $f) {
+            $pi = preg_replace('/\D/', '', (string)($f['partita_iva'] ?? '')); if (strlen($pi) !== 11) agg_errore('Partita IVA non valida: ' . ($f['ragione_sociale'] ?? ''));
+            $st = $pdo->prepare('SELECT id, ragione_sociale FROM fornitori WHERE azienda_id = ? AND (partita_iva = ? OR codice_fiscale = ?)'); $st->execute([$az, $pi, $pi]);
+            if ($x = $st->fetch()) { $o[] = ['esiste' => (int)$x['id'], 'nome' => $x['ragione_sociale']]; continue; }
+            $c = ['azienda_id' => $az, 'ragione_sociale' => (string)$f['ragione_sociale'], 'partita_iva' => $pi, 'codice_fiscale' => (string)($f['codice_fiscale'] ?? ''), 'indirizzo' => (string)($f['indirizzo'] ?? ''), 'cap' => (string)($f['cap'] ?? ''),
+                'citta' => (string)($f['citta'] ?? ''), 'provincia' => (string)($f['provincia'] ?? ''), 'email' => (string)($f['email'] ?? ''), 'pec' => '', 'telefono' => (string)($f['telefono'] ?? ''), 'iban' => '', 'categorie' => (string)($f['categorie'] ?? ''),
+                'note' => (string)($f['note'] ?? ''), 'attivo' => 1, 'aggiornato' => gmdate('Y-m-d H:i:s'), 'aggiornato_da' => $chi, 'tipi' => '', 'creato_da' => $chi];
+            $pdo->prepare('INSERT INTO fornitori (' . implode(', ', array_keys($c)) . ', creato) VALUES (' . str_repeat('?, ', count($c)) . 'UTC_TIMESTAMP())')->execute(array_values($c));
+            $id = (int)$pdo->lastInsertId(); foreach ($div as $d) $pdo->prepare('INSERT IGNORE INTO fornitori_divisioni (fornitore_id, divisione_id) VALUES (?, ?)')->execute([$id, $d]);
+            $o[] = ['creato' => $id, 'nome' => $c['ragione_sociale']];
+        }
+        $pdo->commit(); esci(['ok' => true, 'fornitori' => $o]);
+    } catch (Throwable $e) { if (db()->inTransaction()) db()->rollBack(); agg_errore($e->getMessage()); }
+
 case 'segn_articoli_crea':
     // v297: articoli della segnaletica (immagini dalle tavole del Disciplinare ASPI), abbinamenti e distinte degli schemi base; controllati da Filippo il 10/12/2026
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema();

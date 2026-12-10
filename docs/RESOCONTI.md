@@ -2,6 +2,21 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v302 — 10/12/2026 — Fornitori delle barriere, collegamento dello storico, «Da fare»
+
+- **Fornitori:** creati **Imeva S.p.A.** (Benevento, P.IVA 00041200627) e **Tubosider S.p.A.** (Asti, P.IVA 03141780019), con i dati letti dai loro DDT nell'archivio della tracciabilità. Codice fiscale e CAP di Imeva sono da completare.
+  - **CAR** e **Hydrogeo** non li ho creati perché sono già in anagrafica: CAR Segnaletica Stradale SRL (il DDT 655 di CAR, Ponte, lo conferma) e Hydrogeo S.R.L. Così non ci sono doppioni.
+- **Collegamento dello storico agli articoli:** file «Collegamento storico barriere.xlsx», da controllare. Non è stato importato nulla.
+  - 67 righe sono collegate con certezza: la descrizione è identica a un solo codice.
+  - 137 nastri hanno un collegamento proposto per stesse onde, lunghezza, spessore e acciaio. Va confermato.
+  - 1.485 righe restano da collegare.
+  - Dei 157 codici di «CODICI INCIDENTE», 139 esistono già come articoli; gli altri 18 restano da creare, in attesa.
+- **«📝 Da fare»** nella pagina Codici punzonati, con i numeri di oggi:
+  - articoli da segnare come barriere;
+  - i 18 codici da creare;
+  - l'import dello storico in attesa;
+  - documenti e codici mancanti.
+
 ## v301 — 10/12/2026 — Barriere: codici punzonati e tracciabilità
 
 Primo modulo del magazzino: la struttura per le barriere. Lo storico dell'archivio non è ancora importato (serve il tuo OK, vedi sotto).

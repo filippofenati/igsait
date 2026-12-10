@@ -108,6 +108,23 @@ function bar_avvisi(): array
     return ['avvisi' => $n];
 }
 
+/** Codici interni del foglio «CODICI INCIDENTE» non ancora in anagrafica (10/12/2026): da creare come articoli quando Filippo lo decide. Spariscono dal «Da fare» quando esistono. */
+const BAR_CODICI_DA_CREARE = ['10.01.06556', '10.21.01109', '10.21.01110', '10.21.01111', '10.32.00110', '10.45.00027', '20.40.07289', '2N.4000SP3.S275', '3N.4000SP3.S275', 'CI.120*65SP4.4000',
+    'CS.120-80-5.BROH3BL6', 'D.2N.SINGOLA.DX.4F', 'D.TUBOS.DIST', 'D.TUBOS.L250', 'P.BROH2-17', 'P.BROHBL6.DX', 'TP.60X32X5.BROH42F-9', 'TP.70X5.SAGOM'];
+/** «📝 Da fare» della pagina dei codici punzonati, con i numeri di oggi. */
+function bar_note(int $az): array
+{
+    $n = fn(string $q) => (int)db()->query($q)->fetchColumn();
+    $es = db()->query("SELECT codice FROM articoli WHERE azienda_id = $az AND codice IN (" . implode(',', array_map(fn($c) => db()->quote($c), BAR_CODICI_DA_CREARE)) . ')')->fetchAll(PDO::FETCH_COLUMN);
+    $doc = "NOT EXISTS (SELECT 1 FROM allegati a WHERE a.tipo = 'mag_lotto' AND a.ref_id = l.id) AND l.percorso_doc = ''";
+    return ['tracciati' => $n("SELECT COUNT(*) FROM articoli WHERE azienda_id = $az AND tracciato = 1"),
+        'codiciDaCreare' => array_values(array_diff(BAR_CODICI_DA_CREARE, $es)),
+        'storico' => $n("SELECT COUNT(*) FROM mag_lotti WHERE azienda_id = $az AND origine = 'storico'"),
+        'senzaDocumento' => $n("SELECT COUNT(*) FROM mag_lotti l WHERE l.azienda_id = $az AND l.origine = 'ddt' AND $doc"),
+        'chiesti' => $n("SELECT COUNT(*) FROM mag_lotti l WHERE l.azienda_id = $az AND l.origine = 'ddt' AND l.richiesta_doc_il IS NOT NULL AND $doc"),
+        'senzaCodice' => $n("SELECT COUNT(*) FROM mag_lotti WHERE azienda_id = $az AND codice IS NULL")];
+}
+
 function bar_api(string $a): void
 {
     $az = AZ();
@@ -137,6 +154,8 @@ function bar_api(string $a): void
                 foreach ($L as &$x) $x['dove'] = array_map(fn($g) => ['luogo' => ['magazzino' => 'Magazzino', 'mezzo' => 'Mezzo', 'cantiere' => 'Cantiere'][$g['tipo']] ?? $g['tipo'], 'nome' => $nomi($g['tipo'], $g['id']), 'q' => $g['q']], $G[$x['id']] ?? []); unset($x); }
             $T = ['totale' => (int)db()->query("SELECT COUNT(*) FROM mag_lotti WHERE azienda_id = $az")->fetchColumn()];
             json_out(['lotti' => $L, 'stati' => BAR_STATI, 'totali' => $T, 'modifica' => puo($u, 'str_magazzino', 'M') || puo($u, 'str_documenti', 'M') ? 1 : 0]);
+        case 'bar_note':
+            $u = str_richiedi(); if (!puo($u, 'str_magazzino') && !puo($u, 'str_documenti')) errore('Non hai accesso.', 403); json_out(bar_note($az));
         case 'bar_lotto':   // scheda: movimenti del codice
             $u = str_richiedi(); if (!puo($u, 'str_magazzino') && !puo($u, 'str_documenti')) errore('Non hai accesso.', 403); $id = (int)($_GET['id'] ?? 0); della_azienda('mag_lotti', $id, 'Codice punzonato');
             $M = db()->query("SELECT m.data, m.quantita, m.da_tipo, m.a_tipo, m.doc_tipo, m.doc_id, CONCAT(t.codice, ' ', h.anno, '/', h.numero) doc, k.codice kc, p.anno pa, p.numero pn, p.id pid
