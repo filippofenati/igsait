@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v311 — 10/12/2026 — Meno spazio per i backup della produzione
+
+- **Copie del database:** se ne tengono le ultime **10** invece di 30. Ognuna è cifrata e pesa circa 55 MB. Restano anche i backup giornalieri di Hostinger.
+- **Copie dei file sostituiti a ogni rilascio:** si tengono quelle degli ultimi **20 rilasci**. Servono per tornare indietro di una versione.
+- La pulizia è automatica a ogni rilascio e a ogni nuova copia del database. La prima pulizia l'ho fatta subito.
+- Aggiornati i testi delle procedure e del documento sulla privacy che citavano «le ultime 30».
+
 ## v310 — 10/12/2026 — Ambiente di prova leggero: allegati letti dalla produzione
 
 - **Gli allegati non si copiano più nella prova.** Quando in prova si apre un documento, la prova lo prende dalla cartella della produzione, solo in lettura, e da lì in poi usa la sua copia. Nella prova restano solo i documenti aperti o creati lì.

@@ -4,13 +4,26 @@
  * Protetto da una chiave segreta generata in Amministrazione → Aziende e divisioni (solo admin generale),
  * che si può disattivare in qualsiasi momento. Non tocca mai config.php, installato.lock, .htaccess e allegati.
  * Prima di sostituire un file ne salva una copia in allegati/backup_aggiornamenti/<data_ora>/.
- * Azione backup_db: copia completa del database in allegati/backup_db (ultime 30), da usare prima di ogni cambio dello schema.
+ * Azione backup_db: copia completa del database in allegati/backup_db (ultime 10), da usare prima di ogni cambio dello schema.
+ * v311: delle copie dei file sostituiti restano quelle degli ultimi AGG_BK_TENERE rilasci; azione pulisci_backup per applicare subito i due limiti.
  */
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 
+const AGG_BK_TENERE = 20;
+/** v311: tiene solo le copie dei file degli ultimi $n rilasci (cartelle data_ora_xxxx in ordine di nome). */
+function agg_pulisci_bk(string $BK, int $n): int
+{
+    $L = array_values(array_filter(glob("$BK/*", GLOB_ONLYDIR) ?: [], fn($d) => preg_match('/^\d{8}_\d{6}_[0-9a-f]{4}$/', basename($d)))); sort($L); $tolte = 0;
+    foreach (array_slice($L, 0, max(0, count($L) - $n)) as $d) {
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($d, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+        foreach ($it as $f) $f->isDir() ? @rmdir($f->getPathname()) : @unlink($f->getPathname());
+        if (@rmdir($d)) $tolte++;
+    }
+    return $tolte;
+}
 function esci(array $d, int $code = 200): void { http_response_code($code); echo json_encode($d, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); exit; }
 function agg_errore(string $m, int $code = 400): void { esci(['errore' => $m], $code); }
 
@@ -90,6 +103,13 @@ case 'prova_codice':   // v308: dopo un rilascio, il programma dell'ambiente di 
     if (impostazione('prova_cfg', '') === '') esci(['ok' => true, 'file' => 0, 'nota' => 'ambiente di prova non configurato']);
     $dir = prova_cartella(); $n = prova_copia_codice($dir); prova_scrivi_config($dir); $log('prova_codice', "$n file"); esci(['ok' => true, 'file' => $n]);
 
+case 'pulisci_backup':   // v311: applica subito i limiti (database: ultime 10 copie; file: ultimi 20 rilasci)
+    require_once __DIR__ . '/lib/backup_db.php';
+    $dirDb = dirname($BK) . '/backup_db'; $L = glob("$dirDb/db_*.sql.gz*") ?: []; sort($L); $tolti = 0;
+    foreach (array_slice($L, 0, max(0, count($L) - BACKUP_DB_TENERE)) as $v) if (@unlink($v)) $tolti++;
+    $tb = agg_pulisci_bk($BK, AGG_BK_TENERE); $log('pulisci_backup', "database $tolti, rilasci $tb");
+    esci(['ok' => true, 'databaseTolti' => $tolti, 'rilasciTolti' => $tb, 'databaseRestano' => count(glob("$dirDb/db_*.sql.gz*") ?: []), 'rilasciRestano' => count(glob("$BK/*", GLOB_ONLYDIR) ?: [])]);
+
 case 'prova_spazio':   // v310: spazio occupato da prova e produzione (solo numeri)
     if (!defined('PREVISTO')) define('PREVISTO', 1);
     require_once __DIR__ . '/lib/core.php';
@@ -128,6 +148,7 @@ case 'scrivi':
         else $nuovi[] = $p;
     }
     file_put_contents("$dir/_nuovi.json", json_encode($nuovi));
+    agg_pulisci_bk($BK, AGG_BK_TENERE);   // v311: solo gli ultimi rilasci
     $scritti = [];
     foreach ($dati as $p => $c) {
         @mkdir(dirname("$ROOT/$p"), 0755, true);

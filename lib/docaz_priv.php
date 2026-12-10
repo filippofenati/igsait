@@ -141,8 +141,8 @@ function docaz_misure(int $az): array
         'Regole di integrità nel database (chiavi esterne, controlli) e controllo di integrità periodico.',
         'Consultazione diretta del database solo per l\'amministratore generale, in sola lettura, escluse password, token e impostazioni.'])]];
     $S[] = ['titolo' => '4. Disponibilità e ripristino', 'blocchi' => [da_ul([
-        'Copie complete del database, cifrate con certificato (CMS, AES-256), prima di ogni modifica della struttura e di ogni azzeramento; si conservano le ultime 30; la chiave privata è fuori dal server.',
-        'Copia dei file sostituiti a ogni pubblicazione; codice sorgente anche su GitHub.',
+        'Copie complete del database, cifrate con certificato (CMS, AES-256), prima di ogni modifica della struttura e di ogni azzeramento; si conservano le ultime 10; la chiave privata è fuori dal server.',
+        'Copia dei file sostituiti a ogni pubblicazione (ultimi 20 rilasci); codice sorgente anche su GitHub.',
         'L\'app funziona senza rete e invia i dati appena possibile.'])]];
     $S[] = ['titolo' => '5. Tracciabilità e verifica', 'blocchi' => [da_ul([
         'Registro delle operazioni (accessi, modifiche rilevanti, pubblicazioni del programma, query sul database).',

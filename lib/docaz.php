@@ -355,7 +355,7 @@ function docaz_tecnica(): array
     $S[] = ['titolo' => '5. Processo di sviluppo e rilascio', 'blocchi' => $B];
     $dir = cartella_allegati() . '/backup_db'; $L = glob("$dir/db_*.sql.gz*") ?: []; rsort($L);
     $S[] = ['titolo' => '6. Backup e continuità', 'blocchi' => [da_ul([
-        'Copia completa del database prima di ogni modifica della struttura, prima di ogni azzeramento di dati e su richiesta; si conservano le ultime 30.',
+        'Copia completa del database prima di ogni modifica della struttura, prima di ogni azzeramento di dati e su richiesta; si conservano le ultime 10 (oltre ai backup giornalieri dell\'hosting).',
         'Le copie sono cifrate (standard CMS, AES-256) con un certificato: sul server c\'è solo la parte pubblica, la chiave privata per leggerle è conservata fuori dal server.',
         'Prima di ogni sostituzione dei file del programma si conserva una copia dei file sostituiti; il codice è anche su GitHub.',
         'Ripristino: da una copia del database (azione di ripristino dell\'aggiornamento remoto) e dai file su GitHub.']),

@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v311 — 10/12/2026 — Limiti dei backup (schema 190)
+
+- lib/backup_db.php: costante `BACKUP_DB_TENERE` = 10 (prima 30).
+- aggiorna.php: `AGG_BK_TENERE` = 20 e `agg_pulisci_bk` (cartelle `data_ora_xxxx` più vecchie, chiamata dopo ogni `scrivi`); azione `pulisci_backup`, che applica subito i due limiti.
+- lib/docaz.php, lib/docaz_priv.php, lib/docaz_proc.php: testi «ultime 10» e «ultimi 20 rilasci».
+
 ### v310 — 10/12/2026 — Allegati della prova letti dalla produzione (schema 190)
 
 - lib/core.php: `allegato_file($rel)`. In prova, se il file manca e c'è in `allegati_produzione` (config della prova), lo copia con tmp e rename alla prima richiesta; niente `..`. Sostituisce `cartella_allegati() . '/' . $x['file']` in 48 punti, in 13 file; le cancellazioni (`unlink`) restano sulla cartella della prova.

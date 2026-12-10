@@ -324,7 +324,7 @@ const DOCAZ_PROCEDURE = [
             'Le migrazioni del database non distruggono dati: ciò che si toglie si archivia.',
             'Ogni versione ha il resoconto, i dettagli tecnici e l\'etichetta su GitHub; l\'allegato A si aggiorna da solo.']],
         ['Configurazione', ['Ruoli, permessi, flussi autorizzativi, funzioni attive delle divisioni, tipi di documento, modelli e menu si configurano senza modificare il programma, dalle pagine di amministrazione e di impostazione; ogni modifica è registrata e si riflette in questo manuale.']],
-        ['Copie di sicurezza e ripristino', ['Il programma fa una copia completa e cifrata del database prima di ogni modifica della struttura, prima di ogni azzeramento e su richiesta, conservando le ultime 30; i file sostituiti a ogni pubblicazione si conservano.',
+        ['Copie di sicurezza e ripristino', ['Il programma fa una copia completa e cifrata del database prima di ogni modifica della struttura, prima di ogni azzeramento e su richiesta, conservando le ultime 10; i file sostituiti a ogni pubblicazione si conservano per gli ultimi 20 rilasci.',
             'La chiave privata per leggere le copie è custodita fuori dal server dal responsabile del sistema informativo.',
             'Il ripristino si esegue dall\'aggiornamento remoto con la copia scelta; il codice è anche su GitHub.']],
         ['Controlli periodici', ['Il controllo di integrità dei dati e il registro degli errori si verificano dopo ogni pubblicazione.']]],

@@ -1,10 +1,11 @@
 <?php
 /**
- * Copia completa del database (struttura e dati) compressa in $dirDb; restano le ultime 30.
+ * Copia completa del database (struttura e dati) compressa in $dirDb; restano le ultime BACKUP_DB_TENERE (v311: 10).
  * Usata da aggiorna.php (azione backup_db) e prima di ogni azzeramento di dati. Dalla v192 è cifrata (lib/backup_cifra.php).
  */
 declare(strict_types=1);
 
+if (!defined('BACKUP_DB_TENERE')) define('BACKUP_DB_TENERE', 10);   // v311: copie del database conservate (prima 30)
 function backup_db_esegui(PDO $pdo, string $dirDb, string $schema, string $nota = ''): array
 {
     @set_time_limit(600); @ini_set('memory_limit', '512M');
@@ -47,7 +48,7 @@ function backup_db_esegui(PDO $pdo, string $dirDb, string $schema, string $nota 
     $nome = basename(backup_cifra_file("$dirDb/$nome"));
     backup_cifra_esistenti(dirname($dirDb));
     $L = glob("$dirDb/db_*.sql.gz*") ?: []; sort($L);
-    foreach (array_slice($L, 0, max(0, count($L) - 30)) as $vecchio) @unlink($vecchio);   // tiene gli ultimi 30
+    foreach (array_slice($L, 0, max(0, count($L) - BACKUP_DB_TENERE)) as $vecchio) @unlink($vecchio);   // tiene gli ultimi BACKUP_DB_TENERE
     return ['file' => $nome, 'byte' => filesize("$dirDb/$nome"), 'sha1' => sha1_file("$dirDb/$nome"), 'tabelle' => count($tab), 'viste' => count($V), 'righe' => $righe, 'conteggi' => $tab];
 }
 /** Viste del database: nome => CREATE VIEW senza DEFINER, ordinate in modo che ogni vista venga dopo quelle che usa. */
