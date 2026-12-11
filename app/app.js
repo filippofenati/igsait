@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.34.0";
+const VERSIONE = "1.35.0";
 // 1.34.0: ambiente di prova (formazione): l'app parla con la prova e usa un archivio sul telefono separato (token, coda e documenti non si mescolano)
 const PROVA = (() => { try { return localStorage.getItem("igsaProva") || "" } catch (x) { return "" } })();
 const BASE = (PROVA || window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
@@ -123,6 +123,8 @@ async function api(a, { body, form, q = "", tempo = 20000 } = {}) {
   if (r.status === 401 && a !== "app_accedi") { let d = {}; try { d = await r.json() } catch (x) { } await disattivato(d.errore); throw new Error(d.errore || "Telefono non attivo") }
   if (a === "app_allegato" || a === "app_ns_foto" || a === "app_pec_allegato") { if (!r.ok) { let d = {}; try { d = await r.json() } catch (x) { } throw new Error(d.errore || "Documento non disponibile") } return r }
   let d = {}; try { d = await r.json() } catch (x) { if (r.status >= 500 || r.status === 0) throw new ErrRete("Server non raggiungibile") }
+  if (r.status === 503 && d.manutenzione !== undefined) { S.manut = d.manutenzione || { inCorso: true }; manApp(); throw new ErrRete(d.errore || "Programma in manutenzione") }   // 1.35.0: si lavora senza rete, i dati restano in coda
+  if (r.ok && S.manut && S.manut.inCorso) { S.manut = null; manApp() }
   if (!r.ok) { if (r.status >= 500) throw new ErrRete(d.errore || "Server non raggiungibile"); throw Object.assign(new Error(d.errore || "Errore"), { status: r.status }) }
   return d;
 }
@@ -132,6 +134,16 @@ function testa() {
   r.className = "rete" + (S.online ? "" : " off"); r.textContent = t(S.online ? "● in linea" : "○ senza rete") + (n ? " · " + t("{n} da inviare", { n }) : "");
   $("chi").textContent = S.stato ? S.stato.dipendente.nome : "";
   const sg = $("segna"); if (sg) { sg.hidden = !(S.token && S.sbloccato); sg.onclick = () => segnalaVista() }
+  manApp();
+}
+/* 1.35.0: manutenzione del programma: avviso prima del blocco e durante (l'app continua senza rete, i dati partono alla riapertura) */
+function manApp() {
+  const P = (S.manut && S.manut.inCorso) ? S.manut : (S.stato && S.stato.manutenzione) || null; let b = $("manApp");
+  if (!P) { if (b) b.remove(); return }
+  if (!b) { b = document.createElement("div"); b.id = "manApp"; b.style.cssText = "position:sticky;top:0;z-index:50;background:#b3261e;color:#fff;padding:10px 12px;font-size:15px;line-height:1.35;text-align:center;border-bottom:4px solid #ffd54f"; document.body.prepend(b) }
+  const ore = P.inizio ? new Date(P.inizio).toLocaleTimeString(L.cod || "it", { hour: "2-digit", minute: "2-digit" }) : "";
+  b.textContent = P.inCorso ? "🛠 " + t("Programma in manutenzione: continua a lavorare, i dati restano sul telefono e partono da soli alla riapertura.")
+    : "⚠️ " + t("Alle {ore} il programma va in manutenzione: puoi continuare a lavorare, i dati restano sul telefono e partono dopo.", { ore });
 }
 
 /* ---------------- avvio, accesso con utente e password, PIN ---------------- */

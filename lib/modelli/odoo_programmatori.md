@@ -96,7 +96,7 @@ Tabella `odoo_mig_rif`: database Odoo, tipo, codice di Project, ID in Odoo. Ogni
 
 ### 4.4 La destinazione è un parametro
 
-Impostazioni (pagina Collegamento Odoo › Migrazione dello storico): `odoo_mig_url` (qualsiasi server Odoo in https), `odoo_mig_db`, `odoo_mig_utente`, `odoo_mig_chiave` (cifrata). Sono separate dal collegamento normale e dal database dimostrativo. Cambiare destinazione non tocca le decisioni; il registro `odoo_mig_rif` riparte vuoto per il nuovo database e quello del vecchio resta.
+Impostazioni (pagina Collegamento Odoo › Impostazioni › ③ Odoo della migrazione; dalla v342 i tre collegamenti, vero, dimostrativo e migrazione, sono tutti in «Impostazioni»): `odoo_mig_url` (qualsiasi server Odoo in https), `odoo_mig_db`, `odoo_mig_utente`, `odoo_mig_chiave` (cifrata). Sono separate dal collegamento normale e dal database dimostrativo. Cambiare destinazione non tocca le decisioni; il registro `odoo_mig_rif` riparte vuoto per il nuovo database e quello del vecchio resta.
 
 ### 4.5 Le protezioni
 

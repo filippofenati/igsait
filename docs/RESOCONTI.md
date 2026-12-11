@@ -2,6 +2,20 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v342 — 11/12/2026 — Manutenzione del programma, utenti connessi, i tre collegamenti a Odoo insieme (app 1.35.0)
+
+- **🛠 Manutenzione e utenti connessi** (Amministrazione, solo amministratori generali):
+  - si programma un blocco **tra N minuti** o **a un orario**, con il messaggio, quando far comparire l'avviso (minuti prima) e la fine prevista;
+  - da quel momento tutti vedono in alto un **riquadro rosso molto grande** con il conto alla rovescia («Salva subito il lavoro»); si può ridurre per 2 minuti, poi torna grande;
+  - all'ora del blocco chi non è amministratore vede **«Il programma si sta bloccando» con 10 secondi** e viene disconnesso; poi la pagina «Programma in manutenzione»;
+  - durante il blocco entrano **solo gli amministratori generali**; chi prova a entrare viene annotato;
+  - **«Riapri il programma»**: parte un'email a chi era connesso al blocco e a chi ha provato a entrare; la pagina di manutenzione aperta mostra «di nuovo disponibile» con «Rientra»;
+  - **app del telefono**: mostra l'avviso prima del blocco; durante il blocco continua a lavorare senza rete, i dati restano sul telefono e partono da soli alla riapertura;
+  - **utenti connessi**: chi ha usato il gestionale o l'app negli ultimi 15 minuti, con dispositivo, ultima attività e IP; si aggiorna ogni 30 secondi;
+  - storico delle manutenzioni con le email inviate.
+- **Collegamento Odoo**: in «Impostazioni» ci sono ora tutti e tre i database Odoo, ognuno con i suoi dati: ① Odoo vero, ② Odoo dimostrativo (ambiente di prova), ③ Odoo della migrazione dello storico.
+- Provato in locale: avviso, conto alla rovescia, disconnessione, accesso rifiutato durante il blocco, amministratore dentro, riapertura con email.
+
 ## v341 — 11/12/2026 — Migrazione dello storico verso qualsiasi server Odoo, tutto parametrizzato
 
 - **Destinazione della migrazione come parametro.** Nella scheda «Migrazione dello storico» si indicano indirizzo del server Odoo, database, utente e chiave API (salvata cifrata). Vale qualsiasi server in https, come `igsa-dev.qtnova.it`. Il collegamento normale e il database dimostrativo sono rifiutati.

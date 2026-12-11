@@ -606,6 +606,7 @@ function app_api(string $a): void
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
     $post = ['app_ass_inizia', 'app_ass_frame', 'app_ass_esito', 'app_ass_fine', 'app_segnala', 'app_cod_impara', 'app_mag_evadi', 'app_mag_mancanze', 'app_inv_conta', 'app_ddt', 'app_rda_salva', 'app_art_ia', 'app_art_scelta', 'app_art_indizio', 'app_art_confronta', 'app_ind_ia', 'app_ind_scelta', 'app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
+    if (man_in_corso()) man_rifiuta();   // v342: durante la manutenzione l'app lavora senza rete (dati in coda sul telefono)
     if ($a === 'app_accedi') app_accedi();
     if ($a === 'app_attiva') errore('Da questa versione si entra con utente e password: aggiorna l\'app e chiedi utente e password all\'ufficio.');
     [$disp, $d] = app_dispositivo(); $dip = (int)$d['id']; $az = (int)$d['azienda_id']; app_contesto($d);
@@ -874,7 +875,7 @@ function app_stato(array $d, array $disp): array
     $st->execute([$dip, $da, $al]);
     $mesi = ['', 'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
     $domani = date('Y-m-d', strtotime("$oggi +1 day"));
-    return ['ok' => true, 'ora' => gmdate('c'), 'oggi' => $oggi, 'oggiTesto' => (int)substr($oggi, 8) . ' ' . $mesi[(int)substr($oggi, 5, 2)],
+    return ['ok' => true, 'ora' => gmdate('c'), 'oggi' => $oggi, 'manutenzione' => man_pubblico(),   // v342: avviso di manutenzione programmata 'oggiTesto' => (int)substr($oggi, 8) . ' ' . $mesi[(int)substr($oggi, 5, 2)],
         'dipendente' => ['id' => $dip, 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'nomeBreve' => $d['nome'], 'caposquadra' => app_puo($d, 'prestazione') ? 1 : 0, 'fisso' => (int)$d['timbra_fisso'], 'luogo' => $d['timbra_luogo'],
             'azienda' => nome_azienda($az)],
         'profilo' => app_profilo($d), 'funzioni' => $F, 'lingue' => app_lingue_dip($d), 'utente' => $u['username'], 'cambioPassword' => (int)$u['cambio_password'],

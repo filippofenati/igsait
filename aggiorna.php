@@ -711,7 +711,7 @@ case 'ol_prova':
 case 'odoo_esplora':
     // v258: lettura di Odoo dal server per preparare la migrazione (solo metodi di lettura); url/db facoltativi per il database di prova *.odoo.com
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; require_once __DIR__ . '/lib/posta.php'; require_once __DIR__ . '/lib/odoo.php';
-    if (!empty($in['mig'])) { require_once __DIR__ . '/lib/odoomig.php'; om_odoo(); }   // v341: database della migrazione (utente e chiave propri), sempre solo lettura
+    if (!empty($in['mig'])) { require_once __DIR__ . '/lib/odoomig.php'; try { om_odoo(); } catch (Throwable $e) { agg_errore($e->getMessage()); } }   // v341: database della migrazione (utente e chiave propri), sempre solo lettura
     elseif (!empty($in['url'])) { $u0 = rtrim((string)$in['url'], '/'); if (!preg_match('#^https://[a-z0-9\-]+\.odoo\.com$#i', $u0)) agg_errore('Indirizzo di Odoo non ammesso.');
         $GLOBALS['ODOO_ALT'] = ['url' => $u0, 'db' => (string)($in['db'] ?? '') ?: strtolower(preg_replace('#^https://([a-z0-9\-]+)\..*$#i', '$1', $u0))]; }
     $LET = ['search_read', 'search_count', 'read', 'fields_get', 'read_group', 'name_search', 'check_access_rights', 'search'];

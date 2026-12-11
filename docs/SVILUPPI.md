@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v342 — 11/12/2026 — Manutenzione e utenti connessi (schema 208, app 1.35.0)
+
+- lib/manutenzione.php: tabelle `man_finestre` (avviso_dal, inizio, fine_prevista, messaggio, stato programmata/chiusa/annullata; «in corso» si ricava dall'ora, nessuno stato doppio), `man_coinvolti` (connesso/tentativo, email_il; FK senza cancellazione), `sessioni_web` (attività del gestionale, una scrittura al minuto per sessione). `man_controlla` a ogni richiesta: intestazione `X-Manutenzione` e, nel blocco, disconnessione e 503 per chi non è amministratore generale (anche in «Agisci come» conta l'utente vero). `man_api`: `man_stato` (leggero, senza accesso), `man_dati`, `man_avvia`, `man_chiudi` (email con `invia_email`).
+- api.php: login e codice OTP rifiutati nel blocco (tentativo annotato), logout annotato come connesso, `sessione_web_togli`. lib/app.php: 503 nel blocco (anche `app_accedi`), `app_stato.manutenzione`.
+- assets/app.js: `manAvviso` / `manTic` (riquadro con conto alla rovescia, scarto dell'orologio dal server), `manBlocca` (10 secondi, logout), `manPagina`, `manControlla` ogni 30 s; vista `manutenzione`. Collegamento Odoo: `odDemoRender` (②) e `omCfgRender` (③) in Impostazioni.
+- app/app.js 1.35.0: 503 di manutenzione come assenza di rete (coda), fascia `manApp`. sw.js cache igsa-app-28.
+- aggiorna.php `odoo_esplora` con `mig`: errore leggibile se mancano i dati della migrazione.
+
 ### v341 — 11/12/2026 — Migrazione parametrizzata (server, database, utente, chiave), controllo in lettura
 
 - lib/odoomig.php: `om_odoo` con `odoo_mig_url`, `odoo_mig_db`, `odoo_mig_utente`, `odoo_mig_chiave` (cifrata) e contesto senza notifiche; `om_destinazione`, `om_vietati` (collegamento normale, `odoo_prova_url`, `odoo_demo`); `om_controlla` (solo lettura, voci ok/avviso/blocco, salvato in `odoo_mig_controllo`; `OM_CAMPI`, `OM_MODULI`); `om_db_scrittura` richiede il controllo riuscito per la stessa destinazione.

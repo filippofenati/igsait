@@ -975,3 +975,12 @@ body.amb-prova [data-view="prova"],body:not(.amb-prova) [data-view="postaprova"]
 #mdForm td .ss{display:block;width:100%;max-width:380px}#mdForm td .ss-btn{max-width:380px}#mdForm td>select{max-width:380px}
 /* v322: righe della richiesta d'acquisto: l'articolo con il nome lungo non schiaccia descrizione, UM e quantità */
 #rdRighe td:first-child{max-width:420px}#rdRighe td:first-child .ss{flex:1;min-width:0;max-width:370px}#rdRighe td:first-child>div>select{max-width:370px}#rdRighe input[data-rr="descrizione"]{min-width:180px}
+/* v342: manutenzione del programma: avviso molto grande con conto alla rovescia, blocco a tutto schermo */
+#manBanner{position:fixed;left:0;right:0;top:0;z-index:9000;background:#b3261e;color:#fff;padding:22px 24px 18px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.45);border-bottom:6px solid #ffd54f;animation:manPulsa 2s infinite}
+#manBanner .man-tit{font-size:30px;font-weight:800;letter-spacing:.5px}#manBanner .man-cd{font-size:26px;margin:8px 0}#manBanner .man-cd b{font-size:40px;font-variant-numeric:tabular-nums;background:#ffd54f;color:#3a0b08;padding:0 10px;border-radius:6px}
+#manBanner .man-msg{font-size:17px;margin:6px auto;max-width:900px}#manBanner .man-ore{opacity:.9}#manBanner .btn{margin-top:8px;background:#fff;color:#b3261e;border-color:#fff}
+#manBanner.man-ridotto{padding:8px 16px;font-size:17px;animation:none}#manBanner.man-ridotto b{background:#ffd54f;color:#3a0b08;padding:0 6px;border-radius:4px}
+@keyframes manPulsa{0%,100%{background:#b3261e}50%{background:#d93025}}
+#manBlocco{position:fixed;inset:0;z-index:9500;background:rgba(40,8,6,.94);display:flex;align-items:center;justify-content:center;padding:20px}
+#manBlocco .man-box{background:#fff;border-radius:14px;max-width:760px;padding:32px 30px;text-align:center;border-top:10px solid #b3261e}#manBlocco .man-box.ok{border-top-color:#2e7d32}
+#manBlocco .man-tit{font-size:30px;font-weight:800;color:#b3261e}#manBlocco .ok .man-tit{color:#2e7d32}#manBlocco .man-cd{font-size:26px;margin:14px 0}#manBlocco .man-cd b{font-size:64px;display:block;color:#b3261e;font-variant-numeric:tabular-nums}#manBlocco .man-msg{font-size:17px;margin:10px 0;color:#222}
