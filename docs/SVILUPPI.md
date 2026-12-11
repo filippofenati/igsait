@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v336 — 11/12/2026 — Parametri e fase 3 degli indizi sugli articoli (schema 205, app 1.32.0)
+
+- lib/artindizi.php: `ind_205` (`fonte` + `prestazione|ddt|articolo`, `codice_imparato`, `rif`); `IND_CFG_BASE`/`ind_cfg`/`ind_cfg_salva` (impostazione `art_cfg_<azienda>`); `ind_codice` (parametro `codici`), `ind_codice_togli`, `ind_abbina`, `ind_codice_altro`, `ind_da_testo`, `ind_foto_articolo`, `ind_simili` (soglia in % del punteggio pieno); app `app_ind_ia`, `app_ind_scelta`; `app_art_confronta` per chi segnala, conta, prepara o chiede.
+- lib/core.php: funzioni `art_crea` (Strade e Facility), `art_indizi_abbina`; valori di base in `permessi_div`.
+- api.php: `art_simili`; `art_salva` (nuovo solo con `art_crea`, foto, conferma dei simili, `indizioId`); materiali a testo della prestazione → indizi; `ind_abbina`, `ind_cfg`, `ind_cfg_salva`.
+- lib/magapp.php: `app_cod_impara` → `ind_codice`. lib/ricevimento.php: codici del DDT → `ind_codice`, righe senza articolo → `ind_da_testo`, codice di un altro articolo → avviso o blocco. lib/registro.php: parametro `inv_ignoti`. lib/ia_articoli.php: parametri `impara` e `confronto`.
+- app/app.js 1.32.0: `leggiCodice({riconosci})` con «🤖 Riconosci» (fotogramma), `riconosciVista`, «📷 Inquadra» in inventario, richieste d'acquisto e segnalazione.
+
 ### v335 — 11/12/2026 — Indizi per riconoscere gli articoli (schema 204, app 1.31.0)
 
 - lib/artindizi.php (nuovo): `art_indizi` (articolo FK RESTRICT, stato `ricerca|da_abbinare|da_validare|validato|scartato` con CHECK sull'articolo, fonte `ricerca|app|inventario`, testo, testo letto dall'IA, codice e formato, fornitore, parole imparate, chiamata IA, uuid unico); foto negli allegati (tipo `art_indizio`, descrizione `pezzo|etichetta`); `mag_inventario_righe.articolo_id` facoltativo + `indizio_id` FK con CHECK (uno dei due).

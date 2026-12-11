@@ -2,6 +2,23 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v336 — 11/12/2026 — Articoli: «📷 Inquadra» nell'app, chi crea, abbina e valida, parametri, indizi da prestazioni e DDT (app 1.32.0)
+
+- **«📷 Inquadra» nell'app** (inventario, richieste d'acquisto, segnalazione), al posto di «Leggi il codice» e della foto separata:
+  - la telecamera legge da sola QR e codici a barre: con un codice conosciuto l'articolo si scrive subito;
+  - se non c'è un codice: «🤖 Riconosci» prende l'immagine, l'IA propone gli articoli con le foto di riferimento e si tocca quello giusto;
+  - se non lo trova: l'immagine resta come foto e si descrive il pezzo (in inventario diventa il pezzo da riconoscere, nella richiesta resta per «Aiutami a trovarlo»).
+- **Chi fa cosa** (Amministrazione › Permessi): «Articoli: creare articoli nuovi», «Articoli: abbinare…», «Articoli: validare…». All'inizio creare = chi già modificava l'anagrafica degli acquisti, abbinare = chi valida.
+- **Parametri** (Magazzino › Riconoscere gli articoli › ⚙ Parametri, solo amministratore):
+  - parole scelte da chi cerca e codici letti: subito, subito ma verificabili, solo dopo la validazione (codici: «verificabili»; scartando, il codice si toglie);
+  - da dove si raccolgono gli indizi (ricerche, app, inventario, materiali delle prestazioni, DDT);
+  - «Confronta le foto»: mai, solo se incerto, sempre; quanti candidati;
+  - articoli simili alla creazione: non mostrarli, mostrarli, chiedere conferma se molto simili (soglia in %); foto obbligatoria per creare;
+  - codice letto sul DDT che è di un altro articolo: avviso o blocco;
+  - inventario con pezzi da riconoscere: non si conferma o si conferma senza.
+- **Creazione degli articoli**: mentre si scrive la descrizione compaiono gli articoli simili con la foto (senza IA) e si possono aprire; si può aggiungere la foto dell'articolo; «+ Crea articolo da questo» nella coda crea l'articolo dall'indizio e lo abbina.
+- **Nuove fonti di indizi**: materiali scritti a testo nelle prestazioni, righe del DDT senza articolo, codici letti sul DDT.
+
 ## v335 — 11/12/2026 — Riconoscere gli articoli: foto e descrizioni validate dall'ufficio tecnico, pezzi da riconoscere in inventario (app 1.31.0)
 
 - **Indizi sugli articoli**: foto del pezzo, foto dell'etichetta (con quello che l'IA ci ha letto), descrizioni e codici letti. Arrivano da:

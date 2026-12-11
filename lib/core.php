@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 204;
+const SCHEMA_VERSIONE = 205;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v335';
+const VERSIONE_WEB = 'v336';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -275,6 +275,9 @@ function permessi_div(int $div): array
         if (isset($x['app_pernotti']) && !isset($pers[$r . '|app_pernotti']) && !isset($DEF[$r]['app_pernotti'])) $p[$r]['app_pernotti'] = in_array($r, ['capo_cantiere', 'titolare', 'direzione', 'controlroom'], true) ? 'M' : 'N';
         if (isset($x['app_note_spese']) && !isset($pers[$r . '|app_note_spese']) && !isset($DEF[$r]['app_note_spese'])) $p[$r]['app_note_spese'] = in_array($r, ['capo_cantiere', 'titolare', 'direzione'], true) ? 'M' : 'N'; }
     if ($cod === 'strade') foreach ($p as $r => $x) if (!isset($pers[$r . '|str_analitica']) && !isset($DEF[$r]['str_analitica'])) $p[$r]['str_analitica'] = $x['str_tariffe'] ?? 'N';   // v218: di base come i costi orari (anche personalizzati)
+    // v336: creare articoli e abbinare gli indizi: di base come oggi (crea chi modifica l'anagrafica degli acquisti; abbina chi valida)
+    foreach ($p as $r => $x) { if (isset($x['art_crea']) && !isset($pers[$r . '|art_crea']) && !isset($DEF[$r]['art_crea'])) $p[$r]['art_crea'] = ($x[$cod === 'strade' ? 'str_anagrafiche' : 'acq_anagrafiche'] ?? 'N') === 'M' ? 'M' : 'N';
+        if (isset($x['art_indizi_abbina']) && !isset($pers[$r . '|art_indizi_abbina']) && !isset($DEF[$r]['art_indizi_abbina'])) $p[$r]['art_indizi_abbina'] = $p[$r]['art_indizi'] ?? 'N'; }
     return $c[$div] = $p;
 }
 
@@ -311,6 +314,7 @@ const FUNZIONI = [
     'pec'                   => ['Registro PEC: Modifica = smistatore (smista, risponde, configura la casella); Sola lettura = vede tutte le PEC. Chi non ha accesso vede solo le PEC che gli sono state assegnate', 'sezione'],
     'canoni_importi'        => ['Anagrafica cantieri: vedere i dati economici dei canoni (importo, fatturazione, conto)', 'azione'],
     'acq_anagrafiche'       => ['Acquisti: fornitori e articoli (codici fornitore, schede tecniche e di sicurezza, DPI)', 'sezione'],
+    'art_crea'              => ['Articoli: creare articoli nuovi nell\'anagrafica', 'azione'],   // v336
     'rda'                   => ["Acquisti: richieste d'acquisto (RdA)", 'sezione'],
     'rda_prezzi'            => ['RdA: vedere prezzi e offerte dei fornitori', 'azione'],
     'listini_fornitori'     => ['Acquisti: listini dei fornitori (prezzi per articolo con validità)', 'sezione'],
@@ -362,7 +366,9 @@ const FUNZIONI_STRADE = [
     'str_hr'          => ['Personale: selezione e assunzioni (richieste, candidati, proposte, lettere di assunzione, modelli e moduli)', 'sezione'],
     'str_hr_autorizza' => ['Personale: autorizzare proposte e assunzioni come datore di lavoro (con la propria firma)', 'azione'],
     'str_magazzino'   => ['Magazzini: BT (magazzino → mezzo), carichi, resi e giacenze', 'sezione'],
-    'art_indizi'      => ['Articoli: validare e abbinare le foto, le descrizioni e i codici segnalati per riconoscere gli articoli, anche i pezzi da riconoscere dell\'inventario (ufficio tecnico)', 'sezione'],
+    'art_indizi'      => ['Articoli: validare (conferma finale) le foto, le descrizioni e i codici segnalati per riconoscere gli articoli, anche i pezzi da riconoscere dell\'inventario', 'sezione'],
+    'art_indizi_abbina' => ['Articoli: abbinare all\'articolo le foto, le descrizioni e i codici segnalati (poi li valida chi ha «validare»)', 'azione'],
+    'art_crea'        => ['Articoli: creare articoli nuovi nell\'anagrafica (chi non può crearli li segnala da riconoscere)', 'azione'],
     'acq_ricevimento' => ['Acquisti: anomalie del ricevimento merce e non conformità dei fornitori (caso della P05, PEC, misure, chiusura) e qualifica dei fornitori', 'azione'],
     'mag_chiusura' => ['Amministrazione: registro di magazzino e chiusura dell\'anno di magazzino (dopo la chiusura i documenti dell\'anno non si cambiano)', 'azione'],
     'sgi_nc' => ['Qualità (SGI): avvisi sulle non conformità dei fornitori contestate e valutazione dei fornitori', 'azione'],

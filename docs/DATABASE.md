@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 204** (342 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 205** (342 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -3309,15 +3309,17 @@ Relazioni: `articolo_id` → `articoli` (vincolo FK, alla cancellazione: cascade
 | `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `articolo_id` | int(11) | sì | NULL | → `articoli.id` |
 | `stato` | enum('ricerca','da_abbinare','da_validare','validato','scartato') |  | \\N |  |
-| `fonte` | enum('ricerca','app','inventario') |  | \\N |  |
+| `fonte` | enum('ricerca','app','inventario','prestazione','ddt','articolo') |  | \\N |  |
 | `testo` | varchar(300) |  | '' |  |
 | `letto` | varchar(500) |  | '' |  |
 | `codice` | varchar(80) |  | '' |  |
 | `codice_formato` | varchar(20) |  | '' |  |
+| `codice_imparato` | tinyint(1) |  | 0 |  |
 | `fornitore_id` | int(11) | sì | NULL | → `fornitori.id` |
 | `imparato` | varchar(200) |  | '' |  |
 | `chiamata_id` | int(11) | sì | NULL |  |
 | `nota` | varchar(255) |  | '' |  |
+| `rif` | varchar(80) |  | '' |  |
 | `uuid` | char(36) | sì | NULL |  |
 | `creato` | datetime |  | \\N |  |
 | `creato_da` | varchar(60) |  | '' |  |

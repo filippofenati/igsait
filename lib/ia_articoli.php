@@ -106,12 +106,13 @@ function art_candidati(int $az, string $testo, int $lim = 60, array $escludi = [
 function art_scelta(array $u, int $az, string $testo, int $art, int $chiamata = 0, int $indizio = 0): void
 {
     $n = mb_substr(art_norm($testo), 0, 200);
+    $subito = !function_exists('ind_cfg') || ind_cfg($az)['impara'] === 'subito';   // v336: con «solo dopo la validazione» le parole si imparano alla conferma dell'ufficio tecnico
     if ($art) { $st = db()->prepare('SELECT descrizione FROM articoli WHERE id = ? AND azienda_id = ?'); $st->execute([$art, $az]); $d = $st->fetchColumn(); if ($d === false) errore('Articolo non trovato.');
-        if ($n !== '' && mb_strlen($n) >= 3) db()->prepare('INSERT INTO art_sinonimi (azienda_id, testo, articolo_id, volte, ultimo, ultimo_da) VALUES (?, ?, ?, 1, UTC_TIMESTAMP(), ?)
+        if ($subito && $n !== '' && mb_strlen($n) >= 3) db()->prepare('INSERT INTO art_sinonimi (azienda_id, testo, articolo_id, volte, ultimo, ultimo_da) VALUES (?, ?, ?, 1, UTC_TIMESTAMP(), ?)
             ON DUPLICATE KEY UPDATE volte = volte + 1, ultimo = VALUES(ultimo), ultimo_da = VALUES(ultimo_da)')->execute([$az, $n, $art, mb_substr($u['username'], 0, 60)]);
         ia_scelta($chiamata, $u, "articolo $art: $d"); }
     else ia_scelta($chiamata, $u, 'nessuno: descrizione libera');
-    if (function_exists('ind_da_scelta')) ind_da_scelta($az, $indizio, trim($testo), $art, $art && mb_strlen($n) >= 3 ? $n : '', $chiamata, $u['username']);   // v335: indizio da validare per l'ufficio tecnico
+    if (function_exists('ind_da_scelta')) ind_da_scelta($az, $indizio, trim($testo), $art, $art && $subito && mb_strlen($n) >= 3 ? $n : '', $chiamata, $u['username']);   // v335: indizio da validare per l'ufficio tecnico
 }
 
 /* ---------------- IA: trovare l'articolo (pulsante) ---------------- */
@@ -127,7 +128,7 @@ function art_ia_trova(array $u, int $az, string $testo, array $risposte, ?array 
     }
     $cerca = trim($testo . ' ' . $letto . ' ' . implode(' ', array_map(fn($x) => (string)($x[1] ?? ''), $risposte)));
     // v335: la foto della ricerca si tiene come indizio (fuori dalla coda finché non si sceglie l'articolo); con le risposte alle domande è la stessa ricerca
-    $iid = 0; if ($salva && $foto && function_exists('ind_crea') && tabella_esiste('art_indizi') && !empty($_FILES['foto']) && !$risposte)
+    $iid = 0; if ($salva && $foto && function_exists('ind_crea') && tabella_esiste('art_indizi') && ind_fonte_attiva($az, 'ricerca') && !empty($_FILES['foto']) && !$risposte)
         $iid = ind_crea($az, ['testo' => $testo, 'letto' => $letto, 'fonte' => 'ricerca', 'stato' => 'ricerca'], [[$_FILES['foto'], 'pezzo']], $u['username']);
     $C = art_candidati($az, $cerca, 60, [], true);
     if (!$C) return ['proposte' => [], 'domande' => [], 'nessuno' => 1, 'letto' => $letto, 'messaggio' => 'Nell\'anagrafica non c\'è niente di simile: la riga resta con la tua descrizione e l\'articolo lo crea l\'ufficio acquisti.', 'chiamataId' => 0, 'indizioId' => $iid, 'confronto' => 0];
@@ -154,7 +155,8 @@ Scrivi in italiano semplice, senza termini tecnici del programma.\n\n" . art_reg
     $altri = array_slice(array_values(array_filter($C, fn($a) => !isset($P[$a['id']]))), 0, 8);   // per scegliere a mano se le proposte non vanno
     $PP = array_values($P); if (function_exists('ind_con_foto')) { $PP = ind_con_foto($az, $PP); $altri = ind_con_foto($az, $altri); }   // v335: foto di riferimento accanto ai candidati
     // «🤖 Confronta le foto» solo se c'è la foto, nessuna proposta è sicura e qualche candidato ha una foto di riferimento
-    $conf = $foto && !array_filter($PP, fn($a) => $a['probabilita'] === 'alta') && array_filter(array_merge($PP, $altri), fn($a) => !empty($a['foto'])) ? 1 : 0;
+    $cm = function_exists('ind_cfg') ? ind_cfg($az)['confronto'] : 'incerto';   // v336: parametro mai / se incerto / sempre
+    $conf = $foto && $cm !== 'mai' && ($cm === 'sempre' || !array_filter($PP, fn($a) => $a['probabilita'] === 'alta')) && array_filter(array_merge($PP, $altri), fn($a) => !empty($a['foto'])) ? 1 : 0;
     return ['proposte' => $PP, 'indizioId' => $iid, 'confronto' => $conf, 'domande' => count($risposte) >= 2 ? [] : $D, 'nessuno' => $P ? 0 : 1, 'letto' => $letto,
         'descrizione' => $desc, 'scartato' => $aggiunte ? 'La descrizione proposta conteneva parole che non hai scritto (' . implode(', ', $aggiunte) . '): non la mostro.' : '', 'altri' => $altri,
         'chiamataId' => (int)$r['uso']['id'], 'costo' => $r['uso']['costo']];

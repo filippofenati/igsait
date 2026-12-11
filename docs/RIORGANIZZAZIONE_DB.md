@@ -68,6 +68,8 @@ Si uniforma **la base dati**, non le funzioni né le visibilità: i funzionament
 
 - Articoli-1 (v335, schema 204): indizi per riconoscere gli articoli (`art_indizi`, allegati `art_indizio`), pezzi da riconoscere dell'inventario (`mag_inventario_righe.indizio_id`). ✔
 
+- Articoli-2 (v336, schema 205): fonti e codici imparati degli indizi (`art_indizi.fonte`, `codice_imparato`, `rif`), parametri `art_cfg_<azienda>`. ✔
+
 ## Fase 1 — anagrafiche
 
 Struttura di arrivo:

@@ -154,7 +154,9 @@ function mapp_app_api(string $a, array $d, array $disp): void
     switch ($a) {
         case 'app_cod_leggi': json_out(cod_leggi($az, (string)($_GET['codice'] ?? '')));
         case 'app_cod_impara': if (!app_puo($d, 'magazzino') && !app_puo($d, 'inventario')) errore('Funzione non prevista per il tuo ruolo.', 403);
-            $in = input(); cod_impara($az, (int)($in['articoloId'] ?? 0), (string)($in['codice'] ?? ''), (string)($in['formato'] ?? ''), (int)($in['fornitoreId'] ?? 0) ?: null, $u['username']); json_out(['ok' => true]);
+            $in = input(); $ca = (int)($in['articoloId'] ?? 0); if (!db()->query("SELECT 1 FROM articoli WHERE id = $ca AND azienda_id = $az")->fetchColumn()) errore('Articolo non trovato.');
+            if (function_exists('ind_codice')) ind_codice($az, $ca, (string)($in['codice'] ?? ''), (string)($in['formato'] ?? ''), (int)($in['fornitoreId'] ?? 0) ?: null, 'app', $u['username']);   // v336: secondo il parametro «codici»
+            else cod_impara($az, $ca, (string)($in['codice'] ?? ''), (string)($in['formato'] ?? ''), (int)($in['fornitoreId'] ?? 0) ?: null, $u['username']); json_out(['ok' => true]);
         case 'app_mag_liste': app_richiedi($d, 'magazzino'); json_out(['liste' => mapp_liste($az, $mag), 'furgoni' => db()->query("SELECT id, CONCAT(COALESCE(NULLIF(targa, ''), codice), ' · ', descrizione) nome FROM mezzi WHERE azienda_id = $az AND attivo = 1 AND furgone = 1 ORDER BY codice")->fetchAll(PDO::FETCH_NUM)]);
         case 'app_mag_lista': app_richiedi($d, 'magazzino'); $id = (int)($_GET['id'] ?? 0); if (!db()->query("SELECT 1 FROM md_teste WHERE id = $id AND azienda_id = $az")->fetchColumn()) errore('Lista non trovata.'); json_out(['lista' => mapp_lista($az, $id)]);
         case 'app_mag_evadi': app_richiedi($d, 'magazzino'); $in = input(); $uuid = (string)($in['uuid'] ?? ''); if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('Invio non valido.');

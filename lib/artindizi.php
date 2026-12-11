@@ -11,7 +11,7 @@
 if (!defined('PREVISTO')) exit;
 
 const IND_STATI = ['ricerca' => 'Ricerca (non scelta)', 'da_abbinare' => 'Da abbinare', 'da_validare' => 'Da validare', 'validato' => 'Validato', 'scartato' => 'Scartato'];
-const IND_FONTI = ['ricerca' => 'Ricerca dell\'articolo', 'app' => 'Segnalato dall\'app', 'inventario' => 'Inventario'];
+const IND_FONTI = ['ricerca' => 'Ricerca dell\'articolo', 'app' => 'Segnalato dall\'app', 'inventario' => 'Inventario', 'prestazione' => 'Materiale di una prestazione', 'ddt' => 'DDT ricevuto', 'articolo' => 'Creazione dell\'articolo'];
 const IND_RUOLI_FOTO = ['pezzo' => 'Foto del pezzo', 'etichetta' => 'Foto dell\'etichetta'];
 
 function ind_tabelle(PDO $pdo, string $T): void
@@ -74,7 +74,7 @@ function ind_get(int $az, int $id): array { $x = db()->query("SELECT * FROM art_
 /** Scelta fatta da chi cerca (ricerca dell'articolo): l'indizio della ricerca (foto) o uno nuovo con il testo diventa «da validare»; le parole sono già imparate da art_scelta. */
 function ind_da_scelta(int $az, int $iid, string $testo, int $art, string $imparato, int $chiamata, string $chi): void
 {
-    if (!tabella_esiste('art_indizi')) return;
+    if (!tabella_esiste('art_indizi') || !ind_fonte_attiva($az, 'ricerca')) return;
     if ($iid) { $x = db()->query("SELECT * FROM art_indizi WHERE id = $iid AND azienda_id = $az AND stato = 'ricerca'")->fetch(); if (!$x) $iid = 0; }
     if (!$art) { if ($iid && $testo !== '') db()->prepare('UPDATE art_indizi SET testo = ? WHERE id = ?')->execute([mb_substr($testo, 0, 300), $iid]); return; }   // nessuno scelto: la ricerca resta fuori dalla coda
     if ($iid) db()->prepare("UPDATE art_indizi SET articolo_id = ?, stato = 'da_validare', testo = IF(? <> '', ?, testo), imparato = ?, chiamata_id = COALESCE(chiamata_id, ?) WHERE id = ?")
@@ -108,7 +108,9 @@ function ind_valida(array $u, int $az, int $id, int $art, ?int $forn): array
         if (mb_strlen($n) >= 3) { db()->prepare('INSERT INTO art_sinonimi (azienda_id, testo, articolo_id, volte, ultimo, ultimo_da) VALUES (?, ?, ?, 1, UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE volte = volte + 1, ultimo = VALUES(ultimo), ultimo_da = VALUES(ultimo_da)')
             ->execute([$az, $n, $art, mb_substr($chi, 0, 60)]); $imp = $n; } }
     $forn = $forn ?: ($x['fornitore_id'] ? (int)$x['fornitore_id'] : null);
-    if ($x['codice'] !== '') cod_impara($az, $art, $x['codice'], $x['codice_formato'], $forn, $chi);
+    if ($x['codice'] !== '' && (empty($x['codice_imparato']) || (int)$x['articolo_id'] !== $art)) { if (!empty($x['codice_imparato'])) ind_codice_togli($az, $x);
+        if ($x['fonte'] === 'ddt' && $forn) db()->prepare("INSERT IGNORE INTO articoli_fornitori (articolo_id, fornitore_id, codice, descrizione, preferito, note) VALUES (?, ?, ?, '', 0, 'dal DDT ricevuto')")->execute([$art, $forn, mb_substr($x['codice'], 0, 60)]);
+        else cod_impara($az, $art, $x['codice'], $x['codice_formato'], $forn, $chi); }
     db()->prepare("UPDATE art_indizi SET articolo_id = ?, stato = 'validato', imparato = ?, fornitore_id = ?, deciso_il = UTC_TIMESTAMP(), deciso_da = ? WHERE id = ?")->execute([$art, $imp, $forn, mb_substr($chi, 0, 60), $id]);
     $n = db()->prepare('UPDATE mag_inventario_righe SET articolo_id = ? WHERE indizio_id = ? AND articolo_id IS NULL'); $n->execute([$art, $id]);
     registra('ind_valida', "indizio $id → {$a['codice']}");
@@ -119,7 +121,7 @@ function ind_scarta(array $u, int $az, int $id, string $nota): void
     $x = ind_get($az, $id); if ($x['stato'] === 'scartato') return; if ($x['stato'] === 'validato') errore('L\'indizio è già validato.');
     if (db()->query("SELECT 1 FROM mag_inventario_righe WHERE indizio_id = $id AND articolo_id IS NULL")->fetchColumn())
         errore('È un pezzo contato in inventario: abbinalo a un articolo, oppure chi gestisce l\'inventario toglie il conteggio.');
-    ind_disimpara($az, $x);
+    ind_disimpara($az, $x); ind_codice_togli($az, $x);
     db()->prepare("UPDATE art_indizi SET stato = 'scartato', nota = ?, deciso_il = UTC_TIMESTAMP(), deciso_da = ? WHERE id = ?")->execute([mb_substr($nota, 0, 255), mb_substr($u['username'], 0, 60), $id]);
     registra('ind_scarta', "indizio $id");
 }
@@ -190,7 +192,7 @@ function ind_proponi(array $u, int $az, int $id): array
 function ind_confronta(array $u, int $az, array $foto, array $cand): array
 {
     $cand = array_values(array_unique(array_filter(array_map('intval', $cand)))); $F = ind_foto_rif($az, $cand, 1); $C = [];
-    foreach ($cand as $c) if (isset($F[$c]) && count($C) < 5) $C[$c] = $F[$c][0];
+    $mx = ind_cfg($az)['confronto_max']; foreach ($cand as $c) if (isset($F[$c]) && count($C) < $mx) $C[$c] = $F[$c][0];
     if (!$C) errore('Nessuno dei candidati ha ancora una foto di riferimento validata: scegli dall\'elenco o lascia la descrizione.');
     $A = db()->query('SELECT id, codice, descrizione, um FROM articoli WHERE azienda_id = ' . $az . ' AND id IN (' . implode(',', array_keys($C)) . ')')->fetchAll(PDO::FETCH_UNIQUE);
     $B = [['type' => 'text', 'text' => 'FOTO DA RICONOSCERE:'], ['type' => 'image', 'source' => ['type' => 'base64', 'media_type' => $foto[0], 'data' => $foto[1]]]];
@@ -225,9 +227,10 @@ function ind_api(string $a): void
     $az = AZ();
     switch ($a) {
         case 'ind_elenco':
-            $u = richiedi(); if (!puo($u, 'art_indizi') && !puo($u, acq_funzione())) errore('Non hai accesso agli indizi sugli articoli.', 403);
+            $u = richiedi(); if (!puo($u, 'art_indizi') && !puo($u, 'art_indizi_abbina') && !puo($u, acq_funzione()) && !puo($u, 'str_magazzino')) errore('Non hai accesso agli indizi sugli articoli.', 403);
             json_out(['indizi' => ind_elenco($az, (string)($_GET['stato'] ?? 'coda'), (string)($_GET['q'] ?? '')), 'conteggi' => ind_conteggi($az), 'stati' => IND_STATI, 'fonti' => IND_FONTI,
-                'valida' => puo($u, 'art_indizi', 'M') ? 1 : 0]);
+                'valida' => puo($u, 'art_indizi', 'M') ? 1 : 0, 'abbina' => puo($u, 'art_indizi_abbina', 'M') || puo($u, 'art_indizi', 'M') ? 1 : 0, 'crea' => puo($u, 'art_crea', 'M') ? 1 : 0,
+                'admin' => $u['ruolo'] === 'admin' ? 1 : 0, 'cfg' => ind_cfg($az), 'scelte' => IND_CFG_SCELTE]);
         case 'ind_valida':
             $u = richiedi_perm('art_indizi', 'M'); $in = input(); $L = array_map('intval', (array)($in['ids'] ?? [$in['id'] ?? 0])); $o = ['validati' => 0, 'inventario' => 0, 'errori' => []];
             foreach ($L as $id) { $pdo = db(); $pdo->beginTransaction();
@@ -236,11 +239,17 @@ function ind_api(string $a): void
                 catch (ErroreApp $e) { $pdo->rollBack(); $o['errori'][] = "#$id: " . $e->getMessage(); } }
             if (!$o['validati'] && $o['errori']) errore(implode(' ', $o['errori']));
             json_out(['ok' => true] + $o);
+        case 'ind_abbina':
+            $u = richiedi_perm('art_indizi_abbina', 'M'); $in = input(); ind_abbina($u, $az, (int)($in['id'] ?? 0), (int)($in['articoloId'] ?? 0)); json_out(['ok' => true]);
+        case 'ind_cfg':
+            richiedi(); json_out(['cfg' => ind_cfg($az), 'scelte' => IND_CFG_SCELTE]);
+        case 'ind_cfg_salva':
+            $u = richiedi(['admin']); json_out(['ok' => true, 'cfg' => ind_cfg_salva($az, input())]);
         case 'ind_scarta':
             $u = richiedi_perm('art_indizi', 'M'); $in = input(); foreach (array_map('intval', (array)($in['ids'] ?? [$in['id'] ?? 0])) as $id) ind_scarta($u, $az, $id, (string)($in['nota'] ?? ''));
             json_out(['ok' => true]);
         case 'ind_proponi':
-            $u = richiedi_perm('art_indizi', 'M'); $r = ind_proponi($u, $az, (int)(input()['id'] ?? 0));
+            $u = richiedi(); if (!puo($u, 'art_indizi', 'M') && !puo($u, 'art_indizi_abbina', 'M')) errore('Non puoi abbinare gli indizi.', 403); $r = ind_proponi($u, $az, (int)(input()['id'] ?? 0));
             $r['proposte'] = ind_con_foto($az, $r['proposte']); $r['altri'] = ind_con_foto($az, $r['altri'] ?? []); json_out(['ok' => true] + $r);
         case 'art_rif':   // foto di riferimento e indizi validati della scheda dell'articolo
             richiedi(); $art = (int)($_GET['articolo'] ?? 0);
@@ -264,7 +273,7 @@ function ind_app_api(string $a, array $d): void
         case 'app_art_indizio':
             $uuid = strtolower((string)($_POST['uuid'] ?? '')); if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('Segnalazione non valida.');
             $in = json_decode((string)($_POST['dati'] ?? '{}'), true) ?: []; $inv = (int)($in['inventarioId'] ?? 0);
-            app_richiedi($d, $inv ? 'inventario' : 'articoli');
+            app_richiedi($d, $inv ? 'inventario' : 'articoli'); if (!ind_fonte_attiva($az, $inv ? 'inventario' : 'app')) errore('La raccolta di questi indizi è spenta (parametri di «Riconoscere gli articoli»).');
             $st = db()->prepare('SELECT id FROM art_indizi WHERE uuid = ?'); $st->execute([$uuid]); if ($x = $st->fetchColumn()) json_out(['ok' => true, 'id' => (int)$x, 'doppia' => true]);
             $foto = []; foreach (['pezzo', 'etichetta'] as $r) foreach (ind_files($r) as $f) $foto[] = [$f, $r];
             $pdo = db(); $pdo->beginTransaction();
@@ -276,11 +285,115 @@ function ind_app_api(string $a, array $d): void
                 $pdo->commit();
             } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
             json_out(['ok' => true, 'id' => $id]);
+        case 'app_ind_ia': case 'app_ind_scelta':   // v336 (app 1.32.0): «📷 Inquadra» → «🤖 Riconosci» e scelta dell'articolo, per chi segnala, conta, prepara o chiede
+            if (!app_puo($d, 'articoli') && !app_puo($d, 'inventario') && !app_puo($d, 'rda') && !app_puo($d, 'magazzino')) errore('Questa funzione dell\'app non è prevista per il tuo ruolo.', 403);
+            $st = db()->prepare('SELECT id, username, ruolo FROM utenti WHERE id = ? AND attivo = 1'); $st->execute([(int)($d['utente_id'] ?? 0)]); $u = $st->fetch() ?: errore('Il tuo utente non è attivo: chiedi all\'ufficio.', 403);
+            if ($a === 'app_ind_scelta') { $in = input(); art_scelta($u, $az, (string)($in['testo'] ?? ''), (int)($in['articoloId'] ?? 0), (int)($in['chiamataId'] ?? 0), (int)($in['indizioId'] ?? 0)); json_out(['ok' => true]); }
+            $in = art_input(); $foto = art_foto_input(); if (!$foto && mb_strlen(trim((string)($in['testo'] ?? ''))) < 3) errore('Inquadra l\'articolo o scrivi cos\'è.');
+            $r = art_ia_trova($u, $az, mb_substr((string)($in['testo'] ?? ''), 0, 300), [], $foto, !isset($in['salva']) || !empty($in['salva']));
+            $r['proposte'] = ind_con_foto($az, $r['proposte']); $r['altri'] = ind_con_foto($az, $r['altri'] ?? []); json_out(['ok' => true] + $r);
         case 'app_ind_cerca':   // ricerca dell'articolo per chi segnala o conta (senza IA), con la foto di riferimento
             if (!app_puo($d, 'articoli') && !app_puo($d, 'inventario') && !app_puo($d, 'rda')) errore('Questa funzione dell\'app non è prevista per il tuo ruolo.', 403);
             json_out(['articoli' => ind_con_foto($az, art_candidati($az, (string)($_GET['q'] ?? ''), 8, [], true))]);   // senza le voci di contabilità
         case 'app_art_confronta':
-            $u = app_utente_rda($d); $in = art_input(); $foto = art_foto_input(); if (!$foto) errore('Manca la foto da confrontare.');
+            if (!app_puo($d, 'articoli') && !app_puo($d, 'inventario') && !app_puo($d, 'rda') && !app_puo($d, 'magazzino')) errore('Questa funzione dell\'app non è prevista per il tuo ruolo.', 403);
+            $st = db()->prepare('SELECT id, username, ruolo FROM utenti WHERE id = ? AND attivo = 1'); $st->execute([(int)($d['utente_id'] ?? 0)]); $u = $st->fetch() ?: errore('Il tuo utente non è attivo.', 403);
+            $in = art_input(); $foto = art_foto_input(); if (!$foto) errore('Manca la foto da confrontare.');
             json_out(['ok' => true] + ind_confronta($u, $az, $foto, (array)($in['candidati'] ?? [])));
     }
+}
+
+/* ---------- v336 (schema 205): parametri, abbinare ≠ validare, codici letti, indizi da prestazioni e DDT, creazione degli articoli ---------- */
+const IND_CFG_BASE = ['impara' => 'subito', 'codici' => 'verificabile', 'fonti' => ['ricerca' => 1, 'app' => 1, 'inventario' => 1, 'prestazione' => 1, 'ddt' => 1],
+    'confronto' => 'incerto', 'confronto_max' => 5, 'simili' => 'avviso', 'simili_soglia' => 70, 'foto_obbligatoria' => 0, 'codice_diverso' => 'avviso', 'inv_ignoti' => 'blocca'];
+const IND_CFG_SCELTE = ['impara' => ['subito', 'validato'], 'codici' => ['subito', 'verificabile', 'validato'], 'confronto' => ['mai', 'incerto', 'sempre'],
+    'simili' => ['nessuno', 'avviso', 'conferma'], 'codice_diverso' => ['avviso', 'blocco'], 'inv_ignoti' => ['blocca', 'escludi']];
+
+function ind_205(PDO $pdo): void
+{
+    $pdo->exec("ALTER TABLE art_indizi MODIFY fonte ENUM('ricerca', 'app', 'inventario', 'prestazione', 'ddt', 'articolo') NOT NULL");
+    if (!colonna_esiste('art_indizi', 'codice_imparato')) $pdo->exec('ALTER TABLE art_indizi ADD codice_imparato TINYINT(1) NOT NULL DEFAULT 0 AFTER codice_formato, ADD rif VARCHAR(80) NOT NULL DEFAULT \'\' AFTER nota');
+    if (function_exists('col_194') && tabella_esiste('col_voci')) col_194($pdo);
+}
+/** Parametri dell'azienda (Magazzino › Riconoscere gli articoli › ⚙ Parametri). */
+function ind_cfg(int $az): array
+{
+    $j = json_decode(impostazione("art_cfg_$az", ''), true); $c = IND_CFG_BASE;
+    if (is_array($j)) { foreach (IND_CFG_SCELTE as $k => $v) if (in_array($j[$k] ?? null, $v, true)) $c[$k] = $j[$k];
+        foreach ($c['fonti'] as $k => $_) if (isset($j['fonti'][$k])) $c['fonti'][$k] = empty($j['fonti'][$k]) ? 0 : 1;
+        $c['confronto_max'] = max(1, min(8, (int)($j['confronto_max'] ?? 5))); $c['simili_soglia'] = max(30, min(100, (int)($j['simili_soglia'] ?? 70))); $c['foto_obbligatoria'] = empty($j['foto_obbligatoria']) ? 0 : 1; }
+    return $c;
+}
+function ind_cfg_salva(int $az, array $in): array
+{
+    $c = IND_CFG_BASE; foreach (IND_CFG_SCELTE as $k => $v) if (in_array($in[$k] ?? null, $v, true)) $c[$k] = $in[$k];
+    foreach ($c['fonti'] as $k => $_) $c['fonti'][$k] = empty($in['fonti'][$k]) ? 0 : 1;
+    $c['confronto_max'] = max(1, min(8, (int)($in['confronto_max'] ?? 5))); $c['simili_soglia'] = max(30, min(100, (int)($in['simili_soglia'] ?? 70))); $c['foto_obbligatoria'] = empty($in['foto_obbligatoria']) ? 0 : 1;
+    db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute(["art_cfg_$az", json_encode($c)]);
+    registra('ind_cfg', json_encode($c)); return $c;
+}
+function ind_fonte_attiva(int $az, string $f): bool { return !empty(ind_cfg($az)['fonti'][$f]); }
+
+/**
+ * Codice letto e articolo scelto (app, DDT): secondo il parametro «codici» il codice vale subito (come prima), vale subito e va in coda
+ * all'ufficio tecnico (verificabile: scartandolo si toglie), oppure vale solo dopo la validazione.
+ */
+function ind_codice(int $az, int $art, string $codice, string $formato, ?int $forn, string $fonte, string $chi, string $rif = ''): void
+{
+    $codice = trim($codice); if ($codice === '' || !$art) return;
+    $m = ind_cfg($az)['codici']; $fatto = false;
+    if ($m !== 'validato') { if ($fonte === 'ddt' && $forn) { $n = db()->prepare("INSERT IGNORE INTO articoli_fornitori (articolo_id, fornitore_id, codice, descrizione, preferito, note) VALUES (?, ?, ?, '', 0, 'dal DDT ricevuto')"); $n->execute([$art, $forn, mb_substr($codice, 0, 60)]); $fatto = $n->rowCount() > 0; }
+        else { $prima = (int)db()->query("SELECT COUNT(*) FROM articoli_codici WHERE azienda_id = $az AND articolo_id = $art")->fetchColumn(); cod_impara($az, $art, $codice, $formato, $forn, $chi); $fatto = (int)db()->query("SELECT COUNT(*) FROM articoli_codici WHERE azienda_id = $az AND articolo_id = $art")->fetchColumn() > $prima; } }
+    if ($m === 'subito' || !tabella_esiste('art_indizi') || !ind_fonte_attiva($az, $fonte === 'ddt' ? 'ddt' : 'app')) return;
+    if ($m === 'verificabile' && !$fatto) return;   // codice già noto per l'articolo: niente da verificare
+    $id = ind_crea($az, ['articoloId' => $art, 'codice' => $codice, 'formato' => $formato, 'fornitoreId' => $forn, 'fonte' => $fonte === 'ddt' ? 'ddt' : 'app', 'stato' => 'da_validare'], [], $chi);
+    db()->prepare('UPDATE art_indizi SET codice_imparato = ?, rif = ? WHERE id = ?')->execute([$fatto ? 1 : 0, mb_substr($rif, 0, 80), $id]);
+}
+/** Toglie il codice imparato con un indizio scartato. */
+function ind_codice_togli(int $az, array $x): void
+{
+    if (empty($x['codice_imparato']) || !$x['articolo_id'] || $x['codice'] === '') return;
+    db()->prepare('DELETE FROM articoli_codici WHERE azienda_id = ? AND articolo_id = ? AND codice = ?')->execute([$az, $x['articolo_id'], $x['codice']]);
+    db()->prepare("DELETE FROM articoli_fornitori WHERE articolo_id = ? AND codice = ? AND note IN ('codice letto', 'dal DDT ricevuto')" . ($x['fornitore_id'] ? ' AND fornitore_id = ' . (int)$x['fornitore_id'] : ''))->execute([$x['articolo_id'], $x['codice']]);
+}
+/** Chi abbina (senza validare): l'indizio prende l'articolo e passa «da validare». */
+function ind_abbina(array $u, int $az, int $id, int $art): void
+{
+    $x = ind_get($az, $id); if (!in_array($x['stato'], ['da_abbinare', 'da_validare', 'ricerca'], true)) errore('L\'indizio è già stato deciso.');
+    if (!db()->query("SELECT 1 FROM articoli WHERE id = $art AND azienda_id = $az")->fetchColumn()) errore('Scegli l\'articolo.');
+    if ($x['imparato'] !== '' && (int)$x['articolo_id'] !== $art) { ind_disimpara($az, $x); $x['imparato'] = ''; }
+    db()->prepare("UPDATE art_indizi SET articolo_id = ?, stato = 'da_validare', imparato = ?, nota = TRIM(CONCAT(nota, ?)) WHERE id = ?")->execute([$art, $x['imparato'], ' · abbinato da ' . $u['username'], $id]);
+    registra('ind_abbina', "indizio $id → articolo $art");
+}
+/** Codice letto diverso dall'articolo scelto: articolo del codice (o null). */
+function ind_codice_altro(int $az, int $art, string $codice, ?int $forn): ?array
+{
+    $codice = trim($codice); if ($codice === '' || !$art) return null;
+    $q = db()->prepare('SELECT a.id, a.codice, a.descrizione FROM articoli_codici c JOIN articoli a ON a.id = c.articolo_id WHERE c.azienda_id = ? AND c.codice = ? AND c.articolo_id <> ? LIMIT 1'); $q->execute([$az, $codice, $art]);
+    if ($x = $q->fetch()) return $x;
+    if ($forn) { $q = db()->prepare('SELECT a.id, a.codice, a.descrizione FROM articoli_fornitori f JOIN articoli a ON a.id = f.articolo_id WHERE f.fornitore_id = ? AND f.codice = ? AND f.articolo_id <> ? AND a.azienda_id = ? LIMIT 1'); $q->execute([$forn, $codice, $art, $az]); if ($x = $q->fetch()) return $x; }
+    $q = db()->prepare('SELECT id, codice, descrizione FROM articoli WHERE azienda_id = ? AND codice = ? AND id <> ? LIMIT 1'); $q->execute([$az, $codice, $art]);
+    return $q->fetch() ?: null;
+}
+/** Testo libero (materiale di una prestazione, riga del DDT senza articolo): indizio «da abbinare», se la fonte è attiva. */
+function ind_da_testo(int $az, string $fonte, string $testo, string $codice, ?int $forn, string $rif, string $chi): void
+{
+    if (!tabella_esiste('art_indizi') || !ind_fonte_attiva($az, $fonte) || (trim($testo) === '' && trim($codice) === '')) return;
+    $id = ind_crea($az, ['testo' => $testo, 'codice' => $codice, 'fornitoreId' => $forn, 'fonte' => $fonte, 'stato' => 'da_abbinare'], [], $chi);
+    db()->prepare('UPDATE art_indizi SET rif = ? WHERE id = ?')->execute([mb_substr($rif, 0, 80), $id]);
+}
+/** Foto (data URL) dell'articolo creato: indizio validato «articolo», foto di riferimento. */
+function ind_foto_articolo(int $az, int $art, string $dataUrl, string $chi): void
+{
+    if (!preg_match('#^data:image/(jpeg|png|webp);base64,(.+)$#', $dataUrl, $m)) errore('Foto non valida.');
+    $tmp = tempnam(sys_get_temp_dir(), 'art'); file_put_contents($tmp, base64_decode($m[2]));
+    $id = ind_crea($az, ['articoloId' => $art, 'fonte' => 'articolo', 'stato' => 'validato', 'testo' => ''], [[['tmp_name' => $tmp, 'size' => filesize($tmp), 'error' => 0], 'pezzo']], $chi);
+    db()->prepare('UPDATE art_indizi SET deciso_il = UTC_TIMESTAMP(), deciso_da = ? WHERE id = ?')->execute([mb_substr($chi, 0, 60), $id]); @unlink($tmp);
+}
+
+/** Articoli simili a quello che si sta creando: «forte» se il punteggio raggiunge la soglia (in % del punteggio pieno delle parole e dei numeri scritti) o se coincide un codice. */
+function ind_simili(int $az, string $testo, int $escludi = 0): array
+{
+    $n = art_norm($testo); if ($n === '') return []; [$W, $N] = art_token($n); $max = 3 * array_sum($W) + 4 * count($N); $pc = ind_cfg($az)['simili_soglia'] / 100;
+    return array_map(fn($a) => $a + ['forte' => $max > 0 && $a['punti'] >= $pc * $max ? 1 : 0], art_candidati($az, $testo, 8, $escludi ? [$escludi => 1] : []));
 }

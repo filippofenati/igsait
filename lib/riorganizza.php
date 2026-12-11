@@ -228,6 +228,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 197) { md_197($pdo); fp_vista($pdo); cv_197($pdo, $T); }   // v326: tipi delle fatture di Project (VI, VF, … FA, FP, …), conversione dei tipi
     if ($v < 198) olm_tabelle($pdo, $T);
     if ($v < 199) md_199($pdo);
+    if ($v < 205) ind_205($pdo);   // v336: parametri e fonti degli indizi, codici imparati verificabili
     if ($v < 204) ind_tabelle($pdo, $T);   // v335: indizi per riconoscere gli articoli (foto, descrizioni, codici) e pezzi da riconoscere dell'inventario
     if ($v < 203) ap_203($pdo, $T);   // v334: legame righe di prestazione ↔ ore di Project
     if ($v < 202) ap_202($pdo, $T);   // v332: frontiera voci e centri Project → analitica, movimenti di Project, testate «project»

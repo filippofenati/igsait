@@ -149,7 +149,7 @@ function inv_conta(array $i, int $art, float $q, string $lotto, ?float $costo, s
 function inv_conferma(array $u, array $i): array
 {
     $az = (int)$i['azienda_id'];
-    if ($n = (int)db()->query('SELECT COUNT(*) FROM mag_inventario_righe WHERE inventario_id = ' . (int)$i['id'] . ' AND articolo_id IS NULL')->fetchColumn())   // v335
+    if ((!function_exists('ind_cfg') || ind_cfg($az)['inv_ignoti'] === 'blocca') && ($n = (int)db()->query('SELECT COUNT(*) FROM mag_inventario_righe WHERE inventario_id = ' . (int)$i['id'] . ' AND articolo_id IS NULL')->fetchColumn()))   // v335; v336: parametro
         errore(($n === 1 ? "C'è un pezzo contato" : "Ci sono $n pezzi contati") . " da riconoscere: l'ufficio tecnico li abbina agli articoli (Articoli › Indizi), oppure togli quei conteggi.");
     md_inizializza($az, $u['username']); $D = inv_confronto($i); $P = []; $M = [];
     if ($i['tipo'] === 'iniziale') foreach ($D as $x) if ($x['contata'] !== null && $x['contata'] > 0 && $x['costo'] === null) errore("Inventario iniziale: manca il costo unitario di {$x['codice']}" . ($x['lotto'] !== '' ? " ({$x['lotto']})" : '') . '.');

@@ -215,6 +215,10 @@ function ric_verifica(array $a, bool $registra): array
     if (in_array($a['esito'], ['riserva', 'respinta'], true) && trim($a['esito_nota']) === '') errore('Scrivi l\'anomalia: va agli acquisti.');
     if ($a['esito'] === 'parziale' && !$a['of_id']) errore('L\'evasione parziale si riferisce a un ordine: scegli l\'ordine.');
     $dop = ric_doppioni($a); if ($registra && $dop) errore(implode(' ', $dop));
+    if ($registra && function_exists('ind_codice_altro'))   // v336: codice letto sul DDT che è di un altro articolo: avviso o blocco (parametro)
+        foreach ($R as $i => $r) if ($r['articoloId'] && ($r['codiceLetto'] ?? '') !== '' && ($o = ind_codice_altro((int)$a['azienda_id'], (int)$r['articoloId'], $r['codiceLetto'], (int)$a['fornitore_id'] ?: null))) {
+            $m = 'Riga ' . ($i + 1) . ": il codice letto {$r['codiceLetto']} è dell'articolo {$o['codice']} · {$o['descrizione']}, non di quello scelto.";
+            if (ind_cfg((int)$a['azienda_id'])['codice_diverso'] === 'blocco') errore($m . ' Correggi l\'articolo o il codice.'); $GLOBALS['RIC_AVVISI'][] = $m; }
     return $R;
 }
 /** Registrazione: DDT del fornitore con movimenti e codici punzonati (non per la merce respinta). */
@@ -235,7 +239,10 @@ function ric_registra(array $u, array $a): array
         if ($a['of_id'] && ($k = db()->query('SELECT cantiere_id FROM md_teste WHERE id = ' . (int)$a['of_id'])->fetchColumn()) && $a['luogo_tipo'] === 'magazzino') $h['cantiere_id'] = (int)$k;
         bar_righe_lotti($az, $X, (int)$cc['id'], (int)$a['fornitore_id'], true, $u['username']);
         $mdId = md_crea($az, 'DF', $h, $X, $u['username']); bar_collega_righe($mdId); md_conferma($mdId, $u['username']);
-        if (function_exists('cod_impara_ddt')) foreach ($R as $r) if ($r['articoloId'] && ($r['codiceLetto'] ?? '') !== '') cod_impara_ddt((int)$r['articoloId'], (int)$a['fornitore_id'], $r['codiceLetto']);   // v306: il codice letto sul DDT diventa il codice del fornitore
+        if (function_exists('ind_codice')) foreach ($R as $r) {   // v336: codice letto → codice del fornitore secondo il parametro «codici»; righe senza articolo → da abbinare
+            if ($r['articoloId'] && ($r['codiceLetto'] ?? '') !== '') ind_codice($az, (int)$r['articoloId'], $r['codiceLetto'], '', (int)$a['fornitore_id'], 'ddt', $u['username'], "DDT ricevuto $id");
+            elseif (!$r['articoloId'] && ($r['descrizione'] !== '' || ($r['codiceLetto'] ?? '') !== '')) ind_da_testo($az, 'ddt', $r['descrizione'], (string)($r['codiceLetto'] ?? ''), (int)$a['fornitore_id'], "DDT ricevuto $id", $u['username']); }
+        elseif (function_exists('cod_impara_ddt')) foreach ($R as $r) if ($r['articoloId'] && ($r['codiceLetto'] ?? '') !== '') cod_impara_ddt((int)$r['articoloId'], (int)$a['fornitore_id'], $r['codiceLetto']);   // v306: il codice letto sul DDT diventa il codice del fornitore
     }
     db()->prepare("UPDATE mag_arrivi SET stato = ?, md_id = ?, registrato_il = UTC_TIMESTAMP(), registrato_da = ?, visto_il = COALESCE(visto_il, UTC_TIMESTAMP()), visto_da = IF(visto_da = '', ?, visto_da),
         fornitore_id = IF(? IS NULL, fornitore_id, NULL), numero = IF(? IS NULL, numero, ''), data = IF(? IS NULL, data, NULL), righe = IF(? IS NULL, righe, NULL) WHERE id = ?")
@@ -248,7 +255,7 @@ function ric_registra(array $u, array $a): array
         $avv[] = ric_notifica($az, 'acq_ricevimento', ($nc ? nc_numero(nc_get($nc)) . ' — ' : '') . ($a['esito'] === 'riserva' ? 'Merce accettata con riserva: ' : 'Merce respinta: ') . "$rif. Anomalia: {$a['esito_nota']}", $nc ? "#strnc/$nc" : "#strricevimento/$id"); }
     if (!$a['of_id'] && $a['esito'] !== 'respinta') $avv[] = ric_notifica($az, 'acq_ricevimento', "DDT senza ordine: $rif. Verifica l'acquisto (buono d'acquisto o ordine da emettere).", "#strricevimento/$id");
     registra('ric_registra', "arrivo $id " . ($mdId ? "DF $mdId" : 'respinto'));
-    return ['mdId' => $mdId, 'ncId' => $nc, 'notifiche' => array_sum($avv)];
+    return ['mdId' => $mdId, 'ncId' => $nc, 'notifiche' => array_sum($avv), 'avvisiCodici' => $GLOBALS['RIC_AVVISI'] ?? []];
 }
 
 /** Lettura del DDT con l'IA (solo su pulsante): proposte per fornitore, numero, data, ordine e righe; niente si salva da solo. */
