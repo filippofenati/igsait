@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.32.2 | v337 | 11/12/2026 | «Segnala un articolo» e pezzo da riconoscere: si parte da un solo «📷 Inquadra» (codice, «🤖 Riconosci» o «📷 Scatta la foto»); «＋ Foto del pezzo» e «＋ Foto dell'etichetta» solo per aggiungere altre viste, con le miniature |
 | 1.32.1 | v337 | 11/12/2026 | «📷 Inquadra» e «Leggi il codice»: pulsanti (codice a mano, OK, chiudi, «🤖 Riconosci») in alto, lontani dai tasti del telefono |
 | 1.32.0 | v336 | 11/12/2026 | «📷 Inquadra» al posto di «Leggi il codice» e della foto: codici letti da soli, «🤖 Riconosci» con le proposte dell'IA da toccare, foto che resta se l'articolo non si trova (inventario, richieste d'acquisto, segnalazione) |
 | 1.31.0 | v335 | 11/12/2026 | «📷 Segnala un articolo» (foto del pezzo e dell'etichetta, descrizione, codice, articolo se noto); inventario: «❓ Non so cos'è: fotografalo e contalo»; foto di riferimento accanto agli articoli nella ricerca e «🤖 Confronta le foto» nelle richieste d'acquisto |

@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.32.1";
+const VERSIONE = "1.32.2";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -1129,7 +1129,7 @@ async function leggiCodice(opz = {}) {   // 1.32.0: «📷 Inquadra»: i codici 
   return new Promise(async fine => {
     const v = document.createElement("div"); v.id = "scanner"; v.style.cssText = "position:fixed;inset:0;background:#000;z-index:9999;display:flex;flex-direction:column";
     // 1.32.1: pulsanti in alto (in basso si toccavano i tasti del telefono «indietro» e «home»)
-    v.innerHTML = `<div style="padding-top:env(safe-area-inset-top);background:#111"><div style="padding:12px;display:flex;gap:8px"><input id="scM" placeholder="${esc(t("oppure scrivi il codice"))}" style="flex:1;min-width:0"><button class="btn" id="scOk" style="flex:0 0 auto;width:auto;padding:0 18px">OK</button><button class="btn chiaro" id="scX" style="flex:0 0 auto;width:auto;padding:0 18px">✕</button></div>${opz.riconosci && S.online ? `<div style="padding:0 12px 12px"><button class="big verde" id="scR" style="margin:0">🤖 ${esc(t("Riconosci"))}</button><p class="nota" style="color:#ccc;margin:4px 0 0">${esc(t("Se non c'è un codice: inquadra bene il pezzo o l'etichetta e premi Riconosci."))}</p></div>` : ""}</div>
+    v.innerHTML = `<div style="padding-top:env(safe-area-inset-top);background:#111"><div style="padding:12px;display:flex;gap:8px"><input id="scM" placeholder="${esc(t("oppure scrivi il codice"))}" style="flex:1;min-width:0"><button class="btn" id="scOk" style="flex:0 0 auto;width:auto;padding:0 18px">OK</button><button class="btn chiaro" id="scX" style="flex:0 0 auto;width:auto;padding:0 18px">✕</button></div>${opz.riconosci && (S.online || opz.foto) ? `<div style="padding:0 12px 12px"><button class="big verde" id="scR" style="margin:0">${opz.foto ? "📷 " + esc(t("Scatta la foto")) : "🤖 " + esc(t("Riconosci"))}</button><p class="nota" style="color:#ccc;margin:4px 0 0">${esc(opz.foto ? t("Se non c'è un codice: inquadra bene il pezzo o l'etichetta e scatta.") : t("Se non c'è un codice: inquadra bene il pezzo o l'etichetta e premi Riconosci."))}</p></div>` : ""}</div>
       <div style="position:relative;flex:1;min-height:0"><video playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;left:12%;right:12%;top:35%;height:22%;border:3px solid #f2b705;border-radius:12px"></div></div>`;
     document.body.appendChild(v); const vid = v.querySelector("video"); let st = null, fermo = false, zx = null;
     const chiudi = r => { if (fermo) return; fermo = true; try { zx && zx.reset() } catch (e) { } if (st) st.getTracks().forEach(x => x.stop()); v.remove(); fine(r) };
@@ -2368,11 +2368,14 @@ function indVista() {
   const F = S.flusso, inv = !!F.inv;
   const torna = () => { S.flusso = F.prev; invCerca() };
   vista(`<div class="card">${indietro(inv ? torna : home)}<h1>${inv ? "❓ " + esc(t("Pezzo da riconoscere")) : "📷 " + esc(t("Segnala un articolo"))}</h1>
-    <p class="nota">${esc(inv ? t("Fotografa il pezzo e, se c'è, l'etichetta, scrivi cos'è e quanti sono: l'ufficio tecnico lo abbina all'articolo giusto prima di chiudere l'inventario.") : t("Foto del pezzo e dell'etichetta e due parole: servono a riconoscere l'articolo nelle ricerche. Le controlla l'ufficio tecnico."))}</p>
-    <label class="big chiaro" style="display:block;text-align:center">📷 ${esc(t("Foto del pezzo"))} ${F.pezzo.length ? "(" + F.pezzo.length + ") ✔" : ""}<input type="file" accept="image/*" capture="environment" id="fP" hidden></label>
-    <label class="big chiaro" style="display:block;text-align:center">🏷️ ${esc(t("Foto dell'etichetta"))} ${F.etichetta.length ? "(" + F.etichetta.length + ") ✔" : ""}<input type="file" accept="image/*" capture="environment" id="fE" hidden></label>
+    <p class="nota">${esc(inv ? t("Inquadra il pezzo (e, se c'è, l'etichetta), scrivi cos'è e quanti sono: l'ufficio tecnico lo abbina all'articolo giusto prima di chiudere l'inventario.") : t("Inquadra il pezzo o l'etichetta e scrivi due parole: servono a riconoscere l'articolo nelle ricerche. Le controlla l'ufficio tecnico."))}</p>
+    <button class="big verde" id="iC">📷 ${esc(t("Inquadra"))}</button>
+    <p class="nota">${esc(inv ? t("Legge il codice, se c'è; l'immagine resta come foto.") : t("Legge il codice o, con «🤖 Riconosci», trova l'articolo; l'immagine resta come foto."))}</p>
+    ${F.pezzo.length + F.etichetta.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">${[...F.pezzo.map(f => [f, "📷"]), ...F.etichetta.map(f => [f, "🏷️"])].map(([f, k]) => `<span style="position:relative"><img src="${URL.createObjectURL(f)}" alt="" style="height:64px;border-radius:6px"><small style="position:absolute;left:3px;top:1px">${k}</small></span>`).join("")}</div>` : ""}
+    <div style="display:flex;gap:6px"><label class="btn chiaro piccolo" style="flex:1;text-align:center">＋ ${esc(t("Foto del pezzo"))}<input type="file" accept="image/*" capture="environment" id="fP" hidden></label>
+      <label class="btn chiaro piccolo" style="flex:1;text-align:center">＋ ${esc(t("Foto dell'etichetta"))}<input type="file" accept="image/*" capture="environment" id="fE" hidden></label></div>
     <h3>${esc(t("Cos'è"))}</h3><textarea id="iT" rows="2" placeholder="${esc(t("es. lampeggiante giallo a LED con staffa"))}">${esc(F.testo)}</textarea>
-    <button class="btn chiaro" id="iC">📷 ${esc(t("Inquadra (codice o articolo)"))}</button>${F.codice ? `<p class="nota">${esc(t("Codice letto"))}: <b class="no-tr">${esc(F.codice)}</b></p>` : ""}
+    ${F.codice ? `<p class="nota">${esc(t("Codice letto"))}: <b class="no-tr">${esc(F.codice)}</b></p>` : ""}
     ${inv ? `<h3>${esc(t("Quantità contata"))}</h3><input id="iQ" inputmode="decimal" style="font-size:26px;text-align:center" value="${esc(F.quantita)}">` : `
       <h3>${esc(t("Sai già qual è l'articolo? (facoltativo)"))}</h3>${F.art ? `<p><b>${esc(F.art.codice)}</b> ${esc(F.art.descrizione)} <button class="btn chiaro piccolo" id="iX">✕</button></p>` : `<input id="iA" placeholder="${esc(t("codice o descrizione"))}"><div class="risposte">${F.L.map(a => `<button class="scelta" data-ia="${a.id}">${a.foto ? `<img data-af="${a.foto}" alt="" style="float:right;height:48px;border-radius:6px">` : ""}<b>${esc(a.codice)}</b> ${esc(a.descrizione)}</button>`).join("")}</div>`}`}
     <h3>${esc(t("Nota"))}</h3><input id="iN" placeholder="${esc(t(inv ? "es. scaffale B" : "dove l'hai trovato, per cosa si usa"))}" value="${esc(F.nota)}">
@@ -2380,8 +2383,8 @@ function indVista() {
   legaIndietro(inv ? torna : home); artFotoCarica();
   const leggi = () => { F.testo = $("iT").value.trim(); F.nota = $("iN").value.trim(); if ($("iQ")) F.quantita = $("iQ").value.trim() };
   const foto = (id, k) => { const f = $(id); f.onchange = async () => { if (f.files[0]) { leggi(); F[k].push(await riduci(f.files[0])); indVista() } } }; foto("fP", "pezzo"); foto("fE", "etichetta");
-  $("iC").onclick = async () => { leggi(); const c = await leggiCodice({ riconosci: !inv });
-    if (c && c.foto) { F.pezzo.push(c.foto); return riconosciVista(c.foto, a => { F.art = a; indVista() }, indVista, { salva: false, testo: F.testo, nonTrovato: () => indVista() }) }
+  $("iC").onclick = async () => { leggi(); const c = await leggiCodice({ riconosci: true, foto: inv });
+    if (c && c.foto) { F.pezzo.push(c.foto); if (inv) return indVista(); return riconosciVista(c.foto, a => { F.art = a; indVista() }, indVista, { salva: false, testo: F.testo, nonTrovato: () => indVista() }) }
     if (c) { F.codice = c.testo; F.formato = c.formato || "";
     if (!inv && S.online) try { const r = await api("app_cod_leggi", { q: "&codice=" + encodeURIComponent(c.testo) }); if (r.tipo === "articolo") F.art = r } catch (e) { } } indVista() };
   if ($("iX")) $("iX").onclick = () => { leggi(); F.art = null; indVista() };
