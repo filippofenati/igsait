@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v345 — 11/12/2026 — Archiviazione dei giornali non più portati
+
+- lib/odoomig.php fase `giornali`: per i registri «ignora» con giornale nel registro della migrazione, archiviazione (`active = false`) solo se nato dalla migrazione (`odoo_mig_rif` tipo `giornale_creato`, `om_rif_creati`) e senza registrazioni; il riferimento si toglie. La creazione dei giornali segna `giornale_creato`.
+- aggiorna.php `om_esegui`: `salva` (decisioni, con autore), `decisioni` (sola lettura), `rif_creato` (segna i giornali creati prima della v345).
+
 ### v344 — 11/12/2026 — Tipi di conto del database di destinazione
 
 - lib/odoomig.php: `om_tipi_target` (selezione di `account.account.account_type` letta dal database), `OM_TIPI_RIPIEGO` nelle proposte di `om_conti`, `om_salva` valida il tipo sul database, `om_dati.tipiConto` con i soli tipi del database.

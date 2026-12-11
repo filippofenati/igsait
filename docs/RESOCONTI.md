@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v345 — 11/12/2026 — Migrazione in igsa-dev: imposte e registri
+
+- **Imposte**: 50 create (esenti, non imponibili, fuori campo, inversione contabile, indetraibili, con i codici di Project), 14 attivate, 15 già presenti; nessun errore. In igsa-dev ora 157 imposte.
+- **Registri**: FATT vendite, ACQ acquisti, VARIE prima nota; creati ACEE, AEST, APE e LIQ (liquidazioni IVA).
+- RC, RM, RT e 01 (nessuna registrazione nel 2026) ora «non si porta». I loro giornali, creati al primo giro, sono stati **archiviati** in Odoo (vuoti, recuperabili).
+- Nuova regola: un registro passato a «non si porta» archivia il giornale solo se è nato dalla migrazione ed è vuoto; un giornale che c'era già in Odoo non si tocca.
+
 ## v344 — 11/12/2026 — Migrazione: tipi di conto secondo la versione di Odoo di destinazione
 
 - Primo giro della migrazione in igsa-dev (Qtnova): **822 conti creati**, 3 conti di riepilogo non portati.

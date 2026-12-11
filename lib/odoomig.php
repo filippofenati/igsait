@@ -384,6 +384,11 @@ function om_rif_salva(string $db, string $tipo, string $codice, int $id): void
 {
     db()->prepare('INSERT INTO odoo_mig_rif (db, tipo, codice, odoo_id, aggiornato) VALUES (?, ?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE odoo_id = VALUES(odoo_id), aggiornato = VALUES(aggiornato)')->execute([$db, $tipo, $codice, $id]);
 }
+/** v345: il record di Odoo è nato dalla migrazione (non c'era prima)? Per i giornali creati prima della v345 vale il codice proposto «crea» e la data di creazione dopo il database. */
+function om_rif_creati(string $db, string $tipo, string $codice): bool
+{
+    $st = db()->prepare('SELECT 1 FROM odoo_mig_rif WHERE db = ? AND tipo = ? AND codice = ?'); $st->execute([$db, $tipo . '_creato', $codice]); return (bool)$st->fetchColumn();
+}
 /** Si scrive solo nel database della migrazione, mai in quello del collegamento normale. */
 function om_db_scrittura(): string
 {
@@ -587,12 +592,23 @@ function om_esegui(int $az, string $fase, bool $conProposte = false): array
         break;
     case 'giornali':
         $R = om_rif($db, 'giornale');
-        foreach (om_confermate($az, 'registro', $n) as $r) { $d = $r['decisione']; if (!in_array($d['azione'] ?? '', ['usa', 'crea'], true)) { $n['non_portati']++; continue; }
+        foreach (om_confermate($az, 'registro', $n) as $r) { $d = $r['decisione'];
+            if (!in_array($d['azione'] ?? '', ['usa', 'crea'], true)) { $n['non_portati']++;
+                // v345: registro passato a «non si porta» dopo che la migrazione ne aveva creato il giornale: si archivia (resta recuperabile), solo se vuoto e nato dalla migrazione
+                $jid = (int)($R[$r['codice']] ?? 0); if (!$jid) continue;
+                try { $J = odoo_exec('account.journal', 'read', [[$jid]], ['fields' => ['code', 'active', 'create_date']])[0] ?? null;
+                    if (!$J) { db()->prepare("DELETE FROM odoo_mig_rif WHERE db = ? AND tipo = 'giornale' AND codice = ?")->execute([$db, $r['codice']]); continue; }
+                    if (odoo_exec('account.move', 'search_count', [[['journal_id', '=', $jid]]])) { $err($r['codice'], new RuntimeException("il giornale {$J['code']} ha già registrazioni: non si archivia")); continue; }
+                    $cr = om_rif_creati($db, 'giornale', $r['codice']); if (!$cr) { $err($r['codice'], new RuntimeException("il giornale {$J['code']} c'era già in Odoo: non si archivia")); continue; }
+                    odoo_exec('account.journal', 'write', [[$jid], ['active' => false]]);
+                    db()->prepare("DELETE FROM odoo_mig_rif WHERE db = ? AND tipo = 'giornale' AND codice = ?")->execute([$db, $r['codice']]); $n['archiviati'] = ($n['archiviati'] ?? 0) + 1;
+                } catch (Throwable $e) { $err($r['codice'], $e); }
+                continue; }
             if (isset($R[$r['codice']])) { $n['gia']++; continue; }
             try { $f = odoo_exec('account.journal', 'search_read', [[['code', '=', $d['giornale']]]], ['fields' => ['id']]);
                 if ($f) { om_rif_salva($db, 'giornale', $r['codice'], (int)$f[0]['id']); $n['gia']++; continue; }
                 if ($d['azione'] === 'usa') throw new RuntimeException("giornale {$d['giornale']} non trovato in Odoo");
-                om_rif_salva($db, 'giornale', $r['codice'], (int)odoo_exec('account.journal', 'create', [['name' => $d['nome'], 'code' => $d['giornale'], 'type' => $d['tipo']]])); $n['creati']++;
+                $jn = (int)odoo_exec('account.journal', 'create', [['name' => $d['nome'], 'code' => $d['giornale'], 'type' => $d['tipo']]]); om_rif_salva($db, 'giornale', $r['codice'], $jn); om_rif_salva($db, 'giornale_creato', $r['codice'], $jn); $n['creati']++;
             } catch (Throwable $e) { $err($r['codice'], $e); } }
         break;
     case 'pagamenti':

@@ -751,6 +751,9 @@ case 'om_esegui':
     $az = (int)($in['azienda'] ?? 1); $f = (string)($in['fase'] ?? ''); if (!empty($in['max'])) $GLOBALS['OM_MAX'] = max(10, min(500, (int)$in['max']));
     if ($f === 'quadra') { $Q = om_quadrature(); esci(['ok' => true, 'odoo' => $Q['odoo'], 'totali' => $Q['totali'], 'diversi' => array_values(array_filter($Q['conti'], fn($c) => abs($c['diff'] ?? 0) > 0.005))]); }
     if ($f === 'riepilogo') esci(['ok' => true, 'riepilogo' => om_riepilogo($az), 'db' => impostazione('odoo_mig_db', '')]);
+    if ($f === 'salva') { try { esci(['ok' => true, 'salvate' => om_salva($az, (string)($in['tipo'] ?? ''), (array)($in['righe'] ?? []), (string)($in['chi'] ?? 'aggiornamento remoto'))]); } catch (Throwable $e) { agg_errore($e->getMessage()); } }   // v345: decisioni salvate su richiesta di Filippo
+    if ($f === 'decisioni') esci(['ok' => true, 'righe' => array_map(fn($r) => ['codice' => $r['codice'], 'stato' => $r['stato'], 'decisione' => $r['decisione']], om_elenco($az, (string)($in['tipo'] ?? '')))]);   // v345: sola lettura
+    if ($f === 'rif_creato') { foreach ((array)($in['righe'] ?? []) as $x) om_rif_salva(impostazione('odoo_mig_db', ''), (string)$x['tipo'] . '_creato', (string)$x['codice'], (int)$x['id']); esci(['ok' => true]); }   // v345: giornali creati dalla migrazione prima della v345
     try { esci(['ok' => true, 'esito' => om_esegui($az, $f, !empty($in['proposte']))]); } catch (Throwable $e) { agg_errore($e->getMessage()); }
 
 case 'struttura':
