@@ -550,6 +550,9 @@ function om_esegui(int $az, string $fase, bool $conProposte = false): array
 {
     $GLOBALS['OM_PROPOSTE'] = $conProposte; $GLOBALS['OM_MAX'] ??= 300;
     @set_time_limit(900); $db = om_db_scrittura();
+    // v347: una fase alla volta: due giri sovrapposti (per esempio un giro ripreso mentre il precedente è ancora in corso) creerebbero doppioni
+    if ((int)db()->query("SELECT GET_LOCK('igsa_om_esegui', 0)")->fetchColumn() !== 1) throw new RuntimeException('C\'è già una fase della migrazione in corso: attendi che finisca.');
+    @ignore_user_abort(true);   // se chi l'ha lanciata si disconnette, la fase finisce e registra quello che ha creato
     $n = ['creati' => 0, 'gia' => 0, 'aggiornati' => 0, 'da_decidere' => 0, 'non_confermate' => 0, 'non_portati' => 0, 'errori' => []];
     $err = function (string $c, Throwable $e) use (&$n) { if (count($n['errori']) < 200) $n['errori'][] = $c . ': ' . mb_substr($e->getMessage(), 0, 300); };
     switch ($fase) {

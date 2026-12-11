@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v347 — 11/12/2026 — Migrazione in igsa-dev: prima nota 2026, quadra conto per conto
+
+- **Movimenti**: apertura al 1/1/2026 nel giornale APE e 15.312 registrazioni di prima nota 2026 in igsa-dev (32 con tutti gli importi a zero non portate).
+- Un giro ripreso mentre il precedente era ancora in corso ha creato 75 registrazioni doppie: la fase «pulizia» le ha tolte (solo registrazioni nate dalla migrazione).
+- **Quadrature**: nessuna differenza conto per conto con i saldi ufficiali di Project (dare = avere = 266.225.812,93 €).
+- Ora una fase della migrazione non può partire se ne è già in corso un'altra, e una fase lanciata finisce anche se chi l'ha lanciata si disconnette.
+
 ## v346 — 11/12/2026 — Migrazione in igsa-dev: pagamenti, clienti e fornitori
 
 - **Pagamenti**: 69 termini creati, 6 condizioni nascoste o bloccate non portate.

@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v347 — 11/12/2026 — Una fase della migrazione alla volta
+
+- lib/odoomig.php `om_esegui`: blocco `GET_LOCK('igsa_om_esegui')` (una fase per volta), `ignore_user_abort` (la fase finisce e registra in `odoo_mig_rif` anche se il chiamante si disconnette).
+
 ### v346 — 11/12/2026 — IBAN dei contatti secondo la versione di Odoo
 
 - lib/odoomig.php: `om_campo_iban` (`acc_number` fino a Odoo 18, `account_number` dopo); ripiego senza codice fiscale anche per i messaggi di Odoo in inglese («fiscal code»); controllo del database con il modello `res.partner.bank`.
