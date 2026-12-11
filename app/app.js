@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.32.2";
+const VERSIONE = "1.33.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -1128,14 +1128,19 @@ function zxingLib() { return new Promise(ok => { if (window.ZXing) return ok(tru
 async function leggiCodice(opz = {}) {   // 1.32.0: «📷 Inquadra»: i codici si leggono da soli; con opz.riconosci c'è «🤖 Riconosci» che prende il fotogramma
   return new Promise(async fine => {
     const v = document.createElement("div"); v.id = "scanner"; v.style.cssText = "position:fixed;inset:0;background:#000;z-index:9999;display:flex;flex-direction:column";
-    // 1.32.1: pulsanti in alto (in basso si toccavano i tasti del telefono «indietro» e «home»)
-    v.innerHTML = `<div style="padding-top:env(safe-area-inset-top);background:#111"><div style="padding:12px;display:flex;gap:8px"><input id="scM" placeholder="${esc(t("oppure scrivi il codice"))}" style="flex:1;min-width:0"><button class="btn" id="scOk" style="flex:0 0 auto;width:auto;padding:0 18px">OK</button><button class="btn chiaro" id="scX" style="flex:0 0 auto;width:auto;padding:0 18px">✕</button></div>${opz.riconosci && (S.online || opz.foto) ? `<div style="padding:0 12px 12px"><button class="big verde" id="scR" style="margin:0">${opz.foto ? "📷 " + esc(t("Scatta la foto")) : "🤖 " + esc(t("Riconosci"))}</button><p class="nota" style="color:#ccc;margin:4px 0 0">${esc(opz.foto ? t("Se non c'è un codice: inquadra bene il pezzo o l'etichetta e scatta.") : t("Se non c'è un codice: inquadra bene il pezzo o l'etichetta e premi Riconosci."))}</p></div>` : ""}</div>
+    // 1.32.1: pulsanti in alto (in basso si toccavano i tasti del telefono). 1.33.0: «📷 Scatta» unico; il codice a mano si apre con «⌨»
+    v.innerHTML = `<div style="padding-top:env(safe-area-inset-top);background:#111"><div style="padding:12px 12px 8px;display:flex;gap:8px;align-items:center">
+        <button class="btn chiaro" id="scX" style="flex:0 0 auto;width:auto;padding:0 16px">✕ ${esc(t("Chiudi"))}</button><span style="flex:1;color:#ddd;font-size:15px">${esc(t("Inquadra il codice: si legge da solo"))}</span>
+        <button class="btn chiaro" id="scK" style="flex:0 0 auto;width:auto;padding:0 14px" title="${esc(t("Scrivi il codice"))}">⌨</button></div>
+      <div id="scMan" style="display:none;padding:0 12px 8px;gap:8px"><input id="scM" placeholder="${esc(t("scrivi il codice"))}" style="flex:1;min-width:0"><button class="btn" id="scOk" style="flex:0 0 auto;width:auto;padding:0 18px">${esc(t("Usa"))}</button></div>
+      ${opz.riconosci ? `<div style="padding:0 12px 12px"><button class="big verde" id="scR" style="margin:0">📷 ${esc(t("Scatta"))}</button><p class="nota" style="color:#ccc;margin:4px 0 0">${esc(opz.foto ? t("Se il codice non c'è o non si legge: inquadra il pezzo o l'etichetta e scatta.") : t("Se il codice non c'è o non si legge: inquadra il pezzo o l'etichetta e scatta. Provo a riconoscerlo; se non ci riesco, la foto va all'ufficio tecnico."))}</p></div>` : ""}</div>
       <div style="position:relative;flex:1;min-height:0"><video playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;left:12%;right:12%;top:35%;height:22%;border:3px solid #f2b705;border-radius:12px"></div></div>`;
     document.body.appendChild(v); const vid = v.querySelector("video"); let st = null, fermo = false, zx = null;
     const chiudi = r => { if (fermo) return; fermo = true; try { zx && zx.reset() } catch (e) { } if (st) st.getTracks().forEach(x => x.stop()); v.remove(); fine(r) };
     v.querySelector("#scX").onclick = () => chiudi(null);
     const R = v.querySelector("#scR"); if (R) R.onclick = () => { if (!vid.videoWidth) return; const c = document.createElement("canvas"), k = Math.min(1, 1600 / Math.max(vid.videoWidth, vid.videoHeight)); c.width = Math.round(vid.videoWidth * k); c.height = Math.round(vid.videoHeight * k);
-      c.getContext("2d").drawImage(vid, 0, 0, c.width, c.height); c.toBlob(b => { if (b) chiudi({ foto: b }) }, "image/jpeg", 0.85) }; v.querySelector("#scOk").onclick = () => { const x = v.querySelector("#scM").value.trim(); if (x) chiudi({ testo: x, formato: "a mano" }) };
+      c.getContext("2d").drawImage(vid, 0, 0, c.width, c.height); c.toBlob(b => { if (b) chiudi({ foto: b }) }, "image/jpeg", 0.85) }; v.querySelector("#scK").onclick = () => { const m = v.querySelector("#scMan"); m.style.display = m.style.display === "none" ? "flex" : "none"; if (m.style.display === "flex") v.querySelector("#scM").focus() };
+      v.querySelector("#scOk").onclick = () => { const x = v.querySelector("#scM").value.trim(); if (x) chiudi({ testo: x, formato: "a mano" }); else v.querySelector("#scM").focus() };
     try {
       if ("BarcodeDetector" in window) {
         const fm = await BarcodeDetector.getSupportedFormats().catch(() => []), bd = new BarcodeDetector({ formats: fm.length ? fm : ["qr_code", "ean_13", "ean_8", "code_128", "code_39"] });
@@ -1151,7 +1156,7 @@ async function leggiCodice(opz = {}) {   // 1.32.0: «📷 Inquadra»: i codici 
 /* codice letto → articolo (o furgone); se sconosciuto si sceglie l'articolo e il codice resta associato */
 async function codiceArticolo(dopo, indietroF, opz = {}) {
   const c = await leggiCodice(opz); if (!c) return indietroF();
-  if (c.foto) return riconosciVista(c.foto, dopo, indietroF, opz);
+  if (c.foto) return S.online ? riconosciVista(c.foto, dopo, indietroF, opz) : (opz.nonTrovato ? opz.nonTrovato(c.foto, "") : indietroF());
   let r; try { r = await api("app_cod_leggi", { q: "&codice=" + encodeURIComponent(c.testo) }) } catch (e) { alert(e.message); return indietroF() }
   if (r.tipo === "articolo") return dopo(r);
   if (r.tipo === "mezzo") { alert(t("È il codice del furgone") + " " + r.nome); return indietroF() }
@@ -1208,7 +1213,7 @@ function invScegli() {
 }
 async function invCerca(q) {
   const F = S.flusso; let L = []; if (q && q.length >= 2 && S.online) try { L = (await api("app_inv_cerca", { q: "&q=" + encodeURIComponent(q) })).articoli } catch (e) { }
-  vista(`<div class="card">${indietro()}<h1>📋 ${esc(F.inv.nome)}</h1><button class="big chiaro" id="scan">📷 ${esc(t("Inquadra"))}</button><button class="big chiaro" id="igno">❓ ${esc(t("Non so cos'è: fotografalo e contalo"))}</button><input id="aq" placeholder="${esc(t("codice o descrizione dell'articolo"))}" value="${esc(q || "")}">
+  vista(`<div class="card">${indietro()}<h1>📋 ${esc(F.inv.nome)}</h1><button class="big verde" id="scan">📷 ${esc(t("Inquadra"))}</button><p class="nota">${esc(t("Il codice si legge da solo; se non c'è, scatta: provo a riconoscerlo e, se non ci riesco, lo conti lo stesso e lo abbina l'ufficio tecnico."))}</p><input id="aq" placeholder="${esc(t("codice o descrizione dell'articolo"))}" value="${esc(q || "")}">
     ${!S.online ? `<p class="avv">${esc(t("Senza rete la ricerca non funziona: i conteggi già fatti partono quando torna la rete."))}</p>` : ""}
     <div class="risposte">${L.map(a => `<button class="big chiaro" data-a="${a.id}"><b>${esc(a.codice)}</b> ${esc(a.descrizione)}</button>`).join("")}</div>
     ${F.fatti.length ? `<h3>${esc(t("Contati adesso"))}</h3><p class="nota">${F.fatti.map(x => `${esc(x)}`).join("<br>")}</p>` : ""}</div>`);
@@ -1216,7 +1221,7 @@ async function invCerca(q) {
   document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { F.art = L.find(a => a.id === +b.dataset.a); invQta() });
   $("scan").onclick = () => codiceArticolo(a => { if (a.inventario === 0) { alert(`${a.codice}: ${t("non è nell'inventario.")}`); return invCerca() } F.art = a; invQta() }, () => invCerca(),
     { riconosci: true, nonTrovato: (foto, letto) => indFlusso({ inv: F.inv, testo: letto, foto }) });
-  $("igno").onclick = () => indFlusso({ inv: F.inv, testo: $("aq").value.trim() });
+
   const i = $("aq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); i.oninput = () => { clearTimeout(S.tAq); S.tAq = setTimeout(() => invCerca(i.value), 450) };
 }
 function invQta() {
@@ -2276,7 +2281,7 @@ function rdaTrova(i) {
   legaIndietro(() => rdaForm(F));
   const testo = () => ($("trT").value || "").trim();
   // 1.32.0: «📷 Inquadra»: codice conosciuto → articolo scritto subito; «🤖 Riconosci» → proposte da toccare; nessuno → resta la foto per «Aiutami a trovarlo»
-  $("trS").onclick = () => { T.testo = testo(); codiceArticolo(a => metti({ articoloId: a.id, descrizione: a.descrizione, um: a.um || "" }), () => rdaTrova(i), { riconosci: on, testo: T.testo, nonTrovato: foto => { T.foto = foto; rdaTrova(i) } }) };
+  $("trS").onclick = () => { T.testo = testo(); codiceArticolo(a => metti({ articoloId: a.id, descrizione: a.descrizione, um: a.um || "" }), () => rdaTrova(i), { riconosci: true, testo: T.testo, nonTrovato: (foto, letto, iid) => rdaIgnoto(foto, letto, iid, T.testo, metti, () => rdaTrova(i)) }) };
   $("trC").onclick = async () => { T.testo = testo(); T.ia = null; try { T.ris = (await api("app_art_cerca", { q: "&q=" + encodeURIComponent(T.testo) })).articoli } catch (e) { alert(e.message) } rdaTrova(i) };
   const ia = async () => {
     T.testo = testo(); if (T.testo.length < 3 && !T.foto) return alert("Scrivi cosa ti serve o fai la foto.");
@@ -2405,7 +2410,7 @@ function indVista() {
 async function riconosciVista(foto, dopo, indietroF, opz = {}) {
   vista(`<div class="card"><h1>🤖 ${esc(t("Sto riconoscendo…"))}</h1><img src="${URL.createObjectURL(foto)}" alt="" style="width:100%;border-radius:8px"></div>`);
   let I; try { const fd = new FormData(); fd.append("dati", JSON.stringify({ testo: opz.testo || "", salva: opz.salva === false ? 0 : 1 })); fd.append("foto", foto, "inquadra.jpg"); I = await api("app_ind_ia", { form: fd, tempo: 90000 }) }
-  catch (e) { alert(e.message); return opz.nonTrovato ? opz.nonTrovato(foto, "") : indietroF() }
+  catch (e) { if (!opz.nonTrovato) alert(e.message); return opz.nonTrovato ? opz.nonTrovato(foto, "", 0) : indietroF() }   // IA spenta o non raggiungibile: si va all'ufficio tecnico
   const disegna = (C) => {
     const art = a => `<button class="scelta" data-sc="${a.id}">${a.foto ? `<img data-af="${a.foto}" alt="" style="float:right;height:54px;border-radius:6px;margin-left:6px">` : ""}<b>${esc(a.descrizione)}</b><span class="nota">${esc(a.codice)} · ${esc(a.um || "")}${a.motivo ? "<br>" + (a.probabilita === "alta" ? "✅ " : a.probabilita === "media" ? "🟡 " : "⚪ ") + esc(a.motivo) : ""}</span></button>`;
     vista(`<div class="card">${indietro(indietroF)}<h1>🤖 ${esc(t("Riconosciuto"))}</h1><img src="${URL.createObjectURL(foto)}" alt="" style="height:90px;border-radius:8px;float:right">${I.letto ? `<p class="nota">${esc(t("Dalla foto"))}: ${esc(I.letto)}</p>` : ""}
@@ -2413,14 +2418,26 @@ async function riconosciVista(foto, dopo, indietroF, opz = {}) {
       ${(I.altri || []).length ? `<details><summary class="nota">${esc(t("Altri articoli simili"))}</summary>${I.altri.map(art).join("")}</details>` : ""}
       ${I.confronto && !C ? `<button class="btn chiaro" id="rcC" style="margin-top:8px">🤖 ${esc(t("Confronta le foto"))}</button>` : ""}
       ${C ? `<h3>🤖 ${esc(t("Confronto delle foto"))}</h3>${C.scelto ? art(C.scelto) : `<p>${esc(C.messaggio)}</p>`}${C.altri.map(art).join("")}` : ""}
-      <button class="big chiaro" id="rcNo" style="margin-top:10px">${esc(opz.nonTrovato ? t("Non c'è: tengo la foto e lo descrivo") : t("Nessuno va bene"))}</button></div>`);
+      <button class="big chiaro" id="rcNo" style="margin-top:10px">${esc(opz.nonTrovato ? t("Non è nessuno: lo mando all'ufficio tecnico") : t("Nessuno va bene"))}</button></div>`);
     legaIndietro(indietroF); artFotoCarica();
     document.querySelectorAll("[data-sc]").forEach(b => b.onclick = async () => { const id = +b.dataset.sc, a = [...I.proposte, ...(I.altri || []), ...(C && C.scelto ? [C.scelto] : []), ...(C ? C.altri : [])].find(z => z.id === id);
       if (opz.salva !== false) try { await api("app_ind_scelta", { body: { testo: opz.testo || "", articoloId: id, chiamataId: I.chiamataId || 0, indizioId: I.indizioId || 0 } }) } catch (e) { }
       dopo({ ...a, tipo: "articolo" }) });
     if ($("rcC")) $("rcC").onclick = async () => { $("rcC").disabled = true; try { const fd = new FormData(); fd.append("dati", JSON.stringify({ candidati: [...I.proposte, ...(I.altri || [])].map(z => z.id) })); fd.append("foto", foto, "inquadra.jpg"); disegna(await api("app_art_confronta", { form: fd, tempo: 90000 })) } catch (e) { alert(e.message); disegna(C) } };
     $("rcNo").onclick = async () => { if (I.chiamataId && opz.salva !== false) try { await api("app_ind_scelta", { body: { testo: opz.testo || "", articoloId: 0, chiamataId: I.chiamataId, indizioId: I.indizioId || 0 } }) } catch (e) { }
-      opz.nonTrovato ? opz.nonTrovato(foto, I.letto || "") : indietroF() };
+      opz.nonTrovato ? opz.nonTrovato(foto, I.letto || "", I.indizioId || 0) : indietroF() };
   };
   disegna(null);
+}
+
+/* 1.33.0: richiesta d'acquisto, articolo non riconosciuto: due parole, la riga resta «da creare» e la foto va all'ufficio tecnico */
+function rdaIgnoto(foto, letto, iid, testo, metti, indietroF) {
+  vista(`<div class="card">${indietro(indietroF)}<h1>📨 ${esc(t("All'ufficio tecnico"))}</h1><img src="${URL.createObjectURL(foto)}" alt="" style="height:110px;border-radius:8px">
+    <p class="nota">${esc(t("Non l'ho riconosciuto: scrivi cos'è. La riga resta con la tua descrizione e la foto va all'ufficio tecnico, che trova o crea l'articolo."))}</p>
+    <h3>${esc(t("Cos'è"))}</h3><textarea id="rgT" rows="3">${esc(testo || letto || "")}</textarea><button class="big verde" id="rgOk">${esc(t("Metti nella richiesta"))}</button></div>`);
+  legaIndietro(indietroF);
+  $("rgOk").onclick = async () => { const d = $("rgT").value.trim(); if (d.length < 3) return alert(t("Scrivi cos'è."));
+    if (iid) { try { await api("app_ind_scelta", { body: { testo: d, articoloId: 0, indizioId: iid, invia: 1 } }) } catch (e) { } }
+    else { await accoda({ tipo: "indizio", quando: new Date().toISOString(), pezzo: [foto], etichetta: [], dati: { testo: d, codice: "", formato: "", articoloId: 0, inventarioId: 0, quantita: 0, nota: t("dalla richiesta d'acquisto"), fonte: "ricerca" } }); sincronizza() }
+    metti({ articoloId: 0, descrizione: d, um: "", note: "articolo da creare (foto all'ufficio tecnico)" }) };
 }

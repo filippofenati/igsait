@@ -273,13 +273,14 @@ function ind_app_api(string $a, array $d): void
         case 'app_art_indizio':
             $uuid = strtolower((string)($_POST['uuid'] ?? '')); if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('Segnalazione non valida.');
             $in = json_decode((string)($_POST['dati'] ?? '{}'), true) ?: []; $inv = (int)($in['inventarioId'] ?? 0);
-            app_richiedi($d, $inv ? 'inventario' : 'articoli'); if (!ind_fonte_attiva($az, $inv ? 'inventario' : 'app')) errore('La raccolta di questi indizi è spenta (parametri di «Riconoscere gli articoli»).');
+            $fonteApp = $inv ? 'inventario' : (($in['fonte'] ?? '') === 'ricerca' && app_puo($d, 'rda') ? 'ricerca' : 'app');   // 1.33.0: anche dalla richiesta d'acquisto (senza rete)
+            app_richiedi($d, $fonteApp === 'ricerca' ? 'rda' : ($inv ? 'inventario' : 'articoli')); if (!ind_fonte_attiva($az, $fonteApp)) errore('La raccolta di questi indizi è spenta (parametri di «Riconoscere gli articoli»).');
             $st = db()->prepare('SELECT id FROM art_indizi WHERE uuid = ?'); $st->execute([$uuid]); if ($x = $st->fetchColumn()) json_out(['ok' => true, 'id' => (int)$x, 'doppia' => true]);
             $foto = []; foreach (['pezzo', 'etichetta'] as $r) foreach (ind_files($r) as $f) $foto[] = [$f, $r];
             $pdo = db(); $pdo->beginTransaction();
             try {
                 $id = ind_crea($az, ['articoloId' => $inv ? 0 : (int)($in['articoloId'] ?? 0), 'testo' => (string)($in['testo'] ?? ''), 'codice' => (string)($in['codice'] ?? ''), 'formato' => (string)($in['formato'] ?? ''),
-                    'fonte' => $inv ? 'inventario' : 'app', 'uuid' => $uuid, 'nota' => (string)($in['nota'] ?? '')], $foto, $chi);
+                    'fonte' => $fonteApp, 'uuid' => $uuid, 'nota' => (string)($in['nota'] ?? '')], $foto, $chi);
                 if ($inv) ind_inventario($az, $inv, $id, (float)($in['quantita'] ?? 0), (string)($in['nota'] ?? ''), $uuid, $chi);
                 db()->prepare("INSERT IGNORE INTO app_invii (uuid, tipo, ref_id, dipendente_id, ricevuto) VALUES (?, 'indizio', ?, ?, UTC_TIMESTAMP())")->execute([$uuid, $id, $dip]);
                 $pdo->commit();
@@ -288,7 +289,10 @@ function ind_app_api(string $a, array $d): void
         case 'app_ind_ia': case 'app_ind_scelta':   // v336 (app 1.32.0): «📷 Inquadra» → «🤖 Riconosci» e scelta dell'articolo, per chi segnala, conta, prepara o chiede
             if (!app_puo($d, 'articoli') && !app_puo($d, 'inventario') && !app_puo($d, 'rda') && !app_puo($d, 'magazzino')) errore('Questa funzione dell\'app non è prevista per il tuo ruolo.', 403);
             $st = db()->prepare('SELECT id, username, ruolo FROM utenti WHERE id = ? AND attivo = 1'); $st->execute([(int)($d['utente_id'] ?? 0)]); $u = $st->fetch() ?: errore('Il tuo utente non è attivo: chiedi all\'ufficio.', 403);
-            if ($a === 'app_ind_scelta') { $in = input(); art_scelta($u, $az, (string)($in['testo'] ?? ''), (int)($in['articoloId'] ?? 0), (int)($in['chiamataId'] ?? 0), (int)($in['indizioId'] ?? 0)); json_out(['ok' => true]); }
+            if ($a === 'app_ind_scelta') { $in = input(); $iid = (int)($in['indizioId'] ?? 0); art_scelta($u, $az, (string)($in['testo'] ?? ''), (int)($in['articoloId'] ?? 0), (int)($in['chiamataId'] ?? 0), $iid);
+                if (!empty($in['invia']) && !(int)($in['articoloId'] ?? 0) && $iid)   // 1.33.0: non riconosciuto → all'ufficio tecnico da abbinare
+                    db()->prepare("UPDATE art_indizi SET stato = 'da_abbinare', testo = IF(? <> '', ?, testo) WHERE id = ? AND azienda_id = ? AND stato = 'ricerca'")->execute([trim((string)($in['testo'] ?? '')), mb_substr(trim((string)($in['testo'] ?? '')), 0, 300), $iid, $az]);
+                json_out(['ok' => true]); }
             $in = art_input(); $foto = art_foto_input(); if (!$foto && mb_strlen(trim((string)($in['testo'] ?? ''))) < 3) errore('Inquadra l\'articolo o scrivi cos\'è.');
             $r = art_ia_trova($u, $az, mb_substr((string)($in['testo'] ?? ''), 0, 300), [], $foto, !isset($in['salva']) || !empty($in['salva']));
             $r['proposte'] = ind_con_foto($az, $r['proposte']); $r['altri'] = ind_con_foto($az, $r['altri'] ?? []); json_out(['ok' => true] + $r);

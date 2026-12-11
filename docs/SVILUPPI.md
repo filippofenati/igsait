@@ -9,6 +9,7 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 ### v337 — 11/12/2026 — canpn nella copia (schema 206)
 
 - lib/anprj.php: proiezione di `canpn` (tutti i campi, `DATAREG da 2025-01-01`), attivata da `ap_201` allo schema 206; `canrighe` di nuovo con `DATAREG da 2025-01-01` e `min` 1.8.1.
+- app/app.js 1.33.0: `leggiCodice` con «📷 Scatta» unico e codice a mano dietro «⌨»; `codiceArticolo` senza rete → `nonTrovato`; `rdaIgnoto`; lib/artindizi.php: `app_ind_scelta` con `invia` (indizio «ricerca» → «da_abbinare»), `app_art_indizio` anche con fonte `ricerca` per chi fa le RdA.
 - lib/modelli/prj_agente.py 1.8.1: `DBFIntero` (legge `numrecords` record; un separatore diverso da spazio e asterisco, come 0x1A a metà file, è un record rovinato che si salta e si conta) al posto di `DBF` in `leggi`; `PRJ_AGENTE_VERSIONE` 1.8.1.
 
 ### v336 — 11/12/2026 — Parametri e fase 3 degli indizi sugli articoli (schema 205, app 1.32.0)
