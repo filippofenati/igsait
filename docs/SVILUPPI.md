@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v330 — 11/12/2026 — Correzione di nomi doppi, prima nota delle note spese (schema 200)
+
+- assets/app.js / index.html: `mcApri`/`mcRender`/`S.mc` del collaudo rinominati `mycApri`/`mycRender`/`S.myc` (coprivano la configurazione dei documenti); presenze: `prsApri`/`prsRender` e riquadro `prsBox` (id `prBox` doppio con l'ambiente di prova). Controllo: nessuna funzione né id doppi.
+- lib/olprimanota.php (nuovo): `ol_prima_nota` (registrazione mandata: genere, dipendente, anno, mese, id Odoo, numero, stato, totale), `ol_pn_righe` (riga del gestionale → registrazione, legame valido unico per database); `pn_ns_righe`, `pn_ns_invia` (account.move `entry` in bozza nel giornale scelto, `x_gest_pn_id`, righe con `x_gest_riga_id`), `pn_partner_dipendente`, `pn_conto_da_codice`, `pn_sincronizza` (stato e numero; registrazione tolta → legami non validi); impostazioni `ol_ns_*`.
+- lib/conversioni.php: entità `dipendenti` (res.partner) e `dip_conti` (account.account), solo verso Odoo (`CV_CON_PROJECT`).
+- lib/odoolink.php: campo `x_gest_pn_id` in `ol_prepara`; `pn_sincronizza` nel giro; lib/olmovimenti.php esclude le registrazioni con `x_gest_pn_id`.
+
 ### v329 — 11/12/2026 — Note di credito e parametro dell'evasione libera (schema 199)
 
 - lib/motore_doc.php: `md_199` (`md_tipi.evasione_libera`, `md_teste.storno_di_id` FK, `md_righe.storno_riga_id` FK); `md_storna` (bozza della nota con le righe residue o parziali, legami di testata e righe, stessi cantieri e voci), `md_stornato`, `md_storno_controlla` in `md_conferma` (importo stornato ≤ residuo della riga), `md_json_storni` (`stornoDi`, `storni`, `stornoRigaId`).

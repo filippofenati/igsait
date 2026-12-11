@@ -58,6 +58,8 @@ Si uniforma **la base dati**, non le funzioni né le visibilità: i funzionament
 
 - Odoo-4 (v329, schema 199): note di credito legate alla fattura stornata (`md_teste.storno_di_id`, `md_righe.storno_riga_id`), evasione libera come parametro del tipo (`md_tipi.evasione_libera`). ✔
 
+- Odoo-5 (v330, schema 200): prima nota mandata a Odoo (`ol_prima_nota`, `ol_pn_righe`), conversioni dei dipendenti (`cv_dipendenti`, `cv_dip_conti`). ✔
+
 ## Fase 1 — anagrafiche
 
 Struttura di arrivo:

@@ -88,6 +88,8 @@ function ol_prepara(): array
     $R['x_gest_proforma_id'] = ol_campo('account.move', 'x_gest_proforma_id', ['ttype' => 'many2one', 'relation' => 'account.move', 'on_delete' => 'set null', 'field_description' => 'Pro forma del gestionale']);
     $R['x_gest_riga_id'] = ol_campo('account.move.line', 'x_gest_riga_id', ['ttype' => 'integer', 'field_description' => 'Id riga nel gestionale']);
     $R['x_gest_divisione'] = ol_campo('account.move', 'x_gest_divisione', ['ttype' => 'char', 'size' => 60, 'field_description' => 'Divisione del gestionale', 'index' => true]);   // v327: solo informativo (la contabilità dell'azienda è unica)
+    $R['x_gest_pn_id'] = ol_campo('account.move', 'x_gest_pn_id', ['ttype' => 'integer', 'field_description' => 'Prima nota del gestionale', 'index' => true]);   // v330: registrazioni di prima nota mandate dal gestionale
+    prova_imposta('ol_campo_pn_' . $T['db'], '1');
     $R['x_gest_tipo'] = ol_campo('account.move', 'x_gest_tipo', ['ttype' => 'char', 'size' => 10, 'field_description' => 'Tipo documento del gestionale', 'index' => true]);   // v326: VI, VF, FA… dentro lo stesso registro IVA
     $base = ol_x('ir.model.data', 'search_read', [[['module', '=', 'account'], ['name', '=', 'view_move_form']]], ['fields' => ['res_id'], 'limit' => 1]);
     $vid = (int)($base[0]['res_id'] ?? 0); if (!$vid) throw new RuntimeException('Vista della fattura di Odoo non trovata.');
@@ -325,6 +327,7 @@ function ol_sincronizza(string $chi = 'automatico'): array
     foreach ($O as $x) $io->execute([$T['db'], (int)$x['id'], isset($x['company_id'][0], $mc[(int)$x['company_id'][0]]) ? (int)$mc[(int)$x['company_id'][0]] : null, $x['move_type'], (string)$x['name'], $x['invoice_date'] ?: null,
         mb_substr((string)($x['partner_id'][1] ?? ''), 0, 200), $pv[(int)($x['partner_id'][0] ?? 0)] ?? '', $x['amount_total'], $x['amount_residual'], (string)($x['l10n_it_edi_state'] ?: '')]);
     $out['orfani'] = count($O);
+    if (tabella_esiste('ol_prima_nota')) $out['primaNota'] = pn_sincronizza($T, $chi);   // v330: prima nota mandata dal gestionale
     if (tabella_esiste('ol_movimenti')) $out['movimenti'] = olm_sincronizza($T, $chi);   // v328: righe di costo e ricavo da attribuire
     prova_imposta('ol_giro_' . $T['db'], gmdate('Y-m-d H:i:s'));
     $out['secondi'] = round(microtime(true) - $t0, 1);

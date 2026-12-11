@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v330 — 11/12/2026 — Pagine bianche corrette, prima nota delle note spese verso Odoo
+
+- **Corretto:** «Tipi di documento e causali di magazzino» si apriva bianca (dalla v315 due funzioni del programma avevano lo stesso nome, quella del collaudo copriva quella dei documenti). Stesso problema trovato e corretto per **Rilevazione presenze** (nome e riquadro uguali a quelli dell'ambiente di prova). Controllato tutto il programma: non ci sono altri nomi doppi.
+- **📒 Prima nota: note spese** (Amministrazione › Collegamento Odoo): una registrazione in Odoo per dipendente e mese con le spese approvate delle note confermate (non quelle diventate fattura del fornitore):
+  - una riga di costo per spesa (conto della riga o della categoria, convertito in Odoo);
+  - rimborso al dipendente a debito, **a scelta**: un solo conto con il dipendente come partner in Odoo, oppure un conto per ogni dipendente (tabella «Conti dei dipendenti»);
+  - carta aziendale, carta carburante e Telepass sui conti indicati nelle impostazioni; nessuna IVA detratta;
+  - in Odoo arriva in bozza; ogni spesa va una sola volta; se la registrazione si toglie in Odoo le spese tornano da mandare.
+- Nuove tabelle di conversione: «Dipendenti (partner)» e «Conti dei dipendenti».
+
 ## v329 — 11/12/2026 — Note di credito legate alla fattura, evasione libera come parametro del tipo
 
 - **↩ Storna (nota di credito)** sulle fatture confermate (VI, VF, VA, VC, VE, FA, FP…): crea in bozza la nota (NC per i clienti, NF per i fornitori) con tutto quanto resta da stornare, riga per riga, con gli stessi cantieri e voci di analitica. Per uno storno parziale si tolgono righe o si riducono gli importi; alla conferma ogni riga non può superare quanto resta da stornare.

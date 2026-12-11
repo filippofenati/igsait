@@ -63,6 +63,7 @@ function olm_sincronizza(array $T, string $chi): array
     $dal = impostazione('ol_dal_' . $T['db'], ''); if ($dal === '') return $n;
     $k = 'ol_mov_giro_' . $T['db']; $ultimo = impostazione($k, ''); $ora = gmdate('Y-m-d H:i:s');
     $dom = [['date', '>=', $dal], ['x_gest_testa_id', 'in', [0, false]]]; if ($ultimo !== '') $dom[] = ['write_date', '>=', $ultimo];
+    if (impostazione('ol_campo_pn_' . $T['db'], '') === '1') $dom[] = ['x_gest_pn_id', 'in', [0, false]];   // v330: la prima nota mandata dal gestionale non è «da attribuire»
     $comp = array_values(array_filter(array_map('intval', json_decode(impostazione('odoo_aziende', '{}'), true) ?: []))); if ($comp) $dom[] = ['company_id', 'in', $comp];
     $ids = ol_x('account.move', 'search', [$dom], ['order' => 'id']);
     foreach (array_chunk($ids, 200) as $B) {
