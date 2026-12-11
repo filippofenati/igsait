@@ -1,8 +1,10 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.33.0";
-const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
+const VERSIONE = "1.34.0";
+// 1.34.0: ambiente di prova (formazione): l'app parla con la prova e usa un archivio sul telefono separato (token, coda e documenti non si mescolano)
+const PROVA = (() => { try { return localStorage.getItem("igsaProva") || "" } catch (x) { return "" } })();
+const BASE = (PROVA || window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 const PLUG = n => { try { return CAP ? (CAP.registerPlugin ? CAP.registerPlugin(n) : CAP.Plugins[n]) : null } catch (x) { return null } };
@@ -63,7 +65,7 @@ async function decifra(x) { return spacchetta(await crypto.subtle.decrypt({ name
 const cifrato = x => !!(x && typeof x === "object" && x.__c === 1 && x.d);
 const DB = {
   db: null,
-  apri() { return new Promise((ok, ko) => { const r = indexedDB.open("igsa-app", 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore("kv"); d.createObjectStore("coda", { keyPath: "uuid" }); d.createObjectStore("file") }; r.onsuccess = () => { this.db = r.result; ok() }; r.onerror = () => ko(r.error) }) },
+  apri() { return new Promise((ok, ko) => { const r = indexedDB.open(PROVA ? "igsa-app-prova" : "igsa-app", 1); r.onupgradeneeded = () => { const d = r.result; d.createObjectStore("kv"); d.createObjectStore("coda", { keyPath: "uuid" }); d.createObjectStore("file") }; r.onsuccess = () => { this.db = r.result; ok() }; r.onerror = () => ko(r.error) }) },
   _t(st, modo, f) { return new Promise((ok, ko) => { const t = this.db.transaction(st, modo); const r = f(t.objectStore(st)); t.oncomplete = () => ok(r && r.result); t.onerror = () => ko(t.error) }) },
   rget(st, k) { return this._t(st, "readonly", s => s.get(k)) },
   rput(st, v, k) { return this._t(st, "readwrite", s => k === undefined ? s.put(v) : s.put(v, k)) },
@@ -1695,7 +1697,7 @@ async function storicoVista() {
 const LU = NATIVO ? PLUG("LiveUpdate") : null;
 const verNum = v => String(v || "0").split(".").reduce((s, x) => s * 100 + (+x || 0), 0);
 async function aggControlla() {
-  if (!LU) return null;
+  if (!LU || PROVA) return null;   // nella prova non si aggiornano le pagine dell'app
   let I; try { const r = await fetch(BASE + "api.php?a=appagg_info", { cache: "no-store" }); if (!r.ok) return null; I = await r.json() } catch (x) { return null }
   let vc = 0; try { vc = +((await LU.getVersionCode()).versionCode) || 0 } catch (x) { }
   const A = { vc, apk: I.apk && I.apk.versionCode > vc && CAP.getPlatform() === "android" ? I.apk : null, pronto: null, errore: "" }, B = I.bundle;
@@ -1815,9 +1817,13 @@ async function impostazioniVista() {
   vista(`<div class="card">${indietro()}<h1>Telefono e aiuto</h1><p><span class="nota">Utente</span><br><b>${esc(st.dipendente.nome)}</b>${st.profilo ? " · " + esc(t(st.profilo)) : ""}<br><span class="nota no-tr">${esc(st.utente || "")}</span></p><p><span class="nota">Azienda</span><br>${esc(st.dipendente.azienda)}</p>
     <p><span class="nota">App</span><br>versione ${VERSIONE}${NATIVO ? " · " + esc(CAP.getPlatform()) + (S.agg && S.agg.vc ? " · build " + S.agg.vc : "") : " · dal browser"}${LU ? `<br><button class="btn chiaro piccolo" id="aggCerca">${esc(t("Cerca aggiornamenti"))}</button> <span class="nota" id="aggEsito"></span>` : ""}</p>
     <p><span class="nota">Posizione</span><br>${st.gps && st.gps.periodico ? esc(t("alla timbratura di inizio e di fine e, mentre lavori, ogni {ore} ore. Fuori dal lavoro mai.", { ore: ore(st.gps.ore) })) : "solo alla timbratura di inizio e di fine."}</p>
+    ${PROVA ? `<button class="big" id="provaEsci" style="background:#e8a200;color:#1b1b1b">↩ ${esc(t("Torna al programma vero"))}</button>` : st.provaApp ? `<button class="big" id="provaVai" style="background:#e8a200;color:#1b1b1b">🧪 ${esc(t("Passa alla prova (formazione)"))}</button>` : ""}
     <button class="btn" id="agg">Aggiorna i dati adesso</button><button class="btn chiaro" id="assB">🆘 ${esc(t("Chiedi assistenza all'ufficio"))}</button>${(st.lingue || []).length > 1 ? `<button class="btn chiaro" id="lng">${esc(t("🌐 Lingua"))} · <span class="no-tr">${esc(((st.lingue || []).find(x => x.codice === L.cod) || {}).nativo || "Italiano")}</span></button>` : ""}<button class="btn chiaro" id="pin">Cambia il PIN</button><button class="btn chiaro" id="pwd">Cambia la password</button><button class="btn rosso" id="esci">Esci dall'app su questo telefono</button></div>`);
   legaIndietro();
   $("agg").onclick = async () => { $("agg").textContent = t("Aggiorno…"); await aggiorna(); if (S.token && S.stato) impostazioniVista() };
+  if ($("provaVai")) $("provaVai").onclick = () => { if (!confirm(t("Passare all'ambiente di prova? È per la formazione: quello che fai lì non tocca i dati veri. Entri con il tuo utente e la tua password."))) return;
+    try { localStorage.setItem("igsaProva", st.provaApp.replace(/app\/?$/, "")) } catch (x) { return alert(t("Non riesco a passare alla prova su questo telefono.")) } location.reload() };
+  if ($("provaEsci")) $("provaEsci").onclick = () => provaEsci();
   $("assB").onclick = () => assInizia();
   if ($("aggCerca")) $("aggCerca").onclick = async () => { $("aggEsito").textContent = t("Cerco…"); const A = await aggControlla();
     $("aggEsito").textContent = !A ? t("Server non raggiungibile.") : A.errore ? t("Aggiornamento non riuscito: {e}", { e: A.errore }) : A.apk ? t("C'è una nuova versione da installare: torna alla pagina iniziale.") : A.serveApk ? t("Per la versione {v} serve l'app aggiornata.", { v: A.serveApk }) : A.pronto ? t("Aggiornamento {v} pronto: torna alla pagina iniziale e premi «Aggiorna ora».", { v: A.pronto }) : t("L'app è aggiornata.") };
@@ -2441,3 +2447,11 @@ function rdaIgnoto(foto, letto, iid, testo, metti, indietroF) {
     else { await accoda({ tipo: "indizio", quando: new Date().toISOString(), pezzo: [foto], etichetta: [], dati: { testo: d, codice: "", formato: "", articoloId: 0, inventarioId: 0, quantita: 0, nota: t("dalla richiesta d'acquisto"), fonte: "ricerca" } }); sincronizza() }
     metti({ articoloId: 0, descrizione: d, um: "", note: "articolo da creare (foto all'ufficio tecnico)" }) };
 }
+
+/* 1.34.0: fascia dell'ambiente di prova e ritorno al programma vero */
+function provaEsci() { if (!confirm(t("Tornare al programma vero?"))) return; try { localStorage.removeItem("igsaProva") } catch (x) { } location.reload() }
+function provaFascia() { if ($("provaFascia")) return; const b = document.createElement("div"); b.id = "provaFascia";
+  b.style.cssText = "position:sticky;top:0;z-index:9998;background:#e8a200;color:#1b1b1b;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;font-weight:700;display:flex;gap:8px;align-items:center;font-size:15px";
+  b.innerHTML = `<span style="flex:1">🧪 ${esc(t("Ambiente di prova: non tocca i dati veri"))}</span><button type="button" style="background:#1b1b1b;color:#fff;border:0;border-radius:8px;padding:6px 10px;font-weight:700">↩ ${esc(t("Esci"))}</button>`;
+  b.querySelector("button").onclick = provaEsci; document.body.prepend(b) }
+if (PROVA) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", provaFascia); else provaFascia() }

@@ -878,6 +878,7 @@ function app_stato(array $d, array $disp): array
         'dipendente' => ['id' => $dip, 'nome' => trim($d['cognome'] . ' ' . $d['nome']), 'nomeBreve' => $d['nome'], 'caposquadra' => app_puo($d, 'prestazione') ? 1 : 0, 'fisso' => (int)$d['timbra_fisso'], 'luogo' => $d['timbra_luogo'],
             'azienda' => nome_azienda($az)],
         'profilo' => app_profilo($d), 'funzioni' => $F, 'lingue' => app_lingue_dip($d), 'utente' => $u['username'], 'cambioPassword' => (int)$u['cambio_password'],
+        'ambiente' => amb_prova() ? 'prova' : '', 'provaApp' => ($pu = prova_aperta_url()) !== '' ? $pu . 'app/' : '', 'produzioneApp' => amb_prova() ? produzione_url() . 'app/' : '',   // v338 (app 1.34.0)
         'importanti' => $IMP = in_array('documenti', $F, true) ? app_doc_importanti($d) : [], 'sezioni' => in_array('documenti', $F, true) ? app_doc_sezioni($d, $IMP) : [],
         'formazione' => (in_array('formazione', $F, true) || in_array('formazione_docente', $F, true)) && tabella_esiste('fi_test') ? fi_app_stato($d) : null,
         'aperta' => $ap ? ['ora' => pr_locale($ap['quando'], 'H:i'), 'giorno' => pr_locale($ap['quando'], 'Y-m-d'), 'quando' => gmdate('c', strtotime($ap['quando'] . ' UTC')), 'cantiereId' => (int)($ap['cantiere_id'] ?? 0), 'cantiere' => $ap['codice'] ?? ''] : null,

@@ -17,6 +17,16 @@ const COME_ORE = 4;   // durata massima di un «come», poi si torna sé stessi
 const PROVA_MB_STRUTTURA = 150;   // tabelle più grandi: di base si copia solo la struttura (si può chiedere tutto)
 
 function amb_prova(): bool { return (config()['ambiente'] ?? '') === 'prova'; }
+/** v338: indirizzo della prova per tutti (interruttore «aperto a tutti» e indirizzo impostato), solo in produzione; '' se chiusa. */
+function prova_aperta_url(): string { if (amb_prova() || impostazione('prova_aperta', '0') !== '1') return ''; $u = trim((string)(prova_cfg()['url'] ?? '')); return $u === '' ? '' : rtrim($u, '/') . '/'; }
+/** v338: dalla prova, indirizzo del programma vero (scritto nella configurazione alla copia; altrimenti la cartella sopra quella della prova). */
+function prova_url_qui(): string   // indirizzo del programma che risponde (come url_app di api.php, che qui non sempre c'è)
+{
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+    return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $dir . '/';
+}
+function produzione_url(): string { if (!amb_prova()) return ''; $u = (string)(config()['url_produzione'] ?? ''); return $u !== '' ? rtrim($u, '/') . '/' : preg_replace('#[^/]+/?$#', '', prova_url_qui()); }
 function come_attivo(): ?array { return (!empty($_SESSION['come']) && empty($GLOBALS['APP_CTX'])) ? $_SESSION['come'] : null; }
 function come_sola_visione(): bool { $c = come_attivo(); return $c !== null && empty($c['scrive']); }
 /** Chi scrive nel registro: l'utente, oppure «amministratore>utente» durante un «come». */
@@ -247,7 +257,7 @@ function prova_scrivi_config(string $dir): void
     $c = prova_cfg(); $C = config();
     $cfg = ['db_host' => $c['db_host'], 'db_port' => (int)$c['db_porta'], 'db_name' => $c['db_nome'], 'db_user' => $c['db_utente'], 'db_pass' => posta_decifra(impostazione('prova_db_pass_c', '')),
         'sessione_minuti' => (int)($C['sessione_minuti'] ?? 240), 'nome_app' => (string)($C['nome_app'] ?? 'IgsaFacility'), 'due_fattori' => (bool)($C['due_fattori'] ?? true),
-        'email' => $C['email'] ?? [], 'mostra_codice_test' => false, 'ambiente' => 'prova', 'allegati_produzione' => cartella_allegati()];   // v310: allegati letti dalla produzione quando servono
+        'email' => $C['email'] ?? [], 'mostra_codice_test' => false, 'ambiente' => 'prova', 'allegati_produzione' => cartella_allegati(), 'url_produzione' => prova_url_qui()];   // v338: per «Torna al programma vero»   // v310: allegati letti dalla produzione quando servono
     $ou = rtrim(impostazione('odoo_prova_url', ''), '/');   // v318: database Odoo dimostrativo per il collegamento operativo della prova (mai quello vero)
     if ($ou !== '' && $ou !== rtrim(impostazione('odoo_url', ''), '/') && preg_match('#^https://([a-z0-9\-]+)\.odoo\.com$#i', $ou, $m)) $cfg['odoo_demo'] = ['url' => $ou, 'db' => strtolower($m[1]), 'rif_db' => impostazione('odoo_mig_db', ''), 'chiave' => posta_decifra(impostazione('odoo_prova_chiave', ''))];   // chiave creata nel database dimostrativo
     $t = "<?php\n// Ambiente di prova: scritto dalla produzione (Amministrazione › Ambiente di prova) a ogni copia. Non modificare a mano.\nreturn " . var_export($cfg, true) . ";\n";
@@ -304,9 +314,12 @@ function prova_api(string $a): void
     if (come_attivo()) errore('Torna prima al tuo utente.');
     come_vero_admin();
     switch ($a) {
+        case 'prova_apertura':   // v338: ambiente di prova aperto a tutti (formazione e prove), si accende e si spegne
+            $on = !empty(input()['aperta']); if ($on && trim((string)(prova_cfg()['url'] ?? '')) === '') errore('Indica prima l\'indirizzo della prova.');
+            prova_imposta('prova_aperta', $on ? '1' : '0'); registra('prova_apertura', $on ? 'aperta a tutti' : 'chiusa'); json_out(['ok' => true, 'aperta' => $on ? 1 : 0]);
         case 'prova_stato':
             $c = prova_cfg(); $T = prova_tabelle(); $piano = json_decode(impostazione('prova_piano', ''), true) ?: null;
-            json_out(['cfg' => $c, 'password' => impostazione('prova_db_pass_c', '') !== '', 'copiata' => impostazione('prova_copiata_il', ''), 'piano' => $piano,
+            json_out(['cfg' => $c, 'password' => impostazione('prova_db_pass_c', '') !== '', 'copiata' => impostazione('prova_copiata_il', ''), 'piano' => $piano, 'aperta' => impostazione('prova_aperta', '0') === '1' ? 1 : 0,
                 'tabelle' => array_map(fn($x) => ['nome' => $x['n'], 'vista' => $x['t'] === 'VIEW', 'mb' => round((int)$x['b'] / 1048576, 1), 'righe' => (int)$x['r']], $T),
                 'soglia' => PROVA_MB_STRUTTURA, 'allegati' => cartella_allegati()]);
         case 'prova_cfg_salva':

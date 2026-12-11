@@ -103,6 +103,12 @@ case 'prova_codice':   // v308: dopo un rilascio, il programma dell'ambiente di 
     if (impostazione('prova_cfg', '') === '') esci(['ok' => true, 'file' => 0, 'nota' => 'ambiente di prova non configurato']);
     $dir = prova_cartella(); $n = prova_copia_codice($dir); prova_scrivi_config($dir); $log('prova_codice', "$n file"); esci(['ok' => true, 'file' => $n]);
 
+case 'prova_errori':   // v338: ultimi errori registrati nell'ambiente di prova e schema (sola lettura del database di prova)
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php';
+    $P = prova_db_lettura(); if (!$P) esci(['ok' => false, 'nota' => 'database della prova non raggiungibile']);
+    esci(['ok' => true, 'schema' => $P->query("SELECT valore FROM impostazioni WHERE chiave = 'schema_versione'")->fetchColumn(),
+        'errori' => $P->query("SELECT ts, utente, dettaglio FROM registro WHERE azione = 'errore' ORDER BY id DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC)]);
+
 case 'app_rilascio_carica':   // v312: pacchetto delle pagine dell'app (firmato fuori dal server) o APK, a pezzi
     if (!defined('PREVISTO')) define('PREVISTO', 1);
     require_once __DIR__ . '/lib/core.php';

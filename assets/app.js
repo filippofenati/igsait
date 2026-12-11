@@ -119,14 +119,18 @@ async function apiEsegui(action,body,query=""){
   return data;
 }
 async function caricaMe(){const d=await api("me");S.csrf=d.csrf;S.user=d.utente;S.versione=d.versione||"";if(d.nomeApp)$("appName").textContent=d.nomeApp;
-  S.amb=d.ambiente||"";S.come=d.come||null;S.puoCome=!!d.puoCome;S.copiatoIl=d.copiatoIl||"";S.collaudoN=d.collaudo||0;ambBar();colMenu();return d}
+  S.amb=d.ambiente||"";S.provaUrl=d.provaUrl||"";S.produzioneUrl=d.produzioneUrl||"";S.come=d.come||null;S.puoCome=!!d.puoCome;S.copiatoIl=d.copiatoIl||"";S.collaudoN=d.collaudo||0;ambBar();colMenu();return d}
 /* v308: ambiente di prova e «Vedi come / Agisci come» */
 function ambBar(){let b=$("ambBar");if(!b){b=document.createElement("div");b.id="ambBar";document.body.prepend(b)}
   document.body.classList.toggle("amb-prova",S.amb==="prova");document.body.classList.toggle("amb-come",!!S.come);
   const p=S.amb==="prova",c=S.come;b.hidden=!p&&!c;b.className=c&&!p?"come":"prova";
-  b.innerHTML=(p?`<b>🧪 Ambiente di prova</b> <span>dati copiati dalla produzione${S.copiatoIl?" il "+esc(itDateTime(S.copiatoIl)):""}: quello che fai qui non tocca i dati veri; email, PEC e messaggi non partono</span>`:"")
+  b.innerHTML=(p?`<b>🧪 Ambiente di prova</b> <span>dati copiati dalla produzione${S.copiatoIl?" il "+esc(itDateTime(S.copiatoIl)):""}: quello che fai qui non tocca i dati veri; email, PEC e messaggi non partono</span>${S.produzioneUrl?` <a class="btn small" href="${esc(S.produzioneUrl)}" style="margin-left:6px">↩ Torna al programma vero</a>`:""}`:"")
    +(c?`${p?" · ":""}<b>${c.scrive?"👤 Stai lavorando come":"👁 Stai guardando come"} ${esc(c.nome)}</b> <span title="${esc(c.accessi.join("\n"))}">${esc(c.accessi.slice(0,2).join(" · "))}${c.accessi.length>2?" …":""}${c.scrive?"":" · sola visione, non si salva nulla"}</span> <button type="button" id="ambCambia" class="btn small">Cambia</button> <button type="button" id="ambFine" class="btn small">Torna a ${esc(c.daNome)}</button>`:"");
-  const um=$("umCome");if(um){um.hidden=!S.puoCome;um.textContent=p?"👤 Agisci come…":"👁 Vedi come…"}}
+  const um=$("umCome");if(um){um.hidden=!S.puoCome;um.textContent=p?"👤 Agisci come…":"👁 Vedi come…"}
+  // v338: ambiente di prova aperto a tutti → pulsante principale in alto
+  let pb=$("provaBtn");if(!pb&&S.provaUrl){pb=document.createElement("a");pb.id="provaBtn";pb.target="_blank";pb.rel="noopener";pb.className="btn small";pb.style.cssText="background:#e8a200;color:#1b1b1b;border:0;font-weight:700;margin-right:8px;white-space:nowrap";
+    pb.title="Ambiente di prova per formazione e prove: si entra con le stesse credenziali e quello che si fa non tocca i dati veri";const um2=document.querySelector(".usermenu");if(um2&&um2.parentNode)um2.parentNode.insertBefore(pb,um2);else document.body.appendChild(pb)}
+  if(pb){pb.hidden=!S.provaUrl||p;pb.href=S.provaUrl||"#";pb.textContent="🧪 Prova"}}
 document.addEventListener("click",async e=>{const t=e.target;if(!(t instanceof Element))return;
   if(t.id==="ambFine"){try{await api("come_fine",{});location.hash="";location.reload()}catch(err){toast(err.message)}}
   if(t.id==="ambCambia"||t.id==="umCome")comeDlg()});
@@ -13572,9 +13576,15 @@ $("ceBox").addEventListener("change",e=>{if(e.target.dataset.cesig!==undefined)c
 
 /* ===== v308: Amministrazione › 🧪 Ambiente di prova (dalla produzione) ===== */
 async function prApri(){try{S.pr=await api("prova_stato");prRender()}catch(err){$("prBox").innerHTML=`<div class="card"><p class="note">${esc(err.message)}</p></div>`}}
+document.addEventListener("change",async e=>{if(e.target.id!=="prAperta")return;const on=e.target.checked;
+  if(!(await ask(on?"Aprire l'ambiente di prova a tutti gli utenti? Comparirà il pulsante «🧪 Prova» nel gestionale e nell'app.":"Chiudere l'ambiente di prova agli utenti? Il pulsante sparisce; resta solo per l'amministratore.",on?"Apri a tutti":"Chiudi"))){e.target.checked=!on;return}
+  try{await api("prova_apertura",{aperta:on?1:0});S.pr.aperta=on?1:0;toast(on?"Ambiente di prova aperto a tutti":"Ambiente di prova chiuso agli utenti");prRender();await caricaMe()}catch(err){e.target.checked=!on;strErr(err)}});
 function prRender(){const D=S.pr,c=D.cfg,P=D.piano,big=D.tabelle.filter(t=>!t.vista&&t.mb>D.soglia),tot=D.tabelle.reduce((s,t)=>s+(t.vista?0:t.mb),0);
   const fase={tabelle:"tabelle",viste:"viste",fine:"pulizia finale",allegati:"allegati",finita:"finita"};
   $("prBox").innerHTML=`<div class="card"><h2 style="margin:0 0 6px">🧪 Ambiente di prova</h2>
+   <div style="border:2px solid ${D.aperta?"#e8a200":"var(--line)"};border-radius:8px;padding:8px 10px;margin:6px 0 10px;background:${D.aperta?"#fff7e0":"#fafafa"}">
+    <label class="chk" style="font-weight:600"><input type="checkbox" id="prAperta" ${D.aperta?"checked":""}> Aperto a tutti gli utenti (formazione e prove)</label>
+    <p class="note" style="margin:4px 0 0">Acceso: tutti vedono in alto il pulsante <b>«🧪 Prova»</b> e nell'app, in «Telefono e aiuto», <b>«🧪 Passa alla prova»</b>; si entra con le stesse credenziali. Spento: la prova resta solo per l'amministratore. Prima di una sessione di formazione conviene rifare la copia, così utenti, password e dati sono aggiornati.${c.url?"":" <b>Serve l'indirizzo della prova qui sotto.</b>"}</p></div>
    <p class="note">Una copia completa del programma, con cartella e database propri, per provare e far provare senza toccare i dati veri. In prova: fascia gialla in alto, email/PEC/SMS/WhatsApp non partono (si leggono in «📬 Posta di prova»), Odoo, portale Autostrade, Record e caselle di posta sono spenti, i segreti cifrati non si leggono (solo la chiave dell'IA viene copiata). Parte solo il codice di accesso via email. La copia sostituisce tutti i dati della prova e fa uscire chi ci sta lavorando.</p>
    <div class="frm">
     <label class="wide">Cartella della prova (sul server)<input id="prCart" value="${esc(c.cartella)}"></label>

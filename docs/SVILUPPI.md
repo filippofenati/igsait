@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v338 — 11/12/2026 — Prova aperta a tutti (app 1.34.0)
+
+- lib/prova.php: `prova_aperta_url` (impostazione `prova_aperta` + indirizzo), `produzione_url` (`url_produzione` scritto nella configurazione della prova alla copia, altrimenti la cartella sopra), azione `prova_apertura`; `prova_stato` con `aperta`.
+- api.php `me`: `provaUrl`, `produzioneUrl`; lib/app.php `app_stato`: `ambiente`, `provaApp`, `produzioneApp`.
+- assets/app.js: pulsante `#provaBtn` accanto al menu dell'utente, «Torna al programma vero» nella fascia della prova, casella nella pagina dell'ambiente di prova.
+- lib/riorganizza.php: passi 200–206 in ordine crescente (prima 205 `ind_205` girava prima di 204 `ind_tabelle` su un database fermo a una versione precedente, come la prova). lib/prova.php: `prova_url_qui` al posto di `url_app` (che in aggiorna.php non c'è). aggiorna.php: `prova_errori` (ultimi errori e schema della prova, in sola lettura).
+- app/app.js 1.34.0: `PROVA` (localStorage `igsaProva`) → `BASE` della prova e IndexedDB `igsa-app-prova`; fascia arancione con «Esci»; niente aggiornamenti delle pagine in prova.
+
 ### v337 — 11/12/2026 — canpn nella copia (schema 206)
 
 - lib/anprj.php: proiezione di `canpn` (tutti i campi, `DATAREG da 2025-01-01`), attivata da `ap_201` allo schema 206; `canrighe` di nuovo con `DATAREG da 2025-01-01` e `min` 1.8.1.

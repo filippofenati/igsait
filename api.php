@@ -60,7 +60,7 @@ case 'me':
     if ($u && empty($_SESSION['azienda']) && count($l = aziende_utente($u)) === 1) $_SESSION['azienda'] = (int)$l[0]['id'];
     if ($u) $u = scegli_divisione_unica($u);
     json_out(['utente' => $u ? pubblico($u) : null, 'csrf' => $_SESSION['csrf'], 'nomeApp' => nome_app(), 'versione' => VERSIONE_APP,
-        'ambiente' => amb_prova() ? 'prova' : '', 'copiatoIl' => amb_prova() ? impostazione('ambiente_copiato_il', '') : '', 'come' => come_pubblico($u), 'puoCome' => $u ? come_puo() : false, 'collaudo' => $u ? col_mie_da_fare((int)$u['id']) : 0]);
+        'ambiente' => amb_prova() ? 'prova' : '', 'copiatoIl' => amb_prova() ? impostazione('ambiente_copiato_il', '') : '', 'come' => come_pubblico($u), 'puoCome' => $u ? come_puo() : false, 'provaUrl' => $u ? prova_aperta_url() : '', 'produzioneUrl' => produzione_url(), 'collaudo' => $u ? col_mie_da_fare((int)$u['id']) : 0]);
 
 case 'azienda_scegli':
     $u = richiedi();
@@ -7248,7 +7248,7 @@ case 'col_segnala': case 'col_mie': case 'col_esito': case 'col_foto': case 'col
     col_api($a); break;
 case 'come_utenti': case 'come_inizia': case 'come_fine': case 'come_app_ticket':   // v308
     come_api($a); break;
-case 'prova_stato': case 'prova_cfg_salva': case 'prova_verifica': case 'prova_passo': case 'prova_codice':
+case 'prova_stato': case 'prova_apertura': case 'prova_cfg_salva': case 'prova_verifica': case 'prova_passo': case 'prova_codice':
     prova_api($a); break;
 case 'posta_prova_elenco': case 'posta_prova_svuota':
     posta_prova_api($a); break;

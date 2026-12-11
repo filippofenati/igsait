@@ -228,13 +228,13 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 197) { md_197($pdo); fp_vista($pdo); cv_197($pdo, $T); }   // v326: tipi delle fatture di Project (VI, VF, … FA, FP, …), conversione dei tipi
     if ($v < 198) olm_tabelle($pdo, $T);
     if ($v < 199) md_199($pdo);
-    if ($v < 206) ap_201($pdo);   // v337: anche l'analitica della prima nota di Project (canpn)
-    if ($v < 205) ind_205($pdo);   // v336: parametri e fonti degli indizi, codici imparati verificabili
-    if ($v < 204) ind_tabelle($pdo, $T);   // v335: indizi per riconoscere gli articoli (foto, descrizioni, codici) e pezzi da riconoscere dell'inventario
-    if ($v < 203) ap_203($pdo, $T);   // v334: legame righe di prestazione ↔ ore di Project
-    if ($v < 202) ap_202($pdo, $T);   // v332: frontiera voci e centri Project → analitica, movimenti di Project, testate «project»
-    if ($v < 201) ap_201($pdo);   // v331: analitica e ore di Project nella copia (registrazioni dal 2025)
     if ($v < 200) pn_tabelle($pdo, $T);   // v330: prima nota delle note spese verso Odoo, conversioni dei dipendenti   // v329: evasione libera per tipo, note di credito legate alla fattura stornata   // v328: coda «da attribuire» (righe da Odoo, attribuzioni, voce per conto generale)
+    if ($v < 201) ap_201($pdo);   // v331: analitica e ore di Project nella copia (registrazioni dal 2025)
+    if ($v < 202) ap_202($pdo, $T);   // v332: frontiera voci e centri Project → analitica, movimenti di Project, testate «project»
+    if ($v < 203) ap_203($pdo, $T);   // v334: legame righe di prestazione ↔ ore di Project
+    if ($v < 204) ind_tabelle($pdo, $T);   // v335: indizi per riconoscere gli articoli (foto, descrizioni, codici) e pezzi da riconoscere dell'inventario
+    if ($v < 205) ind_205($pdo);   // v336: parametri e fonti degli indizi, codici imparati verificabili
+    if ($v < 206) ap_201($pdo);   // v337: anche l'analitica della prima nota di Project (canpn)
     if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino

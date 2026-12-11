@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.34.0 | v338 | 11/12/2026 | «🧪 Passa alla prova (formazione)» in Telefono e aiuto quando la prova è aperta a tutti: fascia arancione, archivio separato sul telefono, «↩ Esci» per tornare al programma vero |
 | 1.33.0 | v337 | 11/12/2026 | Telecamera con un solo «📷 Scatta»: il codice si legge da solo; lo scatto prova a riconoscere l'articolo e, se non ci riesce (o senza rete), la foto va all'ufficio tecnico (inventario: pezzo da riconoscere con la quantità; richiesta d'acquisto: riga «da creare»); codice a mano con «⌨»; tolto «❓ Non so cos'è» dall'inventario |
 | 1.32.2 | v337 | 11/12/2026 | «Segnala un articolo» e pezzo da riconoscere: si parte da un solo «📷 Inquadra» (codice, «🤖 Riconosci» o «📷 Scatta la foto»); «＋ Foto del pezzo» e «＋ Foto dell'etichetta» solo per aggiungere altre viste, con le miniature |
 | 1.32.1 | v337 | 11/12/2026 | «📷 Inquadra» e «Leggi il codice»: pulsanti (codice a mano, OK, chiudi, «🤖 Riconosci») in alto, lontani dai tasti del telefono |
