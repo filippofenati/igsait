@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v343 — 11/12/2026 — Migrazione: registri e giornali scelti nel database di destinazione
+
+- Il **controllo del database igsa-dev** (Qtnova) è riuscito; il collegamento normale è tornato su igsa-srl.odoo.com.
+- **Registri IVA modificabili.** Nella scheda «Registri IVA» della migrazione ogni registro si abbina a un giornale **che c'è nel database di destinazione** (scelto dall'elenco) oppure a un giornale da creare (codice, nome, tipo). Le proposte partono dai giornali del database: in igsa-dev vendite FATT, acquisti ACQ; la liquidazione IVA non c'è e va creata.
+- **Due giornali di servizio come parametri** (non più codici fissi nel programma): quello delle scritture di prima nota (in igsa-dev VARIE) e quello dell'apertura dei conti (da creare, APE). Le quadrature separano apertura e movimenti con il giornale scelto.
+- Le decisioni già confermate per il vecchio database (INV, BILL, TAX) restano e sono segnate «non trovato in questo database»: vanno scelte di nuovo.
+- Quadrature compatibili con Odoo 18 (Qtnova) e con le versioni successive.
+
 ## v342 — 11/12/2026 — Manutenzione del programma, utenti connessi, i tre collegamenti a Odoo insieme (app 1.35.0)
 
 - **🛠 Manutenzione e utenti connessi** (Amministrazione, solo amministratori generali):

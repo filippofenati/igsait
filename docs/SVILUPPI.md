@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v343 — 11/12/2026 — Giornali della migrazione parametrizzati
+
+- lib/odoomig.php: `om_giornali` (giornali del database di destinazione), `om_registri` con proposte dai giornali presenti per tipo e codice, giornali di servizio `_PN` e `_APE` (`OM_GIORNALI_SERVIZIO`) nelle decisioni dei registri; `om_giornale_servizio`; `movimenti` e quadrature usano i giornali scelti (prima `MISC`/`APE` fissi); `om_somme_conti` per `read_group` di Odoo 17-18 e 19+. `om_salva` valida le decisioni dei registri (codice da 1 a 5 caratteri, usa/crea/ignora; i giornali di servizio non si possono ignorare). `om_dati` tipo registro con `giornali`.
+- assets/app.js: scheda Registri IVA con scelta del giornale (usa un giornale del database, crea con codice/nome/tipo, non si porta) e avviso «non trovato in questo database».
+
 ### v342 — 11/12/2026 — Manutenzione e utenti connessi (schema 208, app 1.35.0)
 
 - lib/manutenzione.php: tabelle `man_finestre` (avviso_dal, inizio, fine_prevista, messaggio, stato programmata/chiusa/annullata; «in corso» si ricava dall'ora, nessuno stato doppio), `man_coinvolti` (connesso/tentativo, email_il; FK senza cancellazione), `sessioni_web` (attività del gestionale, una scrittura al minuto per sessione). `man_controlla` a ogni richiesta: intestazione `X-Manutenzione` e, nel blocco, disconnessione e 503 per chi non è amministratore generale (anche in «Agisci come» conta l'utente vero). `man_api`: `man_stato` (leggero, senza accesso), `man_dati`, `man_avvia`, `man_chiudi` (email con `invia_email`).

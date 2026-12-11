@@ -66,7 +66,7 @@ Prima di scrivere in Odoo, il gestionale propone per ogni codice di Project il c
 | Pagamenti | Rate e giorni presi dai dati di Project |
 | Clienti e fornitori | Uniti per partita IVA o codice fiscale, con controlli su P. IVA, indirizzo, PEC e codice destinatario |
 
-**Le decisioni non contengono mai numeri interni di Odoo** (v341). Tengono solo chiavi stabili: codice del conto di Odoo, nome e uso (vendite/acquisti) dell'imposta, codice del giornale. Il numero interno si cerca nel database di destinazione al momento di scrivere. Così le stesse decisioni valgono per ogni migrazione di prova e per quella definitiva, su qualsiasi database.
+**Le decisioni non contengono mai numeri interni di Odoo** (v341). Tengono solo chiavi stabili: codice del conto di Odoo, nome e uso (vendite/acquisti) dell'imposta, codice del giornale. Anche i giornali delle scritture di prima nota e dell'apertura sono decisioni (righe `_PN` e `_APE` dei registri), non codici fissi nel programma (v343). Il numero interno si cerca nel database di destinazione al momento di scrivere. Così le stesse decisioni valgono per ogni migrazione di prova e per quella definitiva, su qualsiasi database.
 
 Le decisioni stanno in `odoo_mig_mappa` (azienda, tipo, codice di Project, decisione, stato `confermata` o `da_decidere`). Si salva **solo la decisione**: le proposte si ricalcolano ogni volta dalla copia di Project, così non ci sono dati duplicati.
 

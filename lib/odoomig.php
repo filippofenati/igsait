@@ -174,22 +174,57 @@ function om_iva(int $az): array
     return $O;
 }
 
-/* ---------- registri IVA ---------- */
+/* ---------- registri IVA e giornali ---------- */
+/** v343: giornali del database della migrazione (codice, nome, tipo); vuoto se non raggiungibile. */
+function om_giornali(): array
+{
+    static $G = null; if ($G !== null) return $G;
+    try { om_odoo(); $G = array_map(fn($x) => ['codice' => (string)$x['code'], 'nome' => (string)$x['name'], 'tipo' => (string)$x['type']],
+        odoo_exec('account.journal', 'search_read', [[]], ['fields' => ['code', 'name', 'type'], 'order' => 'id'])); } catch (Throwable $e) { $G = []; }
+    return $G;
+}
+/** v343: giornali di servizio della migrazione (non sono registri di Project): scritture di prima nota e apertura dei conti. */
+const OM_GIORNALI_SERVIZIO = ['_PN' => 'Giornale delle scritture di prima nota (operazioni varie)', '_APE' => 'Giornale dell\'apertura dei conti al 1/1/2026'];
+/** v343: proposte sui giornali che ci sono nel database di destinazione (nessun codice fisso di una particolare installazione di Odoo). */
 function om_registri(int $az): array
 {
-    $D = om_decisioni($az, 'registro'); $O = [];
-    $R = ['RV' => [['azione' => 'usa', 'giornale' => 'INV', 'nome' => 'Vendite (Sales)'], 0, 'registro vendite → giornale delle vendite'],
-        'RA' => [['azione' => 'usa', 'giornale' => 'BILL', 'nome' => 'Acquisti (Purchases)'], 0, 'registro acquisti → giornale degli acquisti'],
-        'RL' => [['azione' => 'usa', 'giornale' => 'TAX', 'nome' => 'Liquidazioni IVA (Tax Returns)'], 0, 'liquidazione IVA → giornale delle liquidazioni'],
+    $D = om_decisioni($az, 'registro'); $O = []; $G = om_giornali();
+    $per = fn(string $tipo, array $cod = []) => array_values(array_filter($G, fn($g) => $g['tipo'] === $tipo && (!$cod || in_array($g['codice'], $cod, true))));
+    $usa = function (array $L, string $perche, array $crea) { return $L ? [['azione' => 'usa', 'giornale' => $L[0]['codice'], 'nome' => $L[0]['nome']], count($L) > 1 ? 1 : 0, $perche . (count($L) > 1 ? ' (ce n\'è più di uno: scegli)' : '')]
+        : [['azione' => 'crea'] + $crea, 1, $perche . ': nel database non c\'è, va creato']; };
+    $R = ['RV' => $usa($per('sale'), 'registro vendite → giornale delle vendite', ['tipo' => 'sale', 'giornale' => 'VEN', 'nome' => 'Vendite']),
+        'RA' => $usa($per('purchase'), 'registro acquisti → giornale degli acquisti', ['tipo' => 'purchase', 'giornale' => 'ACQ', 'nome' => 'Acquisti']),
+        'RL' => $usa($per('general', ['TAX', 'LIQ', 'LIQIVA']), 'liquidazione IVA → giornale delle liquidazioni', ['tipo' => 'general', 'giornale' => 'LIQ', 'nome' => 'Liquidazioni IVA']),
         'RE' => [['azione' => 'crea', 'tipo' => 'purchase', 'giornale' => 'ACEE', 'nome' => 'Acquisti CEE'], 1, 'in Odoo gli acquisti CEE si distinguono dalle imposte: un registro sezionale serve solo se la commercialista lo vuole'],
         'RS' => [['azione' => 'crea', 'tipo' => 'purchase', 'giornale' => 'AEST', 'nome' => 'Acquisti servizi estero'], 1, 'come sopra, per i servizi dall\'estero'],
         'RC' => [['azione' => 'crea', 'tipo' => 'sale', 'giornale' => 'ACEEV', 'nome' => 'Integrazione IVA acquisti CEE'], 1, 'lato vendite degli acquisti CEE (integrazione): Odoo lo fa con le imposte in inversione contabile; il sezionale serve solo se richiesto'],
         'RM' => [['azione' => 'crea', 'tipo' => 'sale', 'giornale' => 'RCV', 'nome' => 'Integrazione IVA inversione contabile'], 1, 'lato vendite dell\'inversione contabile interna: come sopra'],
         'RT' => [['azione' => 'crea', 'tipo' => 'sale', 'giornale' => 'ESTV', 'nome' => 'Integrazione IVA servizi estero'], 1, 'lato vendite dei servizi dall\'estero: come sopra'],
-        '01' => [['azione' => 'crea', 'tipo' => 'sale', 'giornale' => 'RIC', 'nome' => 'Ricevute'], 1, 'registro delle ricevute: da capire se si usa ancora']];
-    foreach (om_righe('registri') as $d) { $c = (string)$d['CODICE']; [$p, $dubbio, $perche] = $R[$c] ?? [['azione' => 'ignora'], 1, 'registro non previsto dalle regole'];
-        $O[] = ['codice' => $c, 'descrizione' => trim((string)$d['DESCRIZION']), 'proposta' => $p, 'perche' => $perche, 'dubbio' => $dubbio] + om_stato($D[$c] ?? null, $p, $dubbio); }
+        '01' => [['azione' => 'crea', 'tipo' => 'sale', 'giornale' => 'RIC', 'nome' => 'Ricevute'], 1, 'registro delle ricevute: da capire se si usa ancora'],
+        '_PN' => $usa(array_merge($per('general', ['MISC', 'VARIE']), array_values(array_filter($per('general'), fn($g) => !in_array($g['codice'], ['MISC', 'VARIE', 'CABA', 'CAMBI', 'EXCH', 'TAX', 'LIQ', 'LIQIVA', 'APE'], true)))),
+            'scritture di prima nota → giornale delle operazioni varie', ['tipo' => 'general', 'giornale' => 'MISC', 'nome' => 'Operazioni varie']),
+        '_APE' => $usa($per('general', ['APE']), 'apertura dei conti → giornale proprio, così le quadrature separano apertura e movimenti', ['tipo' => 'general', 'giornale' => 'APE', 'nome' => 'Apertura dei conti'])];
+    $righe = array_map(fn($d) => ['codice' => (string)$d['CODICE'], 'descrizione' => trim((string)$d['DESCRIZION'])], om_righe('registri'));
+    foreach (OM_GIORNALI_SERVIZIO as $c => $n) $righe[] = ['codice' => $c, 'descrizione' => $n];
+    foreach ($righe as $x) { $c = $x['codice']; [$p, $dubbio, $perche] = $R[$c] ?? [['azione' => 'ignora'], 1, 'registro non previsto dalle regole'];
+        $O[] = ['codice' => $c, 'descrizione' => $x['descrizione'], 'servizio' => isset(OM_GIORNALI_SERVIZIO[$c]) ? 1 : 0, 'proposta' => $p, 'perche' => $perche, 'dubbio' => $dubbio] + om_stato($D[$c] ?? null, $p, $dubbio); }
     usort($O, fn($a, $b) => strcmp($a['codice'], $b['codice']));
+    return $O;
+}
+/** v343: id del giornale di servizio creato o abbinato dalla fase «giornali». */
+function om_giornale_servizio(string $db, string $c): int
+{
+    $id = (int)(om_rif($db, 'giornale')[$c] ?? 0);
+    if (!$id) throw new RuntimeException('Manca il ' . mb_strtolower(OM_GIORNALI_SERVIZIO[$c]) . ': conferma la riga nella scheda Registri IVA e premi «Crea in Odoo di prova» lì.');
+    return $id;
+}
+/** v343: somme dare/avere per conto, uguali con Odoo 17-18 (read_group a dizionari) e con Odoo 19 e successivi (read_group a elenchi). */
+function om_somme_conti(array $dom): array
+{
+    static $serie = null; if ($serie === null) { $v = odoo_rpc('common', 'version', [], 20); $serie = (int)($v['server_version_info'][0] ?? 0); }
+    $O = [];
+    if ($serie >= 19) { foreach (odoo_exec('account.move.line', 'read_group', [$dom, ['account_id'], ['debit:sum', 'credit:sum']]) as $g) $O[] = [is_array($g[0]) ? (int)$g[0][0] : (int)$g[0], (float)$g[1], (float)$g[2]]; }
+    else foreach (odoo_exec('account.move.line', 'read_group', [$dom, ['account_id', 'debit:sum', 'credit:sum'], ['account_id']], ['lazy' => false]) as $g) $O[] = [(int)($g['account_id'][0] ?? 0), (float)($g['debit'] ?? 0), (float)($g['credit'] ?? 0)];
     return $O;
 }
 
@@ -288,9 +323,10 @@ function om_quadrature(): array
     $od = null;   // v260: stessi totali letti da Odoo di prova (giornale APE = apertura), per conto
     try { $db = impostazione('odoo_mig_db', ''); $RC = $db !== '' && tabella_esiste('odoo_mig_rif') ? array_flip(om_rif($db, 'conto')) : [];
         if ($RC && om_rif($db, 'mov')) { om_odoo(); $od = [];
-            foreach (['=' => true, '!=' => false] as $op => $ape)   // Odoo 20: read_group(dominio, raggruppamento, aggregati) → [chiave, dare, avere]
-                foreach (odoo_exec('account.move.line', 'read_group', [[['parent_state', '=', 'posted'], ['date', '>=', '2026-01-01'], ['date', '<=', '2026-12-31'], ['journal_id.code', $op, 'APE']], ['account_id'], ['debit:sum', 'credit:sum']]) as $g) {
-                    $aid = is_array($g[0]) ? (int)$g[0][0] : (int)$g[0]; $k = $RC[$aid] ?? ('odoo ' . $aid);
+            $jA = om_giornale_servizio($db, '_APE');   // v343: il giornale di apertura scelto nei registri, non un codice fisso
+            foreach (['=' => true, '!=' => false] as $op => $ape)
+                foreach (om_somme_conti([['parent_state', '=', 'posted'], ['date', '>=', '2026-01-01'], ['date', '<=', '2026-12-31'], ['journal_id', $op, $jA]]) as $g) {
+                    $aid = $g[0]; $k = $RC[$aid] ?? ('odoo ' . $aid);
                     $od[$k] ??= ['apertura' => 0.0, 'dare' => 0.0, 'avere' => 0.0];
                     if ($ape) $od[$k]['apertura'] += (float)$g[1] - (float)$g[2]; else { $od[$k]['dare'] += (float)$g[1]; $od[$k]['avere'] += (float)$g[2]; } } } }
     catch (Throwable $e) { $od = ['_errore' => $e->getMessage()]; }
@@ -604,9 +640,7 @@ function om_esegui(int $az, string $fase, bool $conProposte = false): array
         // registrazioni di prima nota 2026 di Project come scritture contabili in Odoo, una per registrazione, riga per riga (conto, cliente o fornitore, dare, avere);
         // l'apertura (causale BA) nel giornale APE senza i conti di riepilogo 05 (in Odoo non servono: le righe patrimoniali quadrano da sole)
         $C = om_rif($db, 'conto'); $S = om_rif($db, 'soggetto'); $R = om_rif($db, 'mov'); $max = (int)($GLOBALS['OM_MAX'] ?? 300);
-        $gj = function (string $code, string $nome) use ($db) { $f = odoo_exec('account.journal', 'search_read', [[['code', '=', $code]]], ['fields' => ['id']]);
-            if ($f) return (int)$f[0]['id']; return (int)odoo_exec('account.journal', 'create', [['name' => $nome, 'code' => $code, 'type' => 'general']]); };
-        $jM = $gj('MISC', 'Operazioni varie'); $jA = $gj('APE', 'Apertura dei conti');
+        $jM = om_giornale_servizio($db, '_PN'); $jA = om_giornale_servizio($db, '_APE');   // v343: giornali scelti nei registri (parametri), non codici fissi
         $T = []; foreach (om_righe('teste') as $t) $T[(int)$t['ID']] = $t;
         $RG = []; foreach (om_righe('righe') as $r) $RG[(int)$r['ID_TESTA']][] = $r;
         uksort($T, fn($a, $b) => strcmp(($T[$a]['DATAREG'] ?? '') . sprintf('%012d', $a), ($T[$b]['DATAREG'] ?? '') . sprintf('%012d', $b)));
@@ -833,6 +867,13 @@ function om_salva(int $az, string $tipo, array $righe, string $chi): int
         elseif ($tipo === 'conto' && is_array($dec)) { $t = (string)($dec['tipo'] ?? ''); if ($t !== '' && !isset(OM_TIPI_CONTO[$t])) errore("Tipo di conto non valido per $c.");
             $dec = ['azione' => $t === '' ? 'ignora' : 'crea', 'codice' => $c, 'nome' => mb_substr(trim((string)($dec['nome'] ?? $ok[$c]['descrizione'])), 0, 120) ?: $ok[$c]['descrizione'], 'tipo' => $t ?: null,
                 'riconciliabile' => in_array($t, ['asset_receivable', 'liability_payable'], true) || !empty($dec['riconciliabile']) ? 1 : 0]; }
+        elseif ($tipo === 'registro' && is_array($dec)) { $az0 = (string)($dec['azione'] ?? '');   // v343: giornale per codice (usa uno esistente o crea), mai il numero interno
+            $gc = strtoupper(trim((string)($dec['giornale'] ?? ''))); $gn = mb_substr(trim((string)($dec['nome'] ?? '')), 0, 60); $gt = (string)($dec['tipo'] ?? '');
+            if ($az0 === 'ignora' && isset(OM_GIORNALI_SERVIZIO[$c])) errore("Il giornale di servizio $c serve: scegline uno o crealo.");
+            if ($az0 === 'ignora') $dec = ['azione' => 'ignora'];
+            elseif (!in_array($az0, ['usa', 'crea'], true) || !preg_match('/^[A-Z0-9]{1,5}$/', $gc)) errore("Registro $c: codice del giornale non valido (da 1 a 5 lettere o cifre).");
+            elseif ($az0 === 'usa') $dec = ['azione' => 'usa', 'giornale' => $gc, 'nome' => $gn];
+            else { if (!in_array($gt, ['sale', 'purchase', 'general'], true) || $gn === '') errore("Registro $c: per creare il giornale servono nome e tipo."); $dec = ['azione' => 'crea', 'tipo' => $gt, 'giornale' => $gc, 'nome' => $gn]; } }
         elseif ($tipo === 'iva' && is_array($dec)) foreach (['vendita' => 'sale', 'acquisto' => 'purchase'] as $l => $u) { $x = $dec[$l] ?? null;   // v341: imposta per nome e uso, mai il numero interno
             if (!is_array($x)) { $dec[$l] = null; continue; }
             $dec[$l] = ($x['azione'] ?? '') === 'usa' ? ['azione' => 'usa', 'nome' => mb_substr(trim((string)($x['nome'] ?? '')), 0, 120), 'uso' => $u, 'come' => mb_substr((string)($x['come'] ?? ''), 0, 200)]
@@ -861,6 +902,7 @@ function om_api(string $a): void
             if ($t === '') json_out(['cfg' => $cfg, 'tipi' => OM_TIPI, 'tipiConto' => OM_TIPI_CONTO, 'riepilogo' => $cfg['url'] && $cfg['db'] && $cfg['utente'] && $cfg['chiave'] ? om_riepilogo($az) : null, 'creati' => (object)$creati]);
             if ($t === 'quadra') json_out(om_quadrature());
             if (!isset(OM_TIPI[$t])) errore('Tipo non valido.');
+            if ($t === 'registro') { try { json_out(['righe' => om_elenco($az, 'registro'), 'giornali' => om_giornali()]); } catch (RuntimeException $e) { errore($e->getMessage()); } }   // v343
             if ($t === 'conto') {   // v324: tabella di transcodifica: per ogni conto di Project il conto abbinato in Odoo e l'elenco dei conti di Odoo
                 $R = om_elenco($az, 'conto'); $rif = $cfg['db'] !== '' ? om_rif($cfg['db'], 'conto') : []; $CO = [];
                 try { om_odoo(); foreach (odoo_exec('account.account', 'search_read', [[]], ['fields' => ['code', 'name', 'account_type'], 'order' => 'code']) as $x) $CO[] = ['id' => (int)$x['id'], 'codice' => (string)$x['code'], 'nome' => (string)$x['name'], 'tipo' => (string)$x['account_type']]; }
