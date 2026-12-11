@@ -6,6 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v341 — 11/12/2026 — Migrazione parametrizzata (server, database, utente, chiave), controllo in lettura
+
+- lib/odoomig.php: `om_odoo` con `odoo_mig_url`, `odoo_mig_db`, `odoo_mig_utente`, `odoo_mig_chiave` (cifrata) e contesto senza notifiche; `om_destinazione`, `om_vietati` (collegamento normale, `odoo_prova_url`, `odoo_demo`); `om_controlla` (solo lettura, voci ok/avviso/blocco, salvato in `odoo_mig_controllo`; `OM_CAMPI`, `OM_MODULI`); `om_db_scrittura` richiede il controllo riuscito per la stessa destinazione.
+- Decisioni senza id di Odoo: proposte IVA «usa» con nome e uso; esecuzione `imposte` con `om_imposta_nome` (una sola per nome e uso, attivata se spenta), `conti` «usa» per `odooCodice`; `om_salva` normalizza conti e IVA. Schema 207 `om_207`: toglie `odooId` e `id`/`attivare` dalle decisioni salvate (annotati nella nota; conti senza codice → da decidere).
+- `pulizia`: solo registrazioni con riferimento o origine «Project …».
+- API `om_cfg` (indirizzo https qualsiasi, `/odoo` tolto, database obbligatorio, utente, chiave), `om_controlla`; `om_dati` con utente, chiave impostata, controllo. aggiorna.php `odoo_esplora` con `mig` (database della migrazione, sola lettura).
+- lib/odoo.php: `ODOO_ALT` con utente e chiave propri e `quiet`; `odoo_uid` per destinazione.
+- assets/app.js: campi Database, Utente, Chiave API, «Controlla il database» con esito, «Crea in Odoo» disattivato senza controllo riuscito; selezione dei conti per codice e delle imposte per nome.
+
 ### v340 — 11/12/2026 — Collegamento Odoo in tre parti
 
 - assets/app.js `odooRender`: titoli di parte con `odSez` (Impostazioni; Lavoro quotidiano: `olBox`, `cvBox`, `olmBox`, `pnBox`; Migrazione dello storico: `omBox`, `vmBox`). Nessun cambio a dati, API o database.

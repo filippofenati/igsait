@@ -70,6 +70,8 @@ Si uniforma **la base dati**, non le funzioni né le visibilità: i funzionament
 
 - Articoli-2 (v336, schema 205): fonti e codici imparati degli indizi (`art_indizi.fonte`, `codice_imparato`, `rif`), parametri `art_cfg_<azienda>`. ✔
 
+- Odoo-6 (v341, schema 207): decisioni della migrazione (`odoo_mig_mappa`) senza numeri interni di Odoo: conti per codice, imposte per nome e uso; destinazione della migrazione nelle impostazioni (`odoo_mig_url`, `odoo_mig_db`, `odoo_mig_utente`, `odoo_mig_chiave`, `odoo_mig_controllo`). Nessuna tabella nuova. ✔
+
 ## Fase 1 — anagrafiche
 
 Struttura di arrivo:

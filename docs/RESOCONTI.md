@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v341 — 11/12/2026 — Migrazione dello storico verso qualsiasi server Odoo, tutto parametrizzato
+
+- **Destinazione della migrazione come parametro.** Nella scheda «Migrazione dello storico» si indicano indirizzo del server Odoo, database, utente e chiave API (salvata cifrata). Vale qualsiasi server in https, come `igsa-dev.qtnova.it`. Il collegamento normale e il database dimostrativo sono rifiutati.
+- **Decisioni senza numeri interni di Odoo.** Conti abbinati: si tiene il codice del conto di Odoo. Imposte da usare: si tengono nome e uso. Il numero interno si cerca nel database di destinazione al momento di scrivere. Le decisioni già prese restano: è stato tolto solo il numero del vecchio database, annotato nella nota della riga.
+- **«🔎 Controlla il database»**, solo lettura: versione, accesso, aziende, moduli, campi usati dalla migrazione, imposte di partenza, registrazioni già presenti, posta, SDI. **Finché il controllo non è verde per quell'indirizzo, database e utente, nessuna fase scrive.**
+- Le fasi scrivono con le notifiche ed email di Odoo spente. La pulizia dopo un giro interrotto tocca solo le registrazioni nate dalla migrazione.
+- Il registro di ciò che è stato creato resta separato per database: `igsa-srl-prova` non cambia, il nuovo database parte vuoto.
+
 ## v340 — 11/12/2026 — Pagina Collegamento Odoo divisa in tre parti
 
 - La pagina Amministrazione › Collegamento Odoo ora ha tre parti con un titolo e una riga di spiegazione:

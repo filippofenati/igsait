@@ -6,7 +6,11 @@
  *   registri IVA (giornali) e pagamenti (termini di pagamento).
  * Le proposte si calcolano ogni volta dalla copia di Project (prj_rec) e dalle imposte del database Odoo della migrazione: si salva solo la decisione dell'amministrazione
  *   (odoo_mig_mappa), nessuna copia dei dati. Su Odoo in questo passo si legge soltanto.
- * Database Odoo della migrazione: impostazioni odoo_mig_url / odoo_mig_db (di prova), separato dal collegamento normale (odoo_url / odoo_db).
+ * Database Odoo della migrazione: impostazioni odoo_mig_url / odoo_mig_db / odoo_mig_utente / odoo_mig_chiave (cifrata), separato dal collegamento normale (odoo_url / odoo_db)
+ *   e dal database dimostrativo della prova. v341: qualsiasi server Odoo (Online o installato altrove), con utente e chiave propri.
+ * v341: le decisioni non contengono mai numeri interni di Odoo: solo chiavi stabili (codice del conto, nome e uso dell'imposta, codice del giornale).
+ *   Il numero interno si cerca nel database della migrazione al momento di scrivere e si tiene solo in odoo_mig_rif (per database).
+ * v341: prima di scrivere, il controllo del database (om_controlla, solo lettura) deve essere riuscito per lo stesso indirizzo, database e utente.
  */
 if (!defined('PREVISTO')) exit;
 
@@ -44,8 +48,18 @@ function om_167(PDO $pdo): void
 function om_odoo(): array
 {
     $u = rtrim(impostazione('odoo_mig_url', ''), '/'); if ($u === '') throw new RuntimeException('Indica prima il database Odoo della migrazione (di prova).');
-    $GLOBALS['ODOO_ALT'] = ['url' => $u, 'db' => impostazione('odoo_mig_db', '') ?: strtolower(preg_replace('#^https://([a-z0-9\-]+)\..*$#i', '$1', $u))];
+    $db = impostazione('odoo_mig_db', ''); $ut = impostazione('odoo_mig_utente', '');
+    if ($db === '' || $ut === '') throw new RuntimeException('Indica database e utente del database Odoo della migrazione.');
+    $GLOBALS['ODOO_ALT'] = ['url' => $u, 'db' => $db, 'utente' => $ut, 'chiave' => posta_decifra(impostazione('odoo_mig_chiave', '')), 'quiet' => true];   // v341: utente e chiave propri
     return $GLOBALS['ODOO_ALT'];
+}
+/** v341: impronta della destinazione (indirizzo, database, utente): il controllo vale solo per quella. */
+function om_destinazione(): string { return rtrim(impostazione('odoo_mig_url', ''), '/') . '|' . impostazione('odoo_mig_db', '') . '|' . impostazione('odoo_mig_utente', ''); }
+/** v341: indirizzi da non usare mai per la migrazione: collegamento normale e database dimostrativo della prova. */
+function om_vietati(): array
+{
+    $V = [rtrim(impostazione('odoo_url', ''), '/'), rtrim(impostazione('odoo_prova_url', ''), '/'), rtrim((string)(config()['odoo_demo']['url'] ?? ''), '/')];
+    return array_values(array_filter(array_map('strtolower', $V)));
 }
 function om_righe(string $tab): array
 {
@@ -117,12 +131,19 @@ function om_trova_natura(array $T, string $uso, string $nat): ?array
     foreach ($T as $t) if ($t['type_tax_use'] === $uso && (float)$t['amount'] == 0.0 && $t['l10n_it_exempt_reason'] === $nat && !str_contains($t['name'], 'EU') && !str_contains($t['name'], 'EX') && !str_contains($t['name'], 'OSS')) return ['id' => (int)$t['id'], 'nome' => $t['name'], 'attiva' => (int)$t['active']];
     return null;
 }
+/** v341: imposta del database della migrazione per nome e uso (vendite/acquisti): deve essere una sola. */
+function om_imposta_nome(array $T, string $nome, string $uso): array
+{
+    $f = array_values(array_filter($T, fn($t) => $t['name'] === $nome && $t['type_tax_use'] === $uso));
+    if (count($f) !== 1) throw new RuntimeException(count($f) ? "più imposte «{$nome}» ({$uso}) in Odoo" : "imposta «{$nome}» ({$uso}) non trovata in questo database Odoo");
+    return ['id' => (int)$f[0]['id'], 'active' => !empty($f[0]['active'])];
+}
 /** Proposta per un codice IVA di Project: imposta di vendita e d'acquisto di Odoo da usare o da creare. */
 function om_iva_proposta(array $d, array $T): array
 {
     $al = round((float)($d['ALIQUOTA'] ?? 0), 2); $ds = (string)($d['DESCRIZION'] ?? ''); $dl = mb_strtolower($ds); $nat = (string)($d['PA_NATURA'] ?? ''); $n = (int)$al;
     $crea = fn(string $uso, string $come) => ['azione' => 'crea', 'uso' => $uso, 'aliquota' => $al, 'natura' => $nat, 'nome' => trim($d['CODICE'] . ' ' . $ds), 'come' => $come];
-    $usa = fn(?array $x, string $uso, string $come) => $x ? ['azione' => 'usa', 'id' => $x['id'], 'nome' => $x['nome'], 'attivare' => $x['attiva'] ? 0 : 1, 'uso' => $uso, 'come' => $come] : $crea($uso, $come);
+    $usa = fn(?array $x, string $uso, string $come) => $x ? ['azione' => 'usa', 'nome' => $x['nome'], 'uso' => $uso, 'come' => $come] : $crea($uso, $come);   // v341: per nome e uso, mai il numero interno
     $ind = preg_match('/indet\.?\s*(\d+)%/', $dl, $m) ? (int)$m[1] : 0;
     if (!empty($d['SPLIT_PAY']) || str_contains($dl, 'split payment')) return [$usa(om_trova($T, 'sale', 0, "$n% SP"), 'sale', 'scissione dei pagamenti (split payment)'), null, 0, 'split payment: solo vendite'];
     if (preg_match('/lato vend|vend\.\s*art|_ven$/', $dl) || (str_starts_with((string)$d['CODICE'], '¥') && str_starts_with($nat, 'N6')) || preg_match('/^0[6]\d$/', (string)$d['CODICE'])) {
@@ -288,6 +309,25 @@ function om_168(PDO $pdo, string $T): void
     $pdo->exec("CREATE TABLE IF NOT EXISTS odoo_mig_rif (db VARCHAR(100) NOT NULL, tipo VARCHAR(16) NOT NULL, codice VARCHAR(40) NOT NULL, odoo_id INT NOT NULL, aggiornato DATETIME NOT NULL,
         PRIMARY KEY (db, tipo, codice)) $T");
 }
+/** v341 (schema 207): le decisioni non tengono più numeri interni di Odoo. Conti abbinati: resta il codice del conto di Odoo (se manca, la riga torna da decidere);
+ *  imposte da usare: restano nome e uso. Nulla si cancella: il numero tolto resta scritto nella nota della riga. */
+function om_207(PDO $pdo): void
+{
+    if (!tabella_esiste('odoo_mig_mappa')) return;
+    $up = $pdo->prepare('UPDATE odoo_mig_mappa SET decisione = ?, stato = ?, nota = ? WHERE azienda_id = ? AND tipo = ? AND codice = ?');
+    foreach ($pdo->query("SELECT * FROM odoo_mig_mappa WHERE tipo IN ('conto', 'iva') AND decisione IS NOT NULL")->fetchAll() as $r) {
+        $d = json_decode((string)$r['decisione'], true); if (!is_array($d)) continue; $vec = []; $stato = $r['stato'];
+        if ($r['tipo'] === 'conto' && array_key_exists('odooId', $d)) { $vec[] = 'id ' . (int)$d['odooId'];
+            if (($d['azione'] ?? '') === 'usa' && trim((string)($d['odooCodice'] ?? '')) === '') $stato = 'da_decidere';
+            unset($d['odooId']); }
+        if ($r['tipo'] === 'iva') foreach (['vendita', 'acquisto'] as $l) if (is_array($d[$l] ?? null)) {
+            if (array_key_exists('id', $d[$l])) $vec[] = "$l id " . (int)$d[$l]['id'];
+            unset($d[$l]['id'], $d[$l]['attivare']); }
+        if (!$vec) continue;
+        $nota = trim($r['nota'] . ' [v341: tolto il numero interno di Odoo del vecchio database: ' . implode(', ', $vec) . ($stato !== $r['stato'] ? '; abbinamento da rifare' : '') . ']');
+        $up->execute([json_encode($d, JSON_UNESCAPED_UNICODE), $stato, mb_substr($nota, 0, 500), $r['azienda_id'], $r['tipo'], $r['codice']]);
+    }
+}
 function om_rif(string $db, string $tipo): array
 {
     $st = db()->prepare('SELECT codice, odoo_id FROM odoo_mig_rif WHERE db = ? AND tipo = ?'); $st->execute([$db, $tipo]);
@@ -301,8 +341,70 @@ function om_rif_salva(string $db, string $tipo, string $codice, int $id): void
 function om_db_scrittura(): string
 {
     $A = om_odoo();
-    if ($A['db'] === '' || $A['db'] === impostazione('odoo_db', '') || rtrim($A['url'], '/') === rtrim(impostazione('odoo_url', ''), '/')) throw new RuntimeException('Scrittura rifiutata: il database della migrazione coincide con quello del collegamento normale.');
+    if ($A['db'] === '' || $A['db'] === impostazione('odoo_db', '') || in_array(strtolower(rtrim($A['url'], '/')), om_vietati(), true)) throw new RuntimeException('Scrittura rifiutata: il database della migrazione coincide con quello del collegamento normale o con quello dimostrativo.');
+    $K = json_decode(impostazione('odoo_mig_controllo', ''), true);   // v341: serve il controllo riuscito per questa destinazione
+    if (!is_array($K) || ($K['destinazione'] ?? '') !== om_destinazione() || empty($K['ok'])) throw new RuntimeException('Scrittura bloccata: prima premi «Controlla il database» e verifica che sia tutto a posto.');
     return $A['db'];
+}
+/** v341: controllo del database della migrazione, solo in lettura. Ogni voce: ok, avviso (si può procedere) o blocco (non si scrive finché non si risolve). */
+const OM_CAMPI = ['res.partner' => ['name', 'ref', 'is_company', 'street', 'zip', 'city', 'state_id', 'country_id', 'email', 'phone', 'vat', 'customer_rank', 'supplier_rank', 'bank_ids',
+        'property_payment_term_id', 'property_supplier_payment_term_id', 'property_account_receivable_id', 'property_account_payable_id', 'l10n_it_codice_fiscale', 'l10n_it_pec_email', 'l10n_it_pa_index'],
+    'account.account' => ['code', 'name', 'account_type', 'reconcile'], 'account.tax' => ['name', 'amount', 'type_tax_use', 'active', 'description', 'l10n_it_exempt_reason', 'invoice_repartition_line_ids', 'refund_repartition_line_ids'],
+    'account.tax.repartition.line' => ['repartition_type', 'factor_percent', 'use_in_tax_closing', 'account_id', 'document_type'], 'account.journal' => ['name', 'code', 'type'],
+    'account.payment.term.line' => ['value', 'value_amount', 'nb_days', 'delay_type', 'days_next_month'],
+    'account.move' => ['move_type', 'journal_id', 'date', 'ref', 'partner_id', 'invoice_date', 'invoice_origin', 'invoice_payment_term_id', 'payment_reference', 'invoice_line_ids', 'line_ids', 'state'],
+    'account.move.line' => ['account_id', 'partner_id', 'name', 'debit', 'credit', 'balance', 'date_maturity', 'tax_ids', 'price_unit', 'quantity', 'reconciled', 'move_id', 'parent_state'],
+    'res.company' => ['tax_calculation_rounding_method']];
+const OM_MODULI = ['account', 'l10n_it', 'l10n_it_edi', 'l10n_it_edi_sdicoop', 'l10n_it_fatturapa', 'l10n_it_fatturapa_out', 'l10n_it_fatturapa_in', 'l10n_it_sdi_channel', 'l10n_it_fiscalcode',
+    'l10n_it_pec', 'account_reconcile_oca', 'l10n_it_riba_oca', 'l10n_it_vat_registries', 'account_edi_proxy_client', 'fetchmail', 'mail'];
+function om_controlla(string $chi): array
+{
+    $P = []; $voce = function (string $nome, string $esito, string $testo) use (&$P) { $P[] = ['voce' => $nome, 'esito' => $esito, 'testo' => mb_substr($testo, 0, 600)]; };
+    $fine = function () use (&$P, $chi) { $ok = !array_filter($P, fn($p) => $p['esito'] === 'blocco');
+        $K = ['destinazione' => om_destinazione(), 'ok' => $ok ? 1 : 0, 'quando' => gmdate('Y-m-d H:i:s'), 'chi' => $chi, 'voci' => $P];
+        prova_imposta('odoo_mig_controllo', json_encode($K, JSON_UNESCAPED_UNICODE)); registra('om_controlla', ($ok ? 'riuscito' : 'bloccato') . ': ' . om_destinazione()); return $K; };
+    try { $A = om_odoo(); } catch (Throwable $e) { $voce('Impostazioni', 'blocco', $e->getMessage()); return $fine(); }
+    if ((string)$A['chiave'] === '') { $voce('Impostazioni', 'blocco', 'Manca la chiave API.'); return $fine(); }
+    if (in_array(strtolower($A['url']), om_vietati(), true) || $A['db'] === impostazione('odoo_db', '')) { $voce('Destinazione', 'blocco', 'Coincide con il collegamento normale o con il database dimostrativo.'); return $fine(); }
+    $voce('Destinazione', 'ok', "{$A['url']} · database {$A['db']} · utente {$A['utente']}");
+    try { $v = odoo_rpc('common', 'version', [], 20); $voce('Odoo raggiungibile', 'ok', 'versione ' . ($v['server_version'] ?? '?') . (isset($v['server_serie']) ? ' (serie ' . $v['server_serie'] . ')' : '')); }
+    catch (Throwable $e) { $voce('Odoo raggiungibile', 'blocco', $e->getMessage()); return $fine(); }
+    try { $uid = odoo_uid(); $voce('Accesso con utente e chiave', 'ok', 'utente n. ' . $uid); } catch (Throwable $e) { $voce('Accesso con utente e chiave', 'blocco', $e->getMessage()); return $fine(); }
+    $prova = function (string $nome, callable $f) use ($voce) { try { $f(); } catch (Throwable $e) { $voce($nome, 'blocco', 'lettura non riuscita: ' . $e->getMessage()); } };
+    $prova('Aziende', function () use ($voce, $uid) {
+        $C = odoo_exec('res.company', 'search_read', [[]], ['fields' => ['name', 'vat', 'currency_id']]);
+        $U = odoo_exec('res.users', 'read', [[$uid]], ['fields' => ['company_id', 'company_ids']])[0] ?? [];
+        $t = implode('; ', array_map(fn($c) => $c['name'] . ($c['vat'] ? ' (' . $c['vat'] . ')' : '') . ' · ' . ($c['currency_id'][1] ?? ''), $C)) . ' · azienda dell\'utente: ' . ($U['company_id'][1] ?? '?');
+        $voce('Aziende', count($C) === 1 ? 'ok' : 'blocco', count($C) === 1 ? $t : 'Più aziende nel database: va deciso in quale scrivere prima di procedere. ' . $t);
+        foreach ($C as $c) if (($c['currency_id'][1] ?? '') !== 'EUR') $voce('Valuta', 'blocco', $c['name'] . ': valuta ' . ($c['currency_id'][1] ?? '?') . ' (serve EUR)'); });
+    $prova('Moduli installati', function () use ($voce) {
+        $M = odoo_exec('ir.module.module', 'search_read', [[['name', 'in', OM_MODULI]]], ['fields' => ['name', 'state', 'latest_version']]); $I = [];
+        foreach ($M as $m) if ($m['state'] === 'installed') $I[] = $m['name'];
+        $voce('Moduli installati', in_array('account', $I, true) && in_array('l10n_it', $I, true) ? 'ok' : 'blocco', $I ? implode(', ', $I) : 'nessuno di quelli controllati');
+        $nI = odoo_exec('ir.module.module', 'search_count', [[['state', '=', 'installed']]]); $voce('Moduli in tutto', 'ok', $nI . ' moduli installati'); });
+    $prova('Campi usati dalla migrazione', function () use ($voce) { $man = [];
+        foreach (OM_CAMPI as $mod => $F) { try { $G = odoo_exec($mod, 'fields_get', [$F], ['attributes' => ['type']]); } catch (Throwable $e) { $man[] = "$mod (modello non trovato)"; continue; }
+            foreach ($F as $f) if (!isset($G[$f])) $man[] = "$mod.$f"; }
+        $voce('Campi usati dalla migrazione', $man ? 'blocco' : 'ok', $man ? 'Mancano: ' . implode(', ', $man) . '. Vanno abbinati ai campi di questo Odoo prima di scrivere.' : 'tutti presenti'); });
+    $prova('Piano dei conti e imposte di base', function () use ($voce) {
+        $nc = odoo_exec('account.account', 'search_count', [[]]);
+        $T = odoo_exec('account.tax', 'search_read', [[['name', 'in', ['22%', '22% G', '0%', '0% G', '10%', '10% G', '4%', '4% G']]]], ['fields' => ['name', 'type_tax_use'], 'context' => ['active_test' => false]]);
+        $tro = array_map(fn($t) => $t['name'] . '|' . $t['type_tax_use'], $T); $man = [];
+        foreach (['22%|sale', '22% G|purchase', '0%|sale', '0% G|purchase'] as $k) if (!in_array($k, $tro, true)) $man[] = str_replace(['|sale', '|purchase'], [' (vendite)', ' (acquisti)'], $k);
+        $voce('Piano dei conti e imposte di base', $nc > 0 && !$man ? 'ok' : 'blocco', "$nc conti" . ($man ? '; imposte di partenza mancanti: ' . implode(', ', $man) . ' (le regole le usano per creare le imposte particolari)' : '; imposte di partenza presenti')); });
+    $prova('Registrazioni già presenti', function () use ($voce) {
+        $n = odoo_exec('account.move', 'search_count', [[]]); $p = odoo_exec('res.partner', 'search_count', [[]]);
+        $voce('Registrazioni già presenti', $n ? 'avviso' : 'ok', "$n registrazioni e $p contatti già nel database" . ($n ? ': non è vuoto, le quadrature confronteranno anche queste' : '')); });
+    $prova('Posta in uscita', function () use ($voce) {
+        $m = odoo_exec('ir.mail_server', 'search_read', [[]], ['fields' => ['name', 'smtp_host', 'active']]);
+        $voce('Posta in uscita', $m ? 'avviso' : 'ok', $m ? 'server di posta configurati: ' . implode(', ', array_map(fn($x) => $x['name'] . ' (' . $x['smtp_host'] . ')', $m)) . '. Il gestionale scrive con notifiche ed email spente.' : 'nessun server di posta configurato'); });
+    $prova('Fattura elettronica e SDI', function () use ($voce) { $t = [];
+        foreach (['account_edi_proxy_client.user' => ['proxy_type', 'edi_mode'], 'sdi.channel' => ['name', 'channel_type']] as $mod => $F) {
+            try { $R = odoo_exec($mod, 'search_read', [[]], ['fields' => $F]); } catch (Throwable $e) { continue; }
+            foreach ($R as $r) $t[] = $mod . ': ' . implode(' ', array_map(fn($f) => is_array($r[$f] ?? '') ? ($r[$f][1] ?? '') : (string)($r[$f] ?? ''), $F)); }
+        $prod = array_filter($t, fn($x) => str_contains($x, ' prod'));
+        $voce('Fattura elettronica e SDI', $prod ? 'blocco' : ($t ? 'avviso' : 'ok'), $t ? implode('; ', $t) . ($prod ? '. Iscrizione SDI in produzione: non si scrive finché non è disattivata.' : '. La migrazione non invia nulla allo SDI.') : 'nessun canale SDI configurato. La migrazione non invia nulla allo SDI.'); });
+    return $fine();
 }
 /** Righe confermate di una tabella di corrispondenza (le proposte non viste e quelle da decidere restano fuori). */
 function om_confermate(int $az, string $tipo, array &$n): array
@@ -395,9 +497,12 @@ function om_esegui(int $az, string $fase, bool $conProposte = false): array
     case 'conti':
         $R = om_rif($db, 'conto'); $nuovi = [];
         foreach (om_confermate($az, 'conto', $n) as $r) { $d = $r['decisione'];
-            if (($d['azione'] ?? '') === 'usa' && (int)($d['odooId'] ?? 0)) {   // v324: conto di Project abbinato a un conto di Odoo esistente
-                if (!odoo_exec('account.account', 'search_count', [[['id', '=', (int)$d['odooId']]]])) { $err($r['codice'], new RuntimeException('il conto di Odoo scelto non esiste più')); continue; }
-                if (($R[$r['codice']] ?? 0) !== (int)$d['odooId']) { om_rif_salva($db, 'conto', $r['codice'], (int)$d['odooId']); $n['abbinati'] = ($n['abbinati'] ?? 0) + 1; } else $n['gia']++;
+            if (($d['azione'] ?? '') === 'usa') {   // v324: conto di Project abbinato a un conto di Odoo esistente (v341: per codice, cercato nel database della migrazione)
+                $oc = trim((string)($d['odooCodice'] ?? '')); if ($oc === '') { $err($r['codice'], new RuntimeException('abbinamento senza codice del conto di Odoo')); continue; }
+                $f = odoo_exec('account.account', 'search_read', [[['code', '=', $oc]]], ['fields' => ['id']]);
+                if (count($f) !== 1) { $err($r['codice'], new RuntimeException(count($f) ? "più conti con il codice $oc in Odoo" : "conto $oc non trovato in questo database Odoo")); continue; }
+                $oid = (int)$f[0]['id'];
+                if (($R[$r['codice']] ?? 0) !== $oid) { om_rif_salva($db, 'conto', $r['codice'], $oid); $n['abbinati'] = ($n['abbinati'] ?? 0) + 1; } else $n['gia']++;
                 continue; }
             if (($d['azione'] ?? '') !== 'crea' || empty($d['tipo'])) { $n['non_portati']++; continue; }
             if (isset($R[$r['codice']])) { $n['gia']++; continue; }
@@ -419,7 +524,8 @@ function om_esegui(int $az, string $fase, bool $conProposte = false): array
             $d = $r['decisione'][$lato] ?? null; if (!$d) continue; $k = $r['codice'] . ($lato === 'vendita' ? '|V' : '|A');
             if (isset($R[$k])) { $n['gia']++; continue; }
             try {
-                if ($d['azione'] === 'usa') { if (!empty($d['attivare'])) { odoo_exec('account.tax', 'write', [[(int)$d['id']], ['active' => true]]); $n['aggiornati']++; } else $n['gia']++; om_rif_salva($db, 'iva', $k, (int)$d['id']); continue; }
+                if ($d['azione'] === 'usa') { $x = om_imposta_nome($T, (string)($d['nome'] ?? ''), $uso);   // v341: cercata per nome e uso nel database della migrazione
+                    if (!$x['active']) { odoo_exec('account.tax', 'write', [[(int)$x['id']], ['active' => true]]); $n['aggiornati']++; } else $n['gia']++; om_rif_salva($db, 'iva', $k, (int)$x['id']); continue; }
                 $al = (float)$r['aliquota']; $b = $base($uso, $al > 0 ? (float)(int)$al : 0.0); if (!$b) throw new RuntimeException('nessuna imposta di partenza da copiare');
                 $nome = mb_substr($r['codice'] . ' ' . $r['descrizione'], 0, 60);
                 $f = odoo_exec('account.tax', 'search_read', [[['name', '=', $nome], ['type_tax_use', '=', $uso]]], ['fields' => ['id'], 'context' => ['active_test' => false]]);
@@ -547,10 +653,12 @@ function om_esegui(int $az, string $fase, bool $conProposte = false): array
     case 'pulizia':
         // dopo un giro interrotto: fatture in Odoo senza corrispondenza (da rifare) e scritture registrate ma non più in Odoo (da ricreare con la fase movimenti)
         $F = array_flip(array_filter(om_rif($db, 'fat'))); $M = om_rif($db, 'mov');
-        foreach (odoo_exec('account.move', 'search_read', [[['move_type', '!=', 'entry'], ['invoice_origin', '=', false]]], ['fields' => ['state']]) as $y) if (!isset($F[(int)$y['id']])) {
+        // v341: si toccano solo registrazioni nate dalla migrazione (origine o riferimento «Project …»): quelle messe da altri nel database restano
+        $nostra = [['ref', '=like', 'Project %'], ['ref', '=like', 'Apertura dei conti 2026 (Project%'], ['invoice_origin', '=like', 'Project %']];
+        foreach (odoo_exec('account.move', 'search_read', [[['move_type', '!=', 'entry'], ['invoice_origin', '=like', 'Project %']]], ['fields' => ['state']]) as $y) if (!isset($F[(int)$y['id']])) {
             try { if ($y['state'] === 'posted') odoo_exec('account.move', 'button_draft', [[(int)$y['id']]]); odoo_exec('account.move', 'unlink', [[(int)$y['id']]]); $n['aggiornati']++; } catch (Throwable $e) { $err('fattura ' . $y['id'], $e); } }
         // registrazioni registrate in Odoo che il gestionale non riconosce (doppioni lasciati da un giro interrotto): si tolgono
-        $noti = array_flip(array_values($M)); $tutte = odoo_exec('account.move', 'search', [[['state', '=', 'posted']]]);
+        $noti = array_flip(array_values($M)); $tutte = odoo_exec('account.move', 'search', [array_merge([['state', '=', 'posted'], '|', '|'], $nostra)]);
         $extra = array_values(array_filter(array_map('intval', $tutte), fn($i) => !isset($noti[$i])));
         foreach (array_chunk($extra, 50) as $ch) { try { odoo_exec('account.move', 'button_draft', [$ch]); odoo_exec('account.move', 'unlink', [$ch]); $n['aggiornati'] += count($ch); }
             catch (Throwable $e) { foreach ($ch as $o) { try { odoo_exec('account.move', 'button_draft', [[$o]]); odoo_exec('account.move', 'unlink', [[$o]]); $n['aggiornati']++; } catch (Throwable $e2) { try { odoo_exec('account.move', 'button_cancel', [[$o]]); $n['aggiornati']++; } catch (Throwable $e3) { $err("registrazione Odoo $o", $e3); } } } } }
@@ -720,11 +828,16 @@ function om_salva(int $az, string $tipo, array $righe, string $chi): int
         $c = (string)($r['codice'] ?? ''); if (!isset($ok[$c])) continue;
         $stato = ($r['stato'] ?? '') === 'da_decidere' ? 'da_decidere' : 'confermata';
         $dec = $r['decisione'] ?? null;
-        if ($tipo === 'conto' && is_array($dec) && (int)($dec['odooId'] ?? 0) > 0)   // v324: abbinato a un conto che c'è già in Odoo (non si crea)
-            $dec = ['azione' => 'usa', 'codice' => $c, 'odooId' => (int)$dec['odooId'], 'odooCodice' => mb_substr((string)($dec['odooCodice'] ?? ''), 0, 40), 'nome' => mb_substr(trim((string)($dec['nome'] ?? $ok[$c]['descrizione'])), 0, 120), 'tipo' => null];
+        if ($tipo === 'conto' && is_array($dec) && trim((string)($dec['odooCodice'] ?? '')) !== '')   // v324: abbinato a un conto che c'è già in Odoo (non si crea); v341: solo il codice
+            $dec = ['azione' => 'usa', 'codice' => $c, 'odooCodice' => mb_substr(trim((string)$dec['odooCodice']), 0, 40), 'nome' => mb_substr(trim((string)($dec['nome'] ?? $ok[$c]['descrizione'])), 0, 120), 'tipo' => null];
         elseif ($tipo === 'conto' && is_array($dec)) { $t = (string)($dec['tipo'] ?? ''); if ($t !== '' && !isset(OM_TIPI_CONTO[$t])) errore("Tipo di conto non valido per $c.");
             $dec = ['azione' => $t === '' ? 'ignora' : 'crea', 'codice' => $c, 'nome' => mb_substr(trim((string)($dec['nome'] ?? $ok[$c]['descrizione'])), 0, 120) ?: $ok[$c]['descrizione'], 'tipo' => $t ?: null,
                 'riconciliabile' => in_array($t, ['asset_receivable', 'liability_payable'], true) || !empty($dec['riconciliabile']) ? 1 : 0]; }
+        elseif ($tipo === 'iva' && is_array($dec)) foreach (['vendita' => 'sale', 'acquisto' => 'purchase'] as $l => $u) { $x = $dec[$l] ?? null;   // v341: imposta per nome e uso, mai il numero interno
+            if (!is_array($x)) { $dec[$l] = null; continue; }
+            $dec[$l] = ($x['azione'] ?? '') === 'usa' ? ['azione' => 'usa', 'nome' => mb_substr(trim((string)($x['nome'] ?? '')), 0, 120), 'uso' => $u, 'come' => mb_substr((string)($x['come'] ?? ''), 0, 200)]
+                : ['azione' => 'crea', 'uso' => $u, 'aliquota' => (float)($x['aliquota'] ?? $ok[$c]['aliquota']), 'natura' => (string)($x['natura'] ?? $ok[$c]['natura']), 'nome' => mb_substr((string)($x['nome'] ?? ''), 0, 120), 'come' => mb_substr((string)($x['come'] ?? ''), 0, 200)];
+            if ($dec[$l]['azione'] === 'usa' && $dec[$l]['nome'] === '') errore("Imposta senza nome per $c."); }
         $st->execute([$az, $tipo, $c, $dec === null ? null : json_encode($dec, JSON_UNESCAPED_UNICODE), $stato, mb_substr(trim((string)($r['nota'] ?? '')), 0, 500), $chi]); $n++;
     }
     return $n;
@@ -741,9 +854,11 @@ function om_api(string $a): void
     switch ($a) {
         case 'om_dati':
             $t = (string)($_GET['tipo'] ?? '');
-            $cfg = ['url' => impostazione('odoo_mig_url', ''), 'db' => impostazione('odoo_mig_db', '')];
+            $K = json_decode(impostazione('odoo_mig_controllo', ''), true);
+            $cfg = ['url' => impostazione('odoo_mig_url', ''), 'db' => impostazione('odoo_mig_db', ''), 'utente' => impostazione('odoo_mig_utente', ''), 'chiave' => impostazione('odoo_mig_chiave', '') !== '',
+                'controllo' => is_array($K) && ($K['destinazione'] ?? '') === om_destinazione() ? $K : null];   // v341: il controllo vale solo per la destinazione attuale
             $creati = []; if ($cfg['db'] !== '' && tabella_esiste('odoo_mig_rif')) { $st = db()->prepare('SELECT tipo, COUNT(*) FROM odoo_mig_rif WHERE db = ? GROUP BY tipo'); $st->execute([$cfg['db']]); $creati = array_map('intval', $st->fetchAll(PDO::FETCH_KEY_PAIR)); }
-            if ($t === '') json_out(['cfg' => $cfg, 'tipi' => OM_TIPI, 'tipiConto' => OM_TIPI_CONTO, 'riepilogo' => $cfg['url'] ? om_riepilogo($az) : null, 'creati' => (object)$creati]);
+            if ($t === '') json_out(['cfg' => $cfg, 'tipi' => OM_TIPI, 'tipiConto' => OM_TIPI_CONTO, 'riepilogo' => $cfg['url'] && $cfg['db'] && $cfg['utente'] && $cfg['chiave'] ? om_riepilogo($az) : null, 'creati' => (object)$creati]);
             if ($t === 'quadra') json_out(om_quadrature());
             if (!isset(OM_TIPI[$t])) errore('Tipo non valido.');
             if ($t === 'conto') {   // v324: tabella di transcodifica: per ogni conto di Project il conto abbinato in Odoo e l'elenco dei conti di Odoo
@@ -753,15 +868,24 @@ function om_api(string $a): void
                 foreach ($R as &$r) $r['odooId'] = $rif[$r['codice']] ?? null; unset($r);
                 json_out(['righe' => $R, 'contiOdoo' => $CO]);
             }
-            try { json_out(['righe' => om_elenco($az, $t), 'imposte' => $t === 'iva' ? array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['name'] . ' (' . ($x['type_tax_use'] === 'sale' ? 'vendite' : ($x['type_tax_use'] === 'purchase' ? 'acquisti' : $x['type_tax_use'])) . ')' . ($x['active'] ? '' : ' · non attiva'), 'uso' => $x['type_tax_use']], om_imposte()) : null]); }
+            try { json_out(['righe' => om_elenco($az, $t), 'imposte' => $t === 'iva' ? array_map(fn($x) => ['nome' => $x['name'], 'etichetta' => $x['name'] . ' (' . ($x['type_tax_use'] === 'sale' ? 'vendite' : ($x['type_tax_use'] === 'purchase' ? 'acquisti' : $x['type_tax_use'])) . ')' . ($x['active'] ? '' : ' · non attiva'), 'uso' => $x['type_tax_use']], om_imposte()) : null]); }
             catch (RuntimeException $e) { errore($e->getMessage()); }
-        case 'om_cfg':
-            $in = input(); $url = rtrim(trim((string)($in['url'] ?? '')), '/'); $url = preg_replace('#/odoo$#', '', $url);
-            if ($url !== '' && !preg_match('#^https://[a-z0-9\-]+\.odoo\.com$#i', $url)) errore('Indirizzo non valido: per esempio https://nome-prova.odoo.com');
-            if ($url !== '' && $url === rtrim(impostazione('odoo_url', ''), '/')) errore('Per la prova usa un database diverso da quello del collegamento normale.');
+        case 'om_cfg':   // v341: indirizzo di qualsiasi server Odoo (https), database, utente e chiave propri; mai il collegamento normale né il database dimostrativo
+            $in = input(); $url = rtrim(trim((string)($in['url'] ?? '')), '/'); $url = rtrim(preg_replace('#/(odoo|web)(/.*)?$#i', '', $url), '/');
+            if ($url !== '' && !preg_match('#^https://[a-z0-9]([a-z0-9\-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9\-]*[a-z0-9])?)+(:\d{2,5})?$#i', $url)) errore('Indirizzo non valido: scrivi solo l\'indirizzo https del server Odoo, per esempio https://nome.dominio.it');
+            if ($url !== '' && in_array(strtolower($url), om_vietati(), true)) errore('Per la migrazione usa un database diverso da quello del collegamento normale e da quello dimostrativo.');
+            $db = trim((string)($in['db'] ?? '')); if ($db === '' && preg_match('#^https://([a-z0-9\-]+)\.odoo\.com$#i', $url, $m)) $db = strtolower($m[1]);   // su Odoo Online il database ha il nome dell'indirizzo
+            if ($url !== '' && $db === '') errore('Indica il nome del database Odoo.');
+            if ($db !== '' && (!preg_match('/^[A-Za-z0-9_.\-]{1,100}$/', $db) || $db === impostazione('odoo_db', ''))) errore('Nome del database non valido o uguale a quello del collegamento normale.');
+            $ut = trim((string)($in['utente'] ?? '')); if (mb_strlen($ut) > 150) errore('Utente troppo lungo.');
             $set = db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)');
-            $set->execute(['odoo_mig_url', $url]); $set->execute(['odoo_mig_db', $url === '' ? '' : strtolower(preg_replace('#^https://([a-z0-9\-]+)\..*$#i', '$1', $url))]);
-            registra('om_cfg', $url); json_out(['ok' => true]);
+            foreach (['odoo_mig_url' => $url, 'odoo_mig_db' => $url === '' ? '' : $db, 'odoo_mig_utente' => $ut] as $k => $v) $set->execute([$k, $v]);
+            $k = trim((string)($in['chiave'] ?? ''));
+            if ($k !== '') { if (!preg_match('/^[A-Za-z0-9_\-]{20,200}$/', $k)) errore('La chiave non sembra una chiave API di Odoo.'); $set->execute(['odoo_mig_chiave', posta_cifra($k)]); registra('om_chiave', 'impostata'); }
+            if (!empty($in['togliChiave'])) { $set->execute(['odoo_mig_chiave', '']); registra('om_chiave', 'tolta'); }
+            registra('om_cfg', "$url · $db · $ut"); json_out(['ok' => true]);
+        case 'om_controlla':   // v341: controllo del database della migrazione (solo lettura)
+            json_out(['ok' => true, 'controllo' => om_controlla($u['username'])]);
         case 'om_esegui':
             $in = input(); $f = (string)($in['fase'] ?? ''); try { $r = om_esegui($az, $f, !empty($in['proposte'])); } catch (RuntimeException $e) { errore($e->getMessage()); }
             registra('om_esegui', $f . ': ' . json_encode(array_diff_key($r, ['errori' => 1]))); json_out(['ok' => true, 'fase' => $f, 'esito' => $r]);

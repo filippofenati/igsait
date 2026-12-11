@@ -1,6 +1,6 @@
 # Come il gestionale porta i dati da Project a Odoo
 
-Guida per i programmatori e per chi deve spiegarla. Scritta l'11/12/2026 (gestionale v339). Descrive il codice com'è: ogni nome di file, tabella e funzione si trova nei sorgenti allegati.
+Guida per i programmatori e per chi deve spiegarla. Scritta l'11/12/2026 (gestionale v339, aggiornata alla v341). Descrive il codice com'è: ogni nome di file, tabella e funzione si trova nei sorgenti allegati.
 
 ## 1. In breve
 
@@ -30,7 +30,8 @@ I database Odoo sono tre, ognuno con il suo ruolo:
 | Database Odoo | A cosa serve | Chi ci scrive |
 |---|---|---|
 | `igsa-srl` | Odoo vero (produzione) | Nessuno, per ora. Il collegamento operativo è spento (impostazione `ol_attivo`). |
-| `igsa-srl-prova` | Migrazione di prova dello storico di Project | Solo `lib/odoomig.php` |
+| `igsa-srl-prova` | Prima migrazione di prova dello storico di Project (Odoo Online) | Solo `lib/odoomig.php` |
+| database su `igsa-dev.qtnova.it` | Migrazioni di prova dalla v341 (Odoo Community con moduli OCA, server di Qtnova) | Solo `lib/odoomig.php` |
 | `igsa-srl-demo` | Copia di `igsa-srl-prova` per la formazione e le prove | Solo l'ambiente di prova del gestionale |
 
 ## 3. Primo tratto: da Project al gestionale
@@ -65,6 +66,8 @@ Prima di scrivere in Odoo, il gestionale propone per ogni codice di Project il c
 | Pagamenti | Rate e giorni presi dai dati di Project |
 | Clienti e fornitori | Uniti per partita IVA o codice fiscale, con controlli su P. IVA, indirizzo, PEC e codice destinatario |
 
+**Le decisioni non contengono mai numeri interni di Odoo** (v341). Tengono solo chiavi stabili: codice del conto di Odoo, nome e uso (vendite/acquisti) dell'imposta, codice del giornale. Il numero interno si cerca nel database di destinazione al momento di scrivere. Così le stesse decisioni valgono per ogni migrazione di prova e per quella definitiva, su qualsiasi database.
+
 Le decisioni stanno in `odoo_mig_mappa` (azienda, tipo, codice di Project, decisione, stato `confermata` o `da_decidere`). Si salva **solo la decisione**: le proposte si ricalcolano ogni volta dalla copia di Project, così non ci sono dati duplicati.
 
 ### 4.2 Le fasi
@@ -91,10 +94,16 @@ Risultato della prova (v260–v262): 15.254 scritture e 6.816 fatture. Saldi ugu
 
 Tabella `odoo_mig_rif`: database Odoo, tipo, codice di Project, ID in Odoo. Ogni volta che il gestionale crea qualcosa in Odoo ne scrive l'ID (`om_rif_salva`). Al giro successivo lo trova (`om_rif`) e salta ciò che esiste già. Per questo una fase si può rilanciare, anche dopo un'interruzione, senza doppioni.
 
-### 4.4 Le protezioni
+### 4.4 La destinazione è un parametro
 
-- `om_db_scrittura()`: prima di ogni fase controlla che il database della migrazione **non sia** quello del collegamento normale. Se coincide, rifiuta di scrivere.
-- `om_cfg` accetta solo indirizzi `https://…odoo.com` e rifiuta lo stesso indirizzo del collegamento normale.
+Impostazioni (pagina Collegamento Odoo › Migrazione dello storico): `odoo_mig_url` (qualsiasi server Odoo in https), `odoo_mig_db`, `odoo_mig_utente`, `odoo_mig_chiave` (cifrata). Sono separate dal collegamento normale e dal database dimostrativo. Cambiare destinazione non tocca le decisioni; il registro `odoo_mig_rif` riparte vuoto per il nuovo database e quello del vecchio resta.
+
+### 4.5 Le protezioni
+
+- `om_controlla()`, pulsante «Controlla il database», **solo lettura**: versione di Odoo, accesso, aziende (una sola, in euro), moduli installati, presenza di ogni campo usato dalla migrazione (`OM_CAMPI`), piano dei conti e imposte di partenza, registrazioni già presenti, server di posta, canali SDI. Ogni voce è ok, avviso o blocco.
+- `om_db_scrittura()`: prima di ogni fase che scrive controlla che la destinazione **non sia** il collegamento normale né il database dimostrativo, e che ci sia un controllo **riuscito** per lo stesso indirizzo, database e utente. Altrimenti rifiuta.
+- Tutte le chiamate della migrazione partono con le notifiche di Odoo spente (contesto `tracking_disable`, `mail_notrack`, `mail_create_nolog`…): nessuna email, nessun messaggio nel registro dei documenti.
+- La fase `pulizia` toglie solo registrazioni nate dalla migrazione (riferimento o origine «Project …»): quelle messe da altri nel database restano.
 - Solo amministratori (`richiedi_amministratore`). Ogni esecuzione è scritta nel registro delle attività (`registra`).
 - La migrazione non tocca lo SDI.
 
@@ -143,6 +152,7 @@ Il codice si pubblica sul server con l'aggiornamento protetto (`aggiorna.php`). 
 ## 8. Domande che faranno i programmatori
 
 - **Perché non un ETL o uno script esterno?** Perché le decisioni (corrispondenze, eccezioni) devono restare nel gestionale, visibili e modificabili dall'amministrazione, e la migrazione deve potersi ripetere. Un solo posto per il codice e per i dati.
+- **Come si cambia il database di destinazione?** Si scrivono indirizzo, database, utente e chiave nella pagina, si preme «Controlla il database» e, se è verde, si rilanciano le fasi. Nessuna modifica al codice.
 - **Come si evitano i doppioni?** Con `odoo_mig_rif` (migrazione) e con le tabelle di conversione e i campi `x_gest_*` in Odoo (collegamento operativo).
 - **Come si controlla che sia giusto?** Con le quadrature conto per conto contro i saldi ufficiali di Project (`om_quadrature`). Le fatture sostituiscono le scritture solo se gli importi coincidono.
 - **Cosa succede se si interrompe?** Si rilancia la fase: riparte da dove era. La fase `pulizia` sistema i casi a metà.

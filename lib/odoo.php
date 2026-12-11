@@ -7,7 +7,9 @@
 function odoo_cfg(): array
 {
     $az = json_decode(impostazione('odoo_aziende', '{}'), true);
-    if (!empty($GLOBALS['ODOO_ALT'])) { $A = $GLOBALS['ODOO_ALT']; return ['url' => $A['url'], 'db' => $A['db'], 'utente' => impostazione('odoo_utente', ''), 'chiave' => impostazione('odoo_chiave', '') !== '', 'aziende' => is_array($az) ? $az : []]; }   // v258: database di prova (solo dalle esplorazioni)
+    if (!empty($GLOBALS['ODOO_ALT'])) { $A = $GLOBALS['ODOO_ALT'];   // v341: un database alternativo può avere utente e chiave propri (migrazione su un altro server)
+        return ['url' => $A['url'], 'db' => $A['db'], 'utente' => array_key_exists('utente', $A) ? (string)$A['utente'] : impostazione('odoo_utente', ''),
+            'chiave' => array_key_exists('chiave', $A) ? (string)$A['chiave'] !== '' : impostazione('odoo_chiave', '') !== '', 'aziende' => is_array($az) ? $az : []]; }   // v258: database di prova (solo dalle esplorazioni)
     return ['url' => rtrim(impostazione('odoo_url', ''), '/'), 'db' => impostazione('odoo_db', ''), 'utente' => impostazione('odoo_utente', ''),
         'chiave' => impostazione('odoo_chiave', '') !== '', 'aziende' => is_array($az) ? $az : []];
 }
@@ -35,6 +37,7 @@ function odoo_rpc(string $servizio, string $metodo, array $args, int $timeout = 
 }
 function odoo_chiave(): string
 {
+    if (!empty($GLOBALS['ODOO_ALT']) && array_key_exists('chiave', $GLOBALS['ODOO_ALT'])) { $k = (string)$GLOBALS['ODOO_ALT']['chiave']; if ($k === '') throw new RuntimeException('Chiave API del database Odoo non impostata.'); return $k; }   // v341
     if (!empty($GLOBALS['ODOO_PROVA_OK'])) { $k = (string)(config()['odoo_demo']['chiave'] ?? ''); if ($k === '') throw new RuntimeException('Manca la chiave API del database Odoo dimostrativo: creala in quel database e scrivila in produzione (Amministrazione › Collegamento Odoo), poi ricopia il programma nella prova.'); return $k; }   // v318: chiave propria della demo, mai quella vera
     $k = posta_decifra(impostazione('odoo_chiave', ''));
     if ($k === '') throw new RuntimeException('Chiave di Odoo non impostata.');
@@ -43,16 +46,18 @@ function odoo_chiave(): string
 /** Id dell'utente di Odoo (autenticazione con la chiave API). */
 function odoo_uid(): int
 {
-    static $uid = null; if ($uid) return $uid;
-    $C = odoo_cfg(); if ($C['db'] === '' || $C['utente'] === '') throw new RuntimeException('Database o utente di Odoo non impostati.');
+    static $U = []; $C = odoo_cfg(); $k = $C['url'] . '|' . $C['db'] . '|' . $C['utente']; if (!empty($U[$k])) return $U[$k];   // v341: uno per database e utente
+    if ($C['db'] === '' || $C['utente'] === '') throw new RuntimeException('Database o utente di Odoo non impostati.');
     $uid = (int)odoo_rpc('common', 'authenticate', [$C['db'], $C['utente'], odoo_chiave(), []]);
     if (!$uid) throw new RuntimeException('Odoo ha rifiutato utente o chiave: controlla l\'email dell\'utente e la chiave API.');
-    return $uid;
+    return $U[$k] = $uid;
 }
 /** Metodo di un modello di Odoo (search_read, create, write…). */
 function odoo_exec(string $modello, string $metodo, array $args = [], array $kw = [])
 {
     $C = odoo_cfg();
+    if (!empty($GLOBALS['ODOO_ALT']['quiet']))   // v341: migrazione: nessuna notifica, nessun messaggio nel registro di Odoo, nessuna email
+        $kw['context'] = (array)($kw['context'] ?? []) + ['tracking_disable' => true, 'mail_create_nolog' => true, 'mail_create_nosubscribe' => true, 'mail_notrack' => true, 'mail_auto_subscribe_no_notify' => true, 'no_reset_password' => true];
     return odoo_rpc('object', 'execute_kw', [$C['db'], odoo_uid(), odoo_chiave(), $modello, $metodo, $args, (object)$kw]);
 }
 

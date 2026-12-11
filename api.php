@@ -7197,7 +7197,7 @@ case 'pn_elenco': case 'pn_cfg_salva': case 'pn_ns_invia':   // v330: prima nota
     pn_api($a); break;
 case 'olm_elenco': case 'olm_scelte': case 'olm_attribuisci': case 'olm_escludi': case 'olm_aggiorna':   // v328: coda «da attribuire»
     olm_api($a); break;
-case 'om_dati': case 'om_cfg': case 'om_salva': case 'om_esegui':   // v258: migrazione a Odoo
+case 'om_dati': case 'om_cfg': case 'om_salva': case 'om_esegui': case 'om_controlla':   // v258: migrazione a Odoo (v341: controllo del database)
     om_api($a); break;
 case 'odoo_dati': case 'odoo_salva': case 'odoo_prova': case 'odoo_guida': case 'odoo_guida_scarica':   // v244 (v339: guida): collegamento con Odoo
     odoo_api($a); break;

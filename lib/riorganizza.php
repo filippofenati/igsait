@@ -235,6 +235,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 204) ind_tabelle($pdo, $T);   // v335: indizi per riconoscere gli articoli (foto, descrizioni, codici) e pezzi da riconoscere dell'inventario
     if ($v < 205) ind_205($pdo);   // v336: parametri e fonti degli indizi, codici imparati verificabili
     if ($v < 206) ap_201($pdo);   // v337: anche l'analitica della prima nota di Project (canpn)
+    if ($v < 207) om_207($pdo);   // v341: decisioni della migrazione senza numeri interni di Odoo
     if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino
