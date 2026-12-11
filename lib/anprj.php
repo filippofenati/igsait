@@ -12,7 +12,9 @@ const AP_DAL = '2025-01-01';
 const AP_PRJ = [
     'canteste' => ['min' => '1.5.1', 'campi' => ['ID', 'ID_PNOTA', 'ID_DOC', 'ID_RATEO', 'CODCAU', 'DATAREG', 'SEGNO', 'IMPORTOTOT', 'MOVTYPE', 'ID_MAN', 'ID_MEZ', 'TIPOANA', 'ID_PNOTAR', 'ID_DOCR'],
         'filtro' => [['DATAREG', 'da', AP_DAL]]],
-    'canrighe' => ['min' => '1.5.1', 'campi' => [], 'filtro' => [['ID_TESTA', 'inizia', '1810']]],   // v336: campione delle righe di testate di ottobre 2026 (dal 08/2025 né DATAREG né DATACOMP risultano pieni) per capire dove sono le date
+    // v337: serve l'agente 1.8.1, che legge tutto l'archivio (un byte 0x1A rimasto a metà di canrighe fermava la lettura a luglio 2025); gli agenti vecchi la saltano
+    'canrighe' => ['min' => '1.8.1', 'campi' => ['ID', 'ID_TESTA', 'CODCAU', 'CODVDS', 'CODCDC', 'CODCOM', 'CODMAG', 'DATAREG', 'DATACOMP', 'DATACOMF', 'SEGNO', 'IMPORTO', 'QUANTITA',
+        'IDPARENT', 'CDCFROM', 'CODART', 'ID_RIGADOC', 'ID_CANPN', 'U_DATACOMF', 'U_QUANTITA'], 'filtro' => [['DATAREG', 'da', AP_DAL]]],
     'canpn' => ['min' => '1.5.1', 'campi' => [], 'filtro' => [['DATAREG', 'da', AP_DAL]]],   // v337: analitica della prima nota (fatture) con la competenza
     'manmov' => ['min' => '1.5.1', 'campi' => ['ID', 'DATAREG', 'CODCDC', 'CODVDS', 'DIPENDENTE', 'COSTO', 'ORE', 'COSTORARIO', 'IMPORTO', 'SEGNO', 'QUALIFICA', 'CAUANA', 'ID_MEZ', 'MEZZO',
         'TIPOLAV', 'CORMEZ', 'IMPMEZ', 'OREMEZ'], 'filtro' => [['DATAREG', 'da', AP_DAL]]],

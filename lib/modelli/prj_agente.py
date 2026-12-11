@@ -18,13 +18,36 @@
 # PDF (libreria pypdf, MIT/BSD, nella stessa cartella), PDF firmati .p7m (si toglie la busta della firma), Word .docx, Excel .xlsx, testo; le scansioni senza testo
 # con il riconoscimento del testo di Windows (prj_ocr.ps1: motore OCR di Windows, nessun programma installato, nulla esce dal PC tranne il testo mandato al programma).
 # I file si aprono sempre in sola lettura; per l'OCR una copia temporanea va nella cartella stato e si cancella subito. Il testo va solo a igsait.com (HTTPS).
+# v1.8.1: i record si leggono fino al numero indicato nell'intestazione del .dbf: un byte di «fine file» (0x1A) rimasto in mezzo all'archivio (canrighe di Project)
+# fermava la lettura e i record successivi non arrivavano; ora quel record si salta e si conta, e la lettura continua.
 import re, sys, os, json, gzip, hashlib, time, datetime, decimal, glob, urllib.request, urllib.error, urllib.parse, configparser, traceback, struct, socket, io, zipfile, html, subprocess, threading
 
 QUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, QUI)
 from dbfread import DBF  # libreria dbfread (MIT) nella stessa cartella
 
-VERSIONE = '1.8.0'
+
+class DBFIntero(DBF):
+    """v1.8.1: come DBF, ma legge tutti i record dichiarati nell'intestazione; un separatore 0x1A in mezzo (non alla fine) è un record rovinato che si salta."""
+    saltati = 0
+
+    def _iter_records(self, record_type=b' '):
+        with open(self.filename, 'rb') as infile, self._open_memofile() as memofile:
+            infile.seek(self.header.headerlen, 0)
+            parse = self.parserclass(self, memofile).parse
+            read = infile.read
+            for _ in range(self.header.numrecords):
+                sep = read(1)
+                if sep == b'':
+                    break
+                if sep == record_type:
+                    yield self.recfactory([(f.name, parse(f, read(f.length))) for f in self.fields])
+                else:
+                    if sep != b'*':
+                        self.saltati += 1
+                    infile.seek(self.header.recordlen - 1, 1)
+
+VERSIONE = '1.8.1'
 LOTTO = 1500
 
 
@@ -146,7 +169,7 @@ def tenere(r, filtro):
 
 
 def leggi(p, campi=None, filtro=None):
-    t = DBF(p, encoding='cp1252', char_decode_errors='replace', ignore_missing_memofile=True, load=False)
+    t = DBFIntero(p, encoding='cp1252', char_decode_errors='replace', ignore_missing_memofile=True, load=False)
     for r in t:
         if filtro and not tenere(r, filtro):
             continue

@@ -5,6 +5,8 @@ Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto
 ## v337 — 11/12/2026 — Copia dell'analitica della prima nota di Project
 
 - Le righe di analitica di Project (movimenti) risultano complete solo fino a luglio 2025: per capire dove Project registra quelle successive, il collegamento copia anche l'**analitica della prima nota** (fatture e registrazioni con competenza, voce e centro), dal 2025, e un campione delle righe delle testate di ottobre 2026.
+- **Trovata la causa**: nell'archivio delle righe di analitica di Project c'è, a metà (luglio 2025), un byte di «fine file»; la libreria che legge gli archivi si fermava lì, quindi le righe successive non arrivavano mai (anche se in Project ci sono).
+- **Agente 1.8.1**: legge tutti i record dichiarati nell'archivio e salta solo quello rovinato. Le righe di analitica si copiano solo con l'agente 1.8.1 (quelli vecchi le saltano, per non portare dati incompleti). **Va installato sul PC dell'agente** (GSABANB003): pagina del collegamento Project › scarica l'agente.
 - Nessuna modifica per gli utenti.
 
 ## v336 — 11/12/2026 — Articoli: «📷 Inquadra» nell'app, chi crea, abbina e valida, parametri, indizi da prestazioni e DDT (app 1.32.0)
