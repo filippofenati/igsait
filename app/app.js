@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.32.0";
+const VERSIONE = "1.32.1";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -1128,8 +1128,9 @@ function zxingLib() { return new Promise(ok => { if (window.ZXing) return ok(tru
 async function leggiCodice(opz = {}) {   // 1.32.0: «📷 Inquadra»: i codici si leggono da soli; con opz.riconosci c'è «🤖 Riconosci» che prende il fotogramma
   return new Promise(async fine => {
     const v = document.createElement("div"); v.id = "scanner"; v.style.cssText = "position:fixed;inset:0;background:#000;z-index:9999;display:flex;flex-direction:column";
-    v.innerHTML = `<video playsinline muted style="flex:1;width:100%;object-fit:cover"></video><div style="position:absolute;left:12%;right:12%;top:35%;height:22%;border:3px solid #f2b705;border-radius:12px"></div>
-      <div style="padding:12px;background:#111;display:flex;gap:8px"><input id="scM" placeholder="${esc(t("oppure scrivi il codice"))}" style="flex:1;min-width:0"><button class="btn" id="scOk" style="flex:0 0 auto;width:auto;padding:0 18px">OK</button><button class="btn chiaro" id="scX" style="flex:0 0 auto;width:auto;padding:0 18px">✕</button></div>${opz.riconosci && S.online ? `<div style="padding:0 12px 12px;background:#111"><button class="big verde" id="scR" style="margin:0">🤖 ${esc(t("Riconosci"))}</button><p class="nota" style="color:#ccc;margin:4px 0 0">${esc(t("Se non c'è un codice: inquadra bene il pezzo o l'etichetta e premi Riconosci."))}</p></div>` : ""}`;
+    // 1.32.1: pulsanti in alto (in basso si toccavano i tasti del telefono «indietro» e «home»)
+    v.innerHTML = `<div style="padding-top:env(safe-area-inset-top);background:#111"><div style="padding:12px;display:flex;gap:8px"><input id="scM" placeholder="${esc(t("oppure scrivi il codice"))}" style="flex:1;min-width:0"><button class="btn" id="scOk" style="flex:0 0 auto;width:auto;padding:0 18px">OK</button><button class="btn chiaro" id="scX" style="flex:0 0 auto;width:auto;padding:0 18px">✕</button></div>${opz.riconosci && S.online ? `<div style="padding:0 12px 12px"><button class="big verde" id="scR" style="margin:0">🤖 ${esc(t("Riconosci"))}</button><p class="nota" style="color:#ccc;margin:4px 0 0">${esc(t("Se non c'è un codice: inquadra bene il pezzo o l'etichetta e premi Riconosci."))}</p></div>` : ""}</div>
+      <div style="position:relative;flex:1;min-height:0"><video playsinline muted style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></video><div style="position:absolute;left:12%;right:12%;top:35%;height:22%;border:3px solid #f2b705;border-radius:12px"></div></div>`;
     document.body.appendChild(v); const vid = v.querySelector("video"); let st = null, fermo = false, zx = null;
     const chiudi = r => { if (fermo) return; fermo = true; try { zx && zx.reset() } catch (e) { } if (st) st.getTracks().forEach(x => x.stop()); v.remove(); fine(r) };
     v.querySelector("#scX").onclick = () => chiudi(null);
