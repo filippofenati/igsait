@@ -12,7 +12,7 @@ const AP_DAL = '2025-01-01';
 const AP_PRJ = [
     'canteste' => ['min' => '1.5.1', 'campi' => ['ID', 'ID_PNOTA', 'ID_DOC', 'ID_RATEO', 'CODCAU', 'DATAREG', 'SEGNO', 'IMPORTOTOT', 'MOVTYPE', 'ID_MAN', 'ID_MEZ', 'TIPOANA', 'ID_PNOTAR', 'ID_DOCR'],
         'filtro' => [['DATAREG', 'da', AP_DAL]]],
-    'canrighe' => ['min' => '1.5.1', 'campi' => [], 'filtro' => [['TIMESTAMP', 'da', '2026-12-01']]],   // v336: campione delle righe modificate da dicembre (dal 08/2025 né DATAREG né DATACOMP risultano pieni) per capire dove sono le date
+    'canrighe' => ['min' => '1.5.1', 'campi' => [], 'filtro' => [['ID_TESTA', 'inizia', '1810']]],   // v336: campione delle righe di testate di ottobre 2026 (dal 08/2025 né DATAREG né DATACOMP risultano pieni) per capire dove sono le date
     'manmov' => ['min' => '1.5.1', 'campi' => ['ID', 'DATAREG', 'CODCDC', 'CODVDS', 'DIPENDENTE', 'COSTO', 'ORE', 'COSTORARIO', 'IMPORTO', 'SEGNO', 'QUALIFICA', 'CAUANA', 'ID_MEZ', 'MEZZO',
         'TIPOLAV', 'CORMEZ', 'IMPMEZ', 'OREMEZ'], 'filtro' => [['DATAREG', 'da', AP_DAL]]],
     'mezmov' => ['min' => '1.5.1', 'campi' => ['ID', 'DATAREG', 'CODCDC', 'CODVDS', 'MEZZO', 'TIPO', 'QUANTITA', 'COSTORARIO', 'IMPORTO', 'SEGNO', 'CAUANA', 'DATACOMP', 'DATACOMF', 'ORE', 'KM',
