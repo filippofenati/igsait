@@ -604,7 +604,7 @@ function app_api(string $a): void
     app_cors();
     $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
-    $post = ['app_ass_inizia', 'app_ass_frame', 'app_ass_esito', 'app_ass_fine', 'app_segnala', 'app_cod_impara', 'app_mag_evadi', 'app_mag_mancanze', 'app_inv_conta', 'app_ddt', 'app_rda_salva', 'app_art_ia', 'app_art_scelta', 'app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
+    $post = ['app_ass_inizia', 'app_ass_frame', 'app_ass_esito', 'app_ass_fine', 'app_segnala', 'app_cod_impara', 'app_mag_evadi', 'app_mag_mancanze', 'app_inv_conta', 'app_ddt', 'app_rda_salva', 'app_art_ia', 'app_art_scelta', 'app_art_indizio', 'app_art_confronta', 'app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
     if ($a === 'app_accedi') app_accedi();
     if ($a === 'app_attiva') errore('Da questa versione si entra con utente e password: aggiorna l\'app e chiedi utente e password all\'ufficio.');
@@ -616,7 +616,8 @@ function app_api(string $a): void
         case 'app_segnala':   // v313: 🐞 dall'app
             $st = db()->prepare('SELECT username FROM utenti WHERE id = ?'); $st->execute([(int)$d['utente_id']]);
             json_out(col_segnala(['utenteId' => (int)$d['utente_id'] ?: null] + input(), null, 'app', (string)($st->fetchColumn() ?: ($d['cognome'] . ' ' . $d['nome']))));
-        case 'app_rda': case 'app_rda_salva': case 'app_art_cerca': case 'app_art_ia': case 'app_art_scelta': case 'app_ia_info': app_rda_api($a, $d); break;   // v237: richieste d'acquisto e ricerca degli articoli
+        case 'app_rda': case 'app_rda_salva': case 'app_art_cerca': case 'app_art_ia': case 'app_art_scelta': case 'app_ia_info': app_rda_api($a, $d); break;
+        case 'app_art_indizio': case 'app_art_confronta': case 'app_ind_cerca': ind_app_api($a, $d); break;   // v335 (app 1.31.0): segnala un articolo, pezzi da riconoscere, foto di riferimento   // v237: richieste d'acquisto e ricerca degli articoli
         case 'app_fi_test': case 'app_fi_consegna': case 'app_fi_refresh': case 'app_fi_refresh_salva': fi_app_api($a, $d); break;   // v205: formazione interna
         case 'app_password':
             // cambio della password dall'app (obbligatorio al primo accesso con la password provvisoria)
@@ -712,6 +713,9 @@ function app_api(string $a): void
             if ($tipo === 'schema') { app_squadra($dip, $sid); if (!db()->query("SELECT 1 FROM str_prog_segn WHERE squadra_id = $sid AND riga_id = $id")->fetchColumn()) errore('Schema non previsto.', 404);
                 $img = sg_immagini([$id])[$id] ?? 0; $x = $img ? db()->query("SELECT * FROM allegati WHERE id = $img")->fetch() : null; }
             elseif ($tipo === 'mezzo') { app_richiedi($d, 'mezzi'); $x = app_mezzo_file($d, ($_GET['ogg'] ?? 'm') === 'a' ? 'a' : 'm', $sid, $id); }   // manuale o documento del mezzo (sid = id del mezzo)
+            elseif ($tipo === 'artFoto') {   // v335: foto di riferimento di un articolo (indizio validato) o foto mandata da sé
+                $x = (app_puo($d, 'rda') || app_puo($d, 'articoli') || app_puo($d, 'inventario') || app_puo($d, 'magazzino')) ? db()->query("SELECT a.* FROM allegati a JOIN art_indizi i ON i.id = a.ref_id WHERE a.id = $id AND a.tipo = 'art_indizio' AND i.azienda_id = $az
+                    AND (i.stato = 'validato' OR i.uuid IN (SELECT uuid FROM app_invii WHERE tipo = 'indizio' AND dipendente_id = $dip))")->fetch() : null; }
             elseif ($tipo === 'formazione') { $x = (app_puo($d, 'formazione') || app_puo($d, 'formazione_docente')) ? fi_app_materiale($d, $id) : null; }   // materiale di formazione interna
             elseif ($tipo === 'fiFoto') { app_richiedi($d, 'formazione_docente'); $x = db()->query("SELECT a.* FROM allegati a JOIN fi_refresh r ON r.evento_id = a.ref_id AND r.docente_id = $dip WHERE a.id = $id AND a.tipo = 'fi_refresh'")->fetch(); }
             elseif ($tipo === 'importante') {   // documento importante condiviso con l'app
@@ -1040,12 +1044,12 @@ function app_rda_api(string $a, array $d): void
             if (!empty($in['invia'])) rda_azione_esegui($u, 'rda_azione', ['id' => $id, 'azione' => 'inserisci', 'nota' => '']);
             json_out(['ok' => true, 'id' => $id]);
         case 'app_art_cerca':
-            json_out(['articoli' => art_candidati($az, (string)($_GET['q'] ?? ''), 15, [], true)]);
+            json_out(['articoli' => ind_con_foto($az, art_candidati($az, (string)($_GET['q'] ?? ''), 15, [], true))]);
         case 'app_art_ia':
             $in = art_input(); $ris = array_values(array_filter(array_map(fn($x) => [mb_substr((string)($x['domanda'] ?? ''), 0, 200), mb_substr((string)($x['risposta'] ?? ''), 0, 100)], (array)($in['risposte'] ?? [])), fn($x) => $x[1] !== ''));
             json_out(['ok' => true] + art_ia_trova($u, $az, mb_substr((string)($in['testo'] ?? ''), 0, 300), array_slice($ris, 0, 2), art_foto_input()));
         case 'app_art_scelta':
-            $in = input(); art_scelta($u, $az, (string)($in['testo'] ?? ''), (int)($in['articoloId'] ?? 0), (int)($in['chiamataId'] ?? 0)); json_out(['ok' => true]);
+            $in = input(); art_scelta($u, $az, (string)($in['testo'] ?? ''), (int)($in['articoloId'] ?? 0), (int)($in['chiamataId'] ?? 0), (int)($in['indizioId'] ?? 0)); json_out(['ok' => true]);
     }
 }
 

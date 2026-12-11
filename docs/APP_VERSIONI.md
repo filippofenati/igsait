@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.31.0 | v335 | 11/12/2026 | «📷 Segnala un articolo» (foto del pezzo e dell'etichetta, descrizione, codice, articolo se noto); inventario: «❓ Non so cos'è: fotografalo e contalo»; foto di riferimento accanto agli articoli nella ricerca e «🤖 Confronta le foto» nelle richieste d'acquisto |
 | 1.30.0 | v314 | 10/12/2026 | 🆘 Chiedi assistenza (Telefono e aiuto): l'ufficio vede la schermata dell'app, manda messaggi e cerchi, fa inviare i dati, ricarica, diagnosi; fascia rossa con «Termina» |
 | 1.29.0 | v313 | 10/12/2026 | 🐞 Segnala in alto nell'app (tipo, testo, immagine della schermata, errori, dati da inviare); arriva come aggiornamento automatico delle pagine |
 | 1.28.0 | v312 | 10/12/2026 | Aggiornamenti dall'app: pagine scaricate da sole (firmate da IGSA, controllate dal telefono) e applicate alla riapertura o con «Aggiorna ora»; APK nuovo scaricato e installato dall'app; «Cerca aggiornamenti» in Telefono e aiuto. Numero dell'APK dalla versione (12800) |

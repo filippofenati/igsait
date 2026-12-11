@@ -123,7 +123,7 @@ function inv_luogo(array $i): string { return $i['luogo_tipo'] === 'magazzino' ?
 function inv_confronto(array $i): array
 {
     $T = inv_teorica((int)$i['azienda_id'], $i['luogo_tipo'], (int)$i['luogo_id'], $i['data']); $C = []; $K = [];
-    foreach (db()->query('SELECT * FROM mag_inventario_righe WHERE inventario_id = ' . (int)$i['id'] . ' ORDER BY id') as $r) { $k = (int)$r['articolo_id'] . '|' . $r['lotto_codice'];
+    foreach (db()->query('SELECT * FROM mag_inventario_righe WHERE inventario_id = ' . (int)$i['id'] . ' AND articolo_id IS NOT NULL ORDER BY id') as $r) { $k = (int)$r['articolo_id'] . '|' . $r['lotto_codice'];   // v335: i pezzi da riconoscere (senza articolo) restano fuori finché non si abbinano
         $C[$k] = ($C[$k] ?? 0) + (float)$r['quantita']; if ($r['costo_unitario'] !== null) $K[$k] = (float)$r['costo_unitario']; }
     $keys = array_unique(array_merge(array_keys($C), array_keys($T))); $ids = array_unique(array_map(fn($k) => (int)explode('|', $k)[0], $keys));
     $A = $ids ? db()->query('SELECT id, codice, descrizione, um, ' . (bar_attivo() ? 'tracciato' : '0 tracciato') . ' FROM articoli WHERE id IN (' . implode(',', $ids) . ')')->fetchAll(PDO::FETCH_UNIQUE) : [];
@@ -148,7 +148,10 @@ function inv_conta(array $i, int $art, float $q, string $lotto, ?float $costo, s
 /** Conferma: rettifiche RI in aumento (RETT_PIU, dall'esterno) e in diminuzione (RETT_MENO), alla data dell'inventario. */
 function inv_conferma(array $u, array $i): array
 {
-    $az = (int)$i['azienda_id']; md_inizializza($az, $u['username']); $D = inv_confronto($i); $P = []; $M = [];
+    $az = (int)$i['azienda_id'];
+    if ($n = (int)db()->query('SELECT COUNT(*) FROM mag_inventario_righe WHERE inventario_id = ' . (int)$i['id'] . ' AND articolo_id IS NULL')->fetchColumn())   // v335
+        errore(($n === 1 ? "C'è un pezzo contato" : "Ci sono $n pezzi contati") . " da riconoscere: l'ufficio tecnico li abbina agli articoli (Articoli › Indizi), oppure togli quei conteggi.");
+    md_inizializza($az, $u['username']); $D = inv_confronto($i); $P = []; $M = [];
     if ($i['tipo'] === 'iniziale') foreach ($D as $x) if ($x['contata'] !== null && $x['contata'] > 0 && $x['costo'] === null) errore("Inventario iniziale: manca il costo unitario di {$x['codice']}" . ($x['lotto'] !== '' ? " ({$x['lotto']})" : '') . '.');
     foreach ($D as $x) { if ($x['contata'] === null && $i['tipo'] === 'iniziale') continue; $d = $x['contata'] === null ? -$x['teorica'] : $x['differenza']; if (abs($d) < 0.0005) continue;
         $r = ['articolo_id' => $x['articoloId'], 'um' => $x['um'], 'quantita' => abs($d), 'lotto_codice' => $x['lotto'], 'note' => $x['contata'] === null ? 'non trovato al conteggio' : 'contati ' . rtrim(rtrim(number_format($x['contata'], 3, ',', ''), '0'), ',')];
@@ -163,12 +166,14 @@ function inv_conferma(array $u, array $i): array
 }
 function inv_json(array $i): array
 {
-    $R = db()->query('SELECT r.*, a.codice, a.descrizione FROM mag_inventario_righe r JOIN articoli a ON a.id = r.articolo_id WHERE r.inventario_id = ' . (int)$i['id'] . ' ORDER BY r.id DESC')->fetchAll();
+    $R = db()->query('SELECT r.*, a.codice, a.descrizione' . (colonna_esiste('mag_inventario_righe', 'indizio_id') ? ", (SELECT CONCAT(id, '|', IF(testo <> '', testo, letto)) FROM art_indizi WHERE id = r.indizio_id) ind" : ", NULL ind")
+        . ' FROM mag_inventario_righe r LEFT JOIN articoli a ON a.id = r.articolo_id WHERE r.inventario_id = ' . (int)$i['id'] . ' ORDER BY r.articolo_id IS NULL DESC, r.id DESC')->fetchAll();   // v335: anche i pezzi da riconoscere
     $md = fn($x) => $x ? (string)db()->query("SELECT CONCAT(t.codice, ' ', h.anno, '/', h.numero) FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.id = " . (int)$x)->fetchColumn() : '';
     return ['id' => (int)$i['id'], 'data' => $i['data'], 'luogoTipo' => $i['luogo_tipo'], 'luogoId' => (int)$i['luogo_id'], 'luogo' => inv_luogo($i), 'tipo' => $i['tipo'], 'stato' => $i['stato'], 'note' => $i['note'],
         'creato' => $i['creato'], 'creatoDa' => $i['creato_da'], 'confermatoIl' => $i['confermato_il'], 'confermatoDa' => $i['confermato_da'],
         'rettPiu' => ['id' => (int)($i['rett_piu_id'] ?? 0), 'numero' => $md($i['rett_piu_id'])], 'rettMeno' => ['id' => (int)($i['rett_meno_id'] ?? 0), 'numero' => $md($i['rett_meno_id'])],
-        'confronto' => inv_confronto($i), 'conteggi' => array_map(fn($r) => ['id' => (int)$r['id'], 'articolo' => $r['codice'] . ' · ' . $r['descrizione'], 'lotto' => $r['lotto_codice'], 'quantita' => (float)$r['quantita'],
+        'confronto' => inv_confronto($i), 'daRiconoscere' => count(array_filter($R, fn($r) => $r['articolo_id'] === null)),
+        'conteggi' => array_map(fn($r) => ['id' => (int)$r['id'], 'articolo' => $r['articolo_id'] !== null ? $r['codice'] . ' · ' . $r['descrizione'] : '❓ da riconoscere: ' . (explode('|', (string)$r['ind'], 2)[1] ?? '') . ' (indizio ' . explode('|', (string)$r['ind'])[0] . ')', 'indizioId' => (int)($r['indizio_id'] ?? 0), 'lotto' => $r['lotto_codice'], 'quantita' => (float)$r['quantita'],
             'costo' => $r['costo_unitario'] === null ? null : (float)$r['costo_unitario'], 'nota' => $r['nota'], 'origine' => $r['origine'], 'contatoIl' => $r['contato_il'], 'contatoDa' => $r['contato_da']], $R)];
 }
 /** Inventari aperti (per l'app). */

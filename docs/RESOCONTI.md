@@ -2,6 +2,21 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v335 — 11/12/2026 — Riconoscere gli articoli: foto e descrizioni validate dall'ufficio tecnico, pezzi da riconoscere in inventario (app 1.31.0)
+
+- **Indizi sugli articoli**: foto del pezzo, foto dell'etichetta (con quello che l'IA ci ha letto), descrizioni e codici letti. Arrivano da:
+  - app, «📷 Segnala un articolo» (nuova funzione dell'app «Segnala un articolo», da dare ai ruoli): foto, due parole, codice a barre, articolo se lo si sa;
+  - ricerche dell'articolo nelle richieste d'acquisto (gestionale e app): la foto e le parole di chi sceglie un articolo valgono subito per le ricerche e vanno in coda;
+  - inventario nell'app: «❓ Non so cos'è: fotografalo e contalo».
+- **Magazzino › Riconoscere gli articoli** (funzione «Articoli: validare e abbinare…», per l'ufficio tecnico):
+  - «Da abbinare» (manca l'articolo) e «Da validare» (articolo scelto da chi cercava);
+  - si abbina cercando l'articolo o con «🤖 Proponi»; si conferma uno per uno o a gruppi; si scarta con il motivo (le parole imparate smettono di valere).
+  - Alla conferma: il testo diventa parola che il programma riconosce, il codice diventa codice dell'articolo (del fornitore se indicato), le foto diventano **foto di riferimento**.
+- **Foto di riferimento**: accanto ai candidati nelle ricerche (gestionale e app) e nella scheda dell'articolo («Foto e descrizioni di riferimento»).
+- **«🤖 Confronta le foto»**: compare solo se la ricerca con la foto non ha trovato un articolo sicuro; l'IA confronta la foto con quelle di riferimento dei candidati (al massimo 5) e propone quello uguale.
+- **Inventario**: i pezzi da riconoscere si contano; l'inventario non si conferma finché l'ufficio tecnico non li ha abbinati; all'abbinamento il conteggio passa sull'articolo.
+- Prossime fasi (da fare): articoli creati solo dagli acquisti con i simili e le foto davanti; indizi anche da prestazioni, DDT e furgone; avviso se codice letto e articolo non coincidono.
+
 ## v334 — 11/12/2026 — Prestazioni dalle ore di Project; segno degli importi di Project
 
 - **Prestazioni gennaio–ottobre 2026 dalle ore di Project**: una prestazione per cantiere e giorno, con le ore delle persone e dei mezzi o attrezzature, solo se cantiere (Strade), persona e mezzo sono collegati per codice Project e le ore sono tra 0 e 24. Numerazione normale, descrizione «Ore da Project».

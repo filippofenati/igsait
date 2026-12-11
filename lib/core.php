@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 203;
+const SCHEMA_VERSIONE = 204;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v334';
+const VERSIONE_WEB = 'v335';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -362,6 +362,7 @@ const FUNZIONI_STRADE = [
     'str_hr'          => ['Personale: selezione e assunzioni (richieste, candidati, proposte, lettere di assunzione, modelli e moduli)', 'sezione'],
     'str_hr_autorizza' => ['Personale: autorizzare proposte e assunzioni come datore di lavoro (con la propria firma)', 'azione'],
     'str_magazzino'   => ['Magazzini: BT (magazzino → mezzo), carichi, resi e giacenze', 'sezione'],
+    'art_indizi'      => ['Articoli: validare e abbinare le foto, le descrizioni e i codici segnalati per riconoscere gli articoli, anche i pezzi da riconoscere dell\'inventario (ufficio tecnico)', 'sezione'],
     'acq_ricevimento' => ['Acquisti: anomalie del ricevimento merce e non conformità dei fornitori (caso della P05, PEC, misure, chiusura) e qualifica dei fornitori', 'azione'],
     'mag_chiusura' => ['Amministrazione: registro di magazzino e chiusura dell\'anno di magazzino (dopo la chiusura i documenti dell\'anno non si cambiano)', 'azione'],
     'sgi_nc' => ['Qualità (SGI): avvisi sulle non conformità dei fornitori contestate e valutazione dei fornitori', 'azione'],
@@ -397,6 +398,7 @@ const FUNZIONI_STRADE = [
     'app_sicurezza'      => ['App IGSA lavoro: schede «3 minuti per la sicurezza» e checklist a inizio e fine lavoro', 'app'],
     'app_anomalie'       => ['App IGSA lavoro: segnalare un problema a un mezzo o a un\'attrezzatura', 'app'],
     'app_magazzino'      => ['App IGSA lavoro: magazzino (liste di prelievo e carico del furgone, liste di rientro e scarico del furgone, mancanze, lettura dei codici)', 'app'],
+    'app_articoli'       => ['App IGSA lavoro: «📷 Segnala un articolo» (foto del pezzo e dell\'etichetta, descrizione, codice letto) per aiutare a riconoscere gli articoli; li valida l\'ufficio tecnico', 'app'],
     'app_inventario'     => ['App IGSA lavoro: conteggi degli inventari di magazzino aperti (ricerca dell\'articolo, quantità, codice punzonato)', 'app'],
     'app_rda'            => ['App IGSA lavoro: richieste d\'acquisto dal telefono, con la ricerca degli articoli (anche con la foto dell\'etichetta); serve anche il permesso «Richieste d\'acquisto» in modifica', 'app'],
     'app_visite'         => ['App IGSA lavoro: visite di sicurezza in cantiere (squadre del giorno, checklist del cantiere e dei mezzi, foto per voce, firme del preposto e dell\'ispettore)', 'app'],
@@ -2309,7 +2311,8 @@ require_once __DIR__ . '/dbstudio.php';
 require_once __DIR__ . '/prjsync.php';
 require_once __DIR__ . '/docaz.php';
 require_once __DIR__ . '/prjimporta.php';
-require_once __DIR__ . '/anprj.php';   // v331: analitica e ore di Project per l'avvio
+require_once __DIR__ . '/anprj.php';
+require_once __DIR__ . '/artindizi.php';   // v335: indizi per riconoscere gli articoli   // v331: analitica e ore di Project per l'avvio
 require_once __DIR__ . '/olprimanota.php';   // v330: prima nota verso Odoo (note spese)
 require_once __DIR__ . '/olmovimenti.php';   // v328: registrazioni da Odoo da attribuire all'analitica
 require_once __DIR__ . '/conversioni.php';   // v325: tabelle di conversione (Project, Odoo) e verifica della migrazione

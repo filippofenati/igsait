@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v335 — 11/12/2026 — Indizi per riconoscere gli articoli (schema 204, app 1.31.0)
+
+- lib/artindizi.php (nuovo): `art_indizi` (articolo FK RESTRICT, stato `ricerca|da_abbinare|da_validare|validato|scartato` con CHECK sull'articolo, fonte `ricerca|app|inventario`, testo, testo letto dall'IA, codice e formato, fornitore, parole imparate, chiamata IA, uuid unico); foto negli allegati (tipo `art_indizio`, descrizione `pezzo|etichetta`); `mag_inventario_righe.articolo_id` facoltativo + `indizio_id` FK con CHECK (uno dei due).
+- `ind_crea`, `ind_da_scelta` (da `art_scelta`), `ind_valida` (→ `art_sinonimi`, `cod_impara`, righe d'inventario), `ind_scarta` (toglie le parole imparate; vietato per i pezzi d'inventario aperti), `ind_foto_rif`/`ind_con_foto` (foto di riferimento = foto degli indizi validati), `ind_proponi`, `ind_confronta` (punto IA `art_confronta`), `ind_inventario`; API `ind_*`, `art_rif`, `art_ia_confronta`; app `app_art_indizio` (multipart, coda «indizio»), `app_art_confronta`, `app_ind_cerca`, `app_allegato` tipo `artFoto`.
+- lib/ia_articoli.php: `art_ia_trova` salva la foto della ricerca come indizio «ricerca», restituisce `indizioId`, foto dei candidati e `confronto`; `art_scelta` con `indizioId`.
+- lib/registro.php: confronto senza i pezzi da riconoscere, conferma bloccata finché ce ne sono, elenco dei conteggi con i pezzi da riconoscere.
+- Funzioni `art_indizi` (sezione) e `app_articoli` (app); vista `strindizi`; voci del collaudo.
+
 ### v334 — 11/12/2026 — Prestazioni dalle ore di Project (schema 203)
 
 - lib/anprj.php: `ap_203` crea `str_prest_prj` (riga di prestazione ↔ `manmov`/`mezmov` per ID, unici, FK RESTRICT); `ap_prest_importa` (gruppi cantiere-giorno, `gen_scrivi('prestazione')`, righe con `origine = 'project'`, senza `ore_prestazione_scrivi`, meteo e magazzino; blocchi di 300 per transazione); `ap_prest_bloccata` usata in `str_prestazione_scrivi`, `str_prestazione_elimina`, `pr_sposta_ammessa`.

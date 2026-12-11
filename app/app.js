@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.30.0";
+const VERSIONE = "1.31.0";
 const BASE = (window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
 const CAP = window.Capacitor || null;
 const NATIVO = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
@@ -262,7 +262,7 @@ async function sincronizza() {
   try {
     S.coda = await DB.tutti("coda");
     const da = S.coda.filter(x => x.stato !== "errore").sort((a, b) => a.quando.localeCompare(b.quando));
-    const ev = da.filter(x => x.tipo !== "magazzino" && x.tipo !== "inventario" && x.tipo !== "ddt" && x.tipo !== "anomalia" && x.tipo !== "foto" && x.tipo !== "spesa" && x.tipo !== "solcontrollo" && x.tipo !== "visita");
+    const ev = da.filter(x => x.tipo !== "magazzino" && x.tipo !== "inventario" && x.tipo !== "ddt" && x.tipo !== "anomalia" && x.tipo !== "foto" && x.tipo !== "spesa" && x.tipo !== "solcontrollo" && x.tipo !== "visita" && x.tipo !== "indizio");
     if (ev.length) {
       const r = await api("app_sync", { body: { eventi: ev.map(x => ({ uuid: x.uuid, tipo: x.tipo, quando: x.quando, ...x.dati })) } });
       for (const e of r.esiti) {
@@ -292,6 +292,12 @@ async function sincronizza() {
     }
     for (const x of da.filter(c => c.tipo === "magazzino")) {   // 1.27.0: carico e rientro del furgone
       try { const r = await api("app_mag_evadi", { body: { uuid: x.uuid, ...x.dati }, tempo: 60000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
+      catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
+    }
+    for (const x of da.filter(c => c.tipo === "indizio")) {   // 1.31.0: articolo segnalato (foto, descrizione, codice) o pezzo da riconoscere dell'inventario
+      const fd = new FormData(); fd.append("uuid", x.uuid); fd.append("dati", JSON.stringify(x.dati));
+      (x.pezzo || []).forEach((f, i) => fd.append("pezzo[]", f, `pezzo${i + 1}.jpg`)); (x.etichetta || []).forEach((f, i) => fd.append("etichetta[]", f, `etichetta${i + 1}.jpg`));
+      try { const r = await api("app_art_indizio", { form: fd, tempo: 120000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
       catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
     }
     for (const x of da.filter(c => c.tipo === "inventario")) {   // 1.26.0: conteggi d'inventario
@@ -377,6 +383,7 @@ function home() {
     ${ha("magazzino") ? `<button class="big chiaro" id="magb"><span class="ic">🏭</span>${esc(t("Magazzino"))}${(S.coda || []).some(x => x.tipo === "magazzino") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "magazzino").length} ${esc(t("da inviare"))}</small>` : ""}</button>` : ""}
     ${(st.inventari || []).length ? `<button class="big chiaro" id="invb"><span class="ic">📋</span>${esc(t("Inventario"))}${(S.coda || []).some(x => x.tipo === "inventario") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "inventario").length} ${esc(t("da inviare"))}</small>` : ""}</button>` : ""}
     ${st.ddtMagazzini ? `<button class="big chiaro" id="ddtb"><span class="ic">📦</span>${esc(t("DDT ricevuto"))}${(S.coda || []).some(x => x.tipo === "ddt") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "ddt").length} ${esc(t("da inviare"))}</small>` : ""}</button>` : ""}
+    ${ha("articoli") ? `<button class="big chiaro" id="indb"><span class="ic">📷</span>${esc(t("Segnala un articolo"))}${(S.coda || []).some(x => x.tipo === "indizio") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "indizio").length} ${esc(t("da inviare"))}</small>` : ""}</button>` : ""}
     ${ha("anomalie") ? `<button class="big chiaro" id="ano"><span class="ic">🔧</span>Problema a un mezzo o attrezzatura</button>` : ""}
     ${ha("visite") ? `<button class="big chiaro" id="vsb"><span class="ic">🦺</span>Visite in cantiere${(S.coda || []).some(x => x.tipo === "visita") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "visita").length} da inviare</small>` : ""}</button>` : ""}
     ${ha("sollevamento") ? `<button class="big chiaro" id="sol"><span class="ic">⛓️</span>Accessori di sollevamento${(S.coda || []).some(x => x.tipo === "solcontrollo") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "solcontrollo").length} da inviare</small>` : ""}</button>` : ""}
@@ -393,7 +400,7 @@ function home() {
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f };
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
-  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("ddtb", bl(ddtFlusso)); on("invb", bl(invFlusso)); on("magb", bl(() => magHome())); on("sol", bl(() => solVista())); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("pecb", bl(pecVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
+  on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("ddtb", bl(ddtFlusso)); on("invb", bl(invFlusso)); on("indb", bl(() => indFlusso())); on("magb", bl(() => magHome())); on("sol", bl(() => solVista())); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("pecb", bl(pecVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
   on("dimp", () => docImpVista()); on("vsb", bl(() => visiteVista())); on("rdab", bl(() => rdaVista())); on("org", bl(() => orgVista())); on("fit", bl(() => fiVista())); on("fir", bl(() => fiRefElenco())); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
@@ -1197,13 +1204,14 @@ function invScegli() {
 }
 async function invCerca(q) {
   const F = S.flusso; let L = []; if (q && q.length >= 2 && S.online) try { L = (await api("app_inv_cerca", { q: "&q=" + encodeURIComponent(q) })).articoli } catch (e) { }
-  vista(`<div class="card">${indietro()}<h1>📋 ${esc(F.inv.nome)}</h1><button class="big chiaro" id="scan">📷 ${esc(t("Leggi il codice"))}</button><input id="aq" placeholder="${esc(t("codice o descrizione dell'articolo"))}" value="${esc(q || "")}">
+  vista(`<div class="card">${indietro()}<h1>📋 ${esc(F.inv.nome)}</h1><button class="big chiaro" id="scan">📷 ${esc(t("Leggi il codice"))}</button><button class="big chiaro" id="igno">❓ ${esc(t("Non so cos'è: fotografalo e contalo"))}</button><input id="aq" placeholder="${esc(t("codice o descrizione dell'articolo"))}" value="${esc(q || "")}">
     ${!S.online ? `<p class="avv">${esc(t("Senza rete la ricerca non funziona: i conteggi già fatti partono quando torna la rete."))}</p>` : ""}
     <div class="risposte">${L.map(a => `<button class="big chiaro" data-a="${a.id}"><b>${esc(a.codice)}</b> ${esc(a.descrizione)}</button>`).join("")}</div>
     ${F.fatti.length ? `<h3>${esc(t("Contati adesso"))}</h3><p class="nota">${F.fatti.map(x => `${esc(x)}`).join("<br>")}</p>` : ""}</div>`);
   legaIndietro((S.stato.inventari || []).length > 1 ? invScegli : home);
   document.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { F.art = L.find(a => a.id === +b.dataset.a); invQta() });
   $("scan").onclick = () => codiceArticolo(a => { if (a.inventario === 0) { alert(`${a.codice}: ${t("non è nell'inventario.")}`); return invCerca() } F.art = a; invQta() }, () => invCerca());
+  $("igno").onclick = () => indFlusso({ inv: F.inv, testo: $("aq").value.trim() });
   const i = $("aq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); i.oninput = () => { clearTimeout(S.tAq); S.tAq = setTimeout(() => invCerca(i.value), 450) };
 }
 function invQta() {
@@ -2246,7 +2254,7 @@ function rdaForm(R) {
 function rdaTrova(i) {
   const F = S.rdaF; S.tr = S.tr && S.tr.i === i ? S.tr : { i, testo: i >= 0 ? F.righe[i].descrizione : "", ris: null, ia: null, risposte: [], foto: null };
   const T = S.tr, on = !!(S.iaInfo && S.iaInfo.art_trova && S.iaInfo.art_trova.attivo), I = T.ia;
-  const art = a => `<button class="scelta" data-sc="${a.id}"><b>${esc(a.descrizione)}</b><span class="nota">${esc(a.codice)} · ${esc(a.um || "")}${a.motivo ? "<br>" + (a.probabilita === "alta" ? "✅ " : a.probabilita === "media" ? "🟡 " : "⚪ ") + esc(a.motivo) : ""}</span></button>`;
+  const art = a => `<button class="scelta" data-sc="${a.id}">${a.foto ? `<img data-af="${a.foto}" alt="" style="float:right;height:54px;border-radius:6px;margin-left:6px">` : ""}<b>${esc(a.descrizione)}</b><span class="nota">${esc(a.codice)} · ${esc(a.um || "")}${a.motivo ? "<br>" + (a.probabilita === "alta" ? "✅ " : a.probabilita === "media" ? "🟡 " : "⚪ ") + esc(a.motivo) : ""}</span></button>`;
   vista(`<div class="card">${indietro(() => rdaForm(F), "◀ Richiesta")}<h1>Cosa ti serve?</h1>
     <p class="nota">Scrivilo come lo diresti in cantiere: misure, materiale, a cosa serve.</p>
     <textarea id="trT" rows="3">${esc(T.testo)}</textarea>
@@ -2256,7 +2264,9 @@ function rdaTrova(i) {
     ${I ? `<h3>🤖 Proposte</h3><p class="nota">Scegli tu quella giusta: l'IA non salva niente.</p>${I.letto ? `<p class="nota">Dalla foto: ${esc(I.letto)}</p>` : ""}
       ${I.proposte.map(art).join("") || `<p>${esc(I.messaggio || "Nessun articolo sembra quello giusto.")}</p>`}
       ${I.domande.map((q, n) => `<p><b>${esc(q.testo)}</b></p>${q.opzioni.map(o => `<button class="btn chiaro piccolo" data-q="${n}" data-o="${esc(o)}" style="margin:2px">${esc(o)}</button>`).join("")}`).join("")}
-      ${(I.altri || []).length ? `<details><summary class="nota">Altri articoli simili</summary>${I.altri.map(art).join("")}</details>` : ""}`
+      ${(I.altri || []).length ? `<details><summary class="nota">Altri articoli simili</summary>${I.altri.map(art).join("")}</details>` : ""}
+      ${I.confronto && T.foto && !T.conf ? `<button class="btn chiaro" id="trConf" style="margin-top:8px">🤖 ${esc(t("Confronta le foto"))}</button><p class="nota">${esc(t("Le parole non bastano: l'IA confronta la tua foto con le foto degli articoli."))}</p>` : ""}
+      ${T.conf ? `<h3>🤖 ${esc(t("Confronto delle foto"))}</h3>${T.conf.scelto ? art(T.conf.scelto) : `<p>${esc(T.conf.messaggio)}</p>`}${T.conf.altri.map(art).join("")}` : ""}`
       : T.ris ? `<h3>Trovati</h3>${T.ris.map(art).join("") || `<p class="nota">Niente con queste parole: prova con altre o chiedi aiuto all'IA.</p>`}` : ""}
     ${I || T.ris ? `<button class="btn chiaro" id="trNo" style="margin-top:10px">Nessuno va bene: tengo la mia descrizione</button>` : ""}</div>`);
   legaIndietro(() => rdaForm(F));
@@ -2269,17 +2279,20 @@ function rdaTrova(i) {
     try { const fd = new FormData(); fd.append("dati", JSON.stringify({ testo: T.testo, risposte: T.risposte })); if (T.foto) fd.append("foto", T.foto, "foto.jpg"); T.ia = await api("app_art_ia", { form: fd, tempo: 90000 }) }
     catch (e) { alert(e.message) } rdaTrova(i)
   };
-  if ($("trI")) $("trI").onclick = () => { T.risposte = []; ia() };
+  if ($("trI")) $("trI").onclick = () => { T.risposte = []; T.conf = null; ia() };
+  if ($("trConf")) $("trConf").onclick = async () => { const b = $("trConf"); b.disabled = true; b.textContent = "🤖 …";
+    try { const fd = new FormData(); fd.append("dati", JSON.stringify({ candidati: [...I.proposte, ...(I.altri || [])].map(z => z.id) })); fd.append("foto", T.foto, "foto.jpg"); T.conf = await api("app_art_confronta", { form: fd, tempo: 90000 }) } catch (e) { alert(e.message) } rdaTrova(i) };
+  artFotoCarica();
   const f = $("trF"); if (f) f.onchange = async () => { if (f.files[0]) { T.testo = testo(); T.foto = await riduci(f.files[0]); rdaTrova(i) } };
   document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => { T.risposte.push({ domanda: I.domande[+b.dataset.q].testo, risposta: b.dataset.o }); ia() });
   const metti = x => { if (i >= 0) F.righe[i] = { ...F.righe[i], ...x }; else F.righe.push({ qta: 1, note: "", ...x }); S.tr = null; rdaForm(F) };
   document.querySelectorAll("[data-sc]").forEach(b => b.onclick = async () => {
-    const id = +b.dataset.sc, a = [...(I ? I.proposte : []), ...(I && I.altri || []), ...(T.ris || [])].find(z => z.id === id);
-    try { await api("app_art_scelta", { body: { testo: testo(), articoloId: id, chiamataId: I ? I.chiamataId : 0 } }) } catch (e) { }
+    const id = +b.dataset.sc, a = [...(I ? I.proposte : []), ...(I && I.altri || []), ...(T.conf && T.conf.scelto ? [T.conf.scelto] : []), ...(T.conf ? T.conf.altri : []), ...(T.ris || [])].find(z => z.id === id);
+    try { await api("app_art_scelta", { body: { testo: testo(), articoloId: id, chiamataId: I ? I.chiamataId : 0, indizioId: I ? I.indizioId || 0 : 0 } }) } catch (e) { }
     metti({ articoloId: id, descrizione: a.descrizione, um: a.um || "" });
   });
   if ($("trNo")) $("trNo").onclick = async () => {
-    if (I && I.chiamataId) try { await api("app_art_scelta", { body: { testo: testo(), articoloId: 0, chiamataId: I.chiamataId } }) } catch (e) { }
+    if (I && I.chiamataId) try { await api("app_art_scelta", { body: { testo: testo(), articoloId: 0, chiamataId: I.chiamataId, indizioId: I.indizioId || 0 } }) } catch (e) { }
     const d = (I && I.descrizione) || testo(); if (!d) return alert("Scrivi la descrizione."); metti({ articoloId: 0, descrizione: d, um: "", note: "articolo da creare" });
   };
 }
@@ -2338,4 +2351,42 @@ function lavorazioniMancanti(B) {
     if (x.motivo === "altro" && !x.nota) return t("Lavorazioni eseguite: per «{v}» scrivi cosa è successo.", { v: x.descrizione });
   }
   return "";
+}
+
+/* ---------------- 1.31.0: «📷 Segnala un articolo» e pezzi da riconoscere dell'inventario: foto del pezzo e dell'etichetta, descrizione, codice letto; li valida l'ufficio tecnico ---------------- */
+async function artFotoCarica() {   // foto di riferimento degli articoli (img data-af), scaricate con il token del telefono
+  for (const im of document.querySelectorAll("img[data-af]")) { if (im.src) continue; const id = +im.dataset.af;
+    try { S.artFoto = S.artFoto || {}; if (!S.artFoto[id]) { const r = await api("app_allegato", { q: `&tipo=artFoto&id=${id}` }); S.artFoto[id] = URL.createObjectURL(await r.blob()) } im.src = S.artFoto[id] } catch (e) { im.remove() } }
+}
+function indFlusso(o = {}) { S.flusso = { prev: o.inv ? S.flusso : null, tipo: "indizio", pezzo: [], etichetta: [], testo: o.testo || "", codice: "", formato: "", art: null, inv: o.inv || null, quantita: "", nota: "", L: [] }; indVista() }
+function indVista() {
+  const F = S.flusso, inv = !!F.inv;
+  const torna = () => { S.flusso = F.prev; invCerca() };
+  vista(`<div class="card">${indietro(inv ? torna : home)}<h1>${inv ? "❓ " + esc(t("Pezzo da riconoscere")) : "📷 " + esc(t("Segnala un articolo"))}</h1>
+    <p class="nota">${esc(inv ? t("Fotografa il pezzo e, se c'è, l'etichetta, scrivi cos'è e quanti sono: l'ufficio tecnico lo abbina all'articolo giusto prima di chiudere l'inventario.") : t("Foto del pezzo e dell'etichetta e due parole: servono a riconoscere l'articolo nelle ricerche. Le controlla l'ufficio tecnico."))}</p>
+    <label class="big chiaro" style="display:block;text-align:center">📷 ${esc(t("Foto del pezzo"))} ${F.pezzo.length ? "(" + F.pezzo.length + ") ✔" : ""}<input type="file" accept="image/*" capture="environment" id="fP" hidden></label>
+    <label class="big chiaro" style="display:block;text-align:center">🏷️ ${esc(t("Foto dell'etichetta"))} ${F.etichetta.length ? "(" + F.etichetta.length + ") ✔" : ""}<input type="file" accept="image/*" capture="environment" id="fE" hidden></label>
+    <h3>${esc(t("Cos'è"))}</h3><textarea id="iT" rows="2" placeholder="${esc(t("es. lampeggiante giallo a LED con staffa"))}">${esc(F.testo)}</textarea>
+    <button class="btn chiaro" id="iC">📷 ${esc(t("Leggi il codice a barre"))}</button>${F.codice ? `<p class="nota">${esc(t("Codice letto"))}: <b class="no-tr">${esc(F.codice)}</b></p>` : ""}
+    ${inv ? `<h3>${esc(t("Quantità contata"))}</h3><input id="iQ" inputmode="decimal" style="font-size:26px;text-align:center" value="${esc(F.quantita)}">` : `
+      <h3>${esc(t("Sai già qual è l'articolo? (facoltativo)"))}</h3>${F.art ? `<p><b>${esc(F.art.codice)}</b> ${esc(F.art.descrizione)} <button class="btn chiaro piccolo" id="iX">✕</button></p>` : `<input id="iA" placeholder="${esc(t("codice o descrizione"))}"><div class="risposte">${F.L.map(a => `<button class="scelta" data-ia="${a.id}">${a.foto ? `<img data-af="${a.foto}" alt="" style="float:right;height:48px;border-radius:6px">` : ""}<b>${esc(a.codice)}</b> ${esc(a.descrizione)}</button>`).join("")}</div>`}`}
+    <h3>${esc(t("Nota"))}</h3><input id="iN" placeholder="${esc(t(inv ? "es. scaffale B" : "dove l'hai trovato, per cosa si usa"))}" value="${esc(F.nota)}">
+    <button class="big verde" id="iS">${esc(t("Invia"))}</button></div>`);
+  legaIndietro(inv ? torna : home); artFotoCarica();
+  const leggi = () => { F.testo = $("iT").value.trim(); F.nota = $("iN").value.trim(); if ($("iQ")) F.quantita = $("iQ").value.trim() };
+  const foto = (id, k) => { const f = $(id); f.onchange = async () => { if (f.files[0]) { leggi(); F[k].push(await riduci(f.files[0])); indVista() } } }; foto("fP", "pezzo"); foto("fE", "etichetta");
+  $("iC").onclick = async () => { leggi(); const c = await leggiCodice(); if (c) { F.codice = c.testo; F.formato = c.formato || "";
+    if (!inv && S.online) try { const r = await api("app_cod_leggi", { q: "&codice=" + encodeURIComponent(c.testo) }); if (r.tipo === "articolo") F.art = r } catch (e) { } } indVista() };
+  if ($("iX")) $("iX").onclick = () => { leggi(); F.art = null; indVista() };
+  if ($("iA")) { const q = $("iA"); q.oninput = () => { clearTimeout(S.tIa); S.tIa = setTimeout(async () => { if (q.value.trim().length < 2 || !S.online) return; leggi(); try { F.L = (await api("app_ind_cerca", { q: "&q=" + encodeURIComponent(q.value.trim()) })).articoli } catch (e) { } indVista(); const n = $("iA"); if (n) { n.value = q.value; n.focus() } }, 500) } }
+  document.querySelectorAll("[data-ia]").forEach(b => b.onclick = () => { leggi(); F.art = F.L.find(a => a.id === +b.dataset.ia); indVista() });
+  $("iS").onclick = async () => { leggi();
+    if (!F.pezzo.length && !F.etichetta.length && !F.testo && !F.codice) return alert(t("Fai almeno una foto o scrivi due parole."));
+    const q = F.quantita.replace(",", "."); if (inv && (q === "" || isNaN(+q) || +q < 0)) { $("iQ").focus(); return alert(t("Scrivi la quantità contata.")) }
+    $("iS").disabled = true;
+    await accoda({ tipo: "indizio", quando: new Date().toISOString(), pezzo: F.pezzo, etichetta: F.etichetta,
+      dati: { testo: F.testo, codice: F.codice, formato: F.formato, articoloId: F.art ? F.art.id : 0, inventarioId: inv ? F.inv.id : 0, quantita: inv ? +q : 0, nota: F.nota } });
+    sincronizza();
+    if (inv) { F.prev.fatti.unshift(`❓ ${F.testo || t("pezzo da riconoscere")}: ${q.replace(".", ",")}`); torna() }
+    else { alert(t("Grazie: la segnalazione parte appena c'è rete e la controlla l'ufficio tecnico.")); home() } };
 }

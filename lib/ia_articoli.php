@@ -103,7 +103,7 @@ function art_candidati(int $az, string $testo, int $lim = 60, array $escludi = [
     return $O;
 }
 /** Scelta dell'utente (clic): impara le parole usate e la segna accanto alla chiamata all'IA. */
-function art_scelta(array $u, int $az, string $testo, int $art, int $chiamata = 0): void
+function art_scelta(array $u, int $az, string $testo, int $art, int $chiamata = 0, int $indizio = 0): void
 {
     $n = mb_substr(art_norm($testo), 0, 200);
     if ($art) { $st = db()->prepare('SELECT descrizione FROM articoli WHERE id = ? AND azienda_id = ?'); $st->execute([$art, $az]); $d = $st->fetchColumn(); if ($d === false) errore('Articolo non trovato.');
@@ -111,11 +111,12 @@ function art_scelta(array $u, int $az, string $testo, int $art, int $chiamata = 
             ON DUPLICATE KEY UPDATE volte = volte + 1, ultimo = VALUES(ultimo), ultimo_da = VALUES(ultimo_da)')->execute([$az, $n, $art, mb_substr($u['username'], 0, 60)]);
         ia_scelta($chiamata, $u, "articolo $art: $d"); }
     else ia_scelta($chiamata, $u, 'nessuno: descrizione libera');
+    if (function_exists('ind_da_scelta')) ind_da_scelta($az, $indizio, trim($testo), $art, $art && mb_strlen($n) >= 3 ? $n : '', $chiamata, $u['username']);   // v335: indizio da validare per l'ufficio tecnico
 }
 
 /* ---------------- IA: trovare l'articolo (pulsante) ---------------- */
 /** $foto: [mime, base64] facoltativa. $risposte: [[domanda, risposta]]. */
-function art_ia_trova(array $u, int $az, string $testo, array $risposte, ?array $foto): array
+function art_ia_trova(array $u, int $az, string $testo, array $risposte, ?array $foto, bool $salva = true): array
 {
     $testo = trim($testo); $letto = '';
     if ($foto && mb_strlen($testo) < 4) {   // solo la foto: prima si legge etichetta o pezzo, poi si cercano i candidati
@@ -125,8 +126,11 @@ function art_ia_trova(array $u, int $az, string $testo, array $risposte, ?array 
         if ($letto === '') errore('Dalla foto non si capisce: scrivi due parole su cosa ti serve.');
     }
     $cerca = trim($testo . ' ' . $letto . ' ' . implode(' ', array_map(fn($x) => (string)($x[1] ?? ''), $risposte)));
+    // v335: la foto della ricerca si tiene come indizio (fuori dalla coda finché non si sceglie l'articolo); con le risposte alle domande è la stessa ricerca
+    $iid = 0; if ($salva && $foto && function_exists('ind_crea') && tabella_esiste('art_indizi') && !empty($_FILES['foto']) && !$risposte)
+        $iid = ind_crea($az, ['testo' => $testo, 'letto' => $letto, 'fonte' => 'ricerca', 'stato' => 'ricerca'], [[$_FILES['foto'], 'pezzo']], $u['username']);
     $C = art_candidati($az, $cerca, 60, [], true);
-    if (!$C) return ['proposte' => [], 'domande' => [], 'nessuno' => 1, 'letto' => $letto, 'messaggio' => 'Nell\'anagrafica non c\'è niente di simile: la riga resta con la tua descrizione e l\'articolo lo crea l\'ufficio acquisti.', 'chiamataId' => 0];
+    if (!$C) return ['proposte' => [], 'domande' => [], 'nessuno' => 1, 'letto' => $letto, 'messaggio' => 'Nell\'anagrafica non c\'è niente di simile: la riga resta con la tua descrizione e l\'articolo lo crea l\'ufficio acquisti.', 'chiamataId' => 0, 'indizioId' => $iid, 'confronto' => 0];
     $el = implode("\n", array_map(fn($a) => "{$a['id']} | {$a['descrizione']} | um {$a['um']} | {$a['tipo']} | cod. {$a['codice']}", $C));
     $sys = "Sei un magazziniere esperto di cantieri stradali e autostradali (segnaletica, barriere, manutenzione del verde, mezzi e attrezzature). Un capo cantiere descrive con parole sue l'articolo che gli serve; tu scegli SOLO tra i candidati dell'anagrafica elencati (id | descrizione | unità | tipo | codice). Non inventare articoli né id. Rispondi SOLO con JSON:
 {\"proposte\": [{\"id\": numero, \"motivo\": \"perché corrisponde, in poche parole semplici\", \"probabilita\": \"alta|media|bassa\"}] (al massimo 5, in ordine, solo se plausibili),
@@ -148,7 +152,10 @@ Scrivi in italiano semplice, senza termini tecnici del programma.\n\n" . art_reg
     $desc = mb_substr((string)($o['descrizione'] ?? ''), 0, 200); $aggiunte = $desc !== '' ? ia_parole_aggiunte($desc, $msg) : [];
     if ($aggiunte) $desc = '';   // descrizione proposta con parole non dette dall'utente: scartata (PR-19)
     $altri = array_slice(array_values(array_filter($C, fn($a) => !isset($P[$a['id']]))), 0, 8);   // per scegliere a mano se le proposte non vanno
-    return ['proposte' => array_values($P), 'domande' => count($risposte) >= 2 ? [] : $D, 'nessuno' => $P ? 0 : 1, 'letto' => $letto,
+    $PP = array_values($P); if (function_exists('ind_con_foto')) { $PP = ind_con_foto($az, $PP); $altri = ind_con_foto($az, $altri); }   // v335: foto di riferimento accanto ai candidati
+    // «🤖 Confronta le foto» solo se c'è la foto, nessuna proposta è sicura e qualche candidato ha una foto di riferimento
+    $conf = $foto && !array_filter($PP, fn($a) => $a['probabilita'] === 'alta') && array_filter(array_merge($PP, $altri), fn($a) => !empty($a['foto'])) ? 1 : 0;
+    return ['proposte' => $PP, 'indizioId' => $iid, 'confronto' => $conf, 'domande' => count($risposte) >= 2 ? [] : $D, 'nessuno' => $P ? 0 : 1, 'letto' => $letto,
         'descrizione' => $desc, 'scartato' => $aggiunte ? 'La descrizione proposta conteneva parole che non hai scritto (' . implode(', ', $aggiunte) . '): non la mostro.' : '', 'altri' => $altri,
         'chiamataId' => (int)$r['uso']['id'], 'costo' => $r['uso']['costo']];
 }
@@ -197,13 +204,13 @@ function art_ia_api(string $a): void
         case 'ia_info':
             richiedi(); json_out(['punti' => ia_info()]);
         case 'art_cerca':   // ricerca del programma, senza IA
-            richiedi_perm('rda', 'L'); json_out(['articoli' => art_candidati($az, (string)($_GET['q'] ?? ''), 15, [], true)]);
+            richiedi_perm('rda', 'L'); $L = art_candidati($az, (string)($_GET['q'] ?? ''), 15, [], true); json_out(['articoli' => function_exists('ind_con_foto') ? ind_con_foto($az, $L) : $L]);
         case 'art_ia_trova':
             $u = richiedi_perm('rda', 'M'); $in = art_input();
             $ris = array_values(array_filter(array_map(fn($x) => [mb_substr((string)($x['domanda'] ?? ''), 0, 200), mb_substr((string)($x['risposta'] ?? ''), 0, 100)], (array)($in['risposte'] ?? [])), fn($x) => $x[1] !== ''));
             json_out(['ok' => true] + art_ia_trova($u, $az, mb_substr((string)($in['testo'] ?? ''), 0, 300), array_slice($ris, 0, 2), art_foto_input()));
         case 'art_scelta':
-            $u = richiedi_perm('rda', 'M'); $in = input(); art_scelta($u, $az, (string)($in['testo'] ?? ''), (int)($in['articoloId'] ?? 0), (int)($in['chiamataId'] ?? 0)); json_out(['ok' => true]);
+            $u = richiedi_perm('rda', 'M'); $in = input(); art_scelta($u, $az, (string)($in['testo'] ?? ''), (int)($in['articoloId'] ?? 0), (int)($in['chiamataId'] ?? 0), (int)($in['indizioId'] ?? 0)); json_out(['ok' => true]);
         case 'art_ia_doppioni':
             $u = richiedi_acq('M'); json_out(['ok' => true] + art_ia_doppioni($u, $az, input()));
         case 'ia_scelta':   // scelta dopo una proposta che non passa da art_scelta (doppioni)

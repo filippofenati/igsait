@@ -228,6 +228,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 197) { md_197($pdo); fp_vista($pdo); cv_197($pdo, $T); }   // v326: tipi delle fatture di Project (VI, VF, … FA, FP, …), conversione dei tipi
     if ($v < 198) olm_tabelle($pdo, $T);
     if ($v < 199) md_199($pdo);
+    if ($v < 204) ind_tabelle($pdo, $T);   // v335: indizi per riconoscere gli articoli (foto, descrizioni, codici) e pezzi da riconoscere dell'inventario
     if ($v < 203) ap_203($pdo, $T);   // v334: legame righe di prestazione ↔ ore di Project
     if ($v < 202) ap_202($pdo, $T);   // v332: frontiera voci e centri Project → analitica, movimenti di Project, testate «project»
     if ($v < 201) ap_201($pdo);   // v331: analitica e ore di Project nella copia (registrazioni dal 2025)
@@ -549,6 +550,7 @@ const ALL_PROPRIETARI = [
     'str_hr_lettera' => ['SELECT o.azienda_id FROM str_hr_lettere o WHERE o.id = x.ref_id', 'strade'],
     'str_hr_firma' => ['SELECT MIN(o.azienda_id) FROM utenti_aziende o WHERE o.utente_id = x.ref_id', 'strade'],
     'str_prog' => ['SELECT o.azienda_id FROM str_prog_squadre o WHERE o.id = x.ref_id', 'strade'], 'str_anomalia' => ['SELECT o.azienda_id FROM str_anomalie o WHERE o.id = x.ref_id', 'strade'],
+    'art_indizio' => ['SELECT o.azienda_id FROM art_indizi o WHERE o.id = x.ref_id', null],   // v335: foto degli indizi sugli articoli
     'str_mezzo' => ['SELECT o.azienda_id FROM mezzi o WHERE o.id = x.ref_id', null], 'mz_modello' => ['SELECT o.azienda_id FROM mezzi_modelli o WHERE o.id = x.ref_id', 'strade'], 'str_segn' => ['SELECT o.azienda_id FROM str_segn_doc o WHERE o.id = x.ref_id', 'strade'], 'mag_lotto' => ['SELECT o.azienda_id FROM mag_lotti o WHERE o.id = x.ref_id', 'strade'], 'mag_arrivo' => ['SELECT o.azienda_id FROM mag_arrivi o WHERE o.id = x.ref_id', 'strade'],
     'ns_spesa' => ['SELECT h.azienda_id FROM md_righe o JOIN md_teste h ON h.id = o.testa_id WHERE o.id = x.ref_id', 'col', 'SELECT h.divisione_id FROM md_righe o JOIN md_teste h ON h.id = o.testa_id WHERE o.id = x.ref_id'],
     'str_segn_img' => ['SELECT d.azienda_id FROM str_segn_righe o JOIN str_segn_doc d ON d.id = o.doc_id WHERE o.id = x.ref_id', 'strade'],

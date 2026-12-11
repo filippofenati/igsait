@@ -66,6 +66,8 @@ Si uniforma **la base dati**, non le funzioni né le visibilità: i funzionament
 
 - Avvio-3 (v334, schema 203): legame righe di prestazione ↔ ore di Project (`str_prest_prj`). ✔
 
+- Articoli-1 (v335, schema 204): indizi per riconoscere gli articoli (`art_indizi`, allegati `art_indizio`), pezzi da riconoscere dell'inventario (`mag_inventario_righe.indizio_id`). ✔
+
 ## Fase 1 — anagrafiche
 
 Struttura di arrivo:
