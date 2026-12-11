@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v344 — 11/12/2026 — Tipi di conto del database di destinazione
+
+- lib/odoomig.php: `om_tipi_target` (selezione di `account.account.account_type` letta dal database), `OM_TIPI_RIPIEGO` nelle proposte di `om_conti`, `om_salva` valida il tipo sul database, `om_dati.tipiConto` con i soli tipi del database.
+
 ### v343 — 11/12/2026 — Giornali della migrazione parametrizzati
 
 - lib/odoomig.php: `om_giornali` (giornali del database di destinazione), `om_registri` con proposte dai giornali presenti per tipo e codice, giornali di servizio `_PN` e `_APE` (`OM_GIORNALI_SERVIZIO`) nelle decisioni dei registri; `om_giornale_servizio`; `movimenti` e quadrature usano i giornali scelti (prima `MISC`/`APE` fissi); `om_somme_conti` per `read_group` di Odoo 17-18 e 19+. `om_salva` valida le decisioni dei registri (codice da 1 a 5 caratteri, usa/crea/ignora; i giornali di servizio non si possono ignorare). `om_dati` tipo registro con `giornali`.

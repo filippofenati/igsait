@@ -98,13 +98,24 @@ function om_tipo_conto(array $d): array
     if ($s === '0410') return ['income', 'variazioni delle rimanenze e lavori interni', 1];
     return [null, 'mastro non riconosciuto dalle regole', 1];
 }
+/** v344: tipi di conto che il database di destinazione accetta (variano con la versione di Odoo: «Altri costi e oneri» c'è solo dalla 19). */
+function om_tipi_target(): array
+{
+    static $T = null; if ($T !== null) return $T;
+    try { om_odoo(); $F = odoo_exec('account.account', 'fields_get', [['account_type']], ['attributes' => ['selection']]);
+        $T = []; foreach ((array)($F['account_type']['selection'] ?? []) as $x) $T[(string)$x[0]] = OM_TIPI_CONTO[(string)$x[0]] ?? (string)$x[1]; } catch (Throwable $e) { $T = []; }
+    return $T;
+}
+/** v344: se il tipo proposto non c'è nella versione di Odoo di destinazione, il tipo più vicino che c'è. */
+const OM_TIPI_RIPIEGO = ['expense_other' => 'expense', 'income_other' => 'income', 'expense_direct_cost' => 'expense', 'asset_prepayments' => 'asset_current', 'liability_credit_card' => 'liability_current'];
 function om_conti(int $az): array
 {
-    $D = om_decisioni($az, 'conto'); $G = []; $O = [];
+    $D = om_decisioni($az, 'conto'); $G = []; $O = []; $TT = om_tipi_target();
     foreach (om_righe('conti') as $d) if (om_livello((string)$d['CODICE']) < 5) $G[(string)$d['CODICE']] = (string)$d['DESCRIZION'];
     foreach (om_righe('conti') as $d) {
         $c = (string)$d['CODICE']; if (om_livello($c) < 5) continue;
         [$tipo, $perche, $dubbio] = om_tipo_conto($d);
+        if ($tipo && $TT && !isset($TT[$tipo]) && isset(OM_TIPI_RIPIEGO[$tipo], $TT[OM_TIPI_RIPIEGO[$tipo]])) { $perche .= ' · in questa versione di Odoo il tipo «' . OM_TIPI_CONTO[$tipo] . '» non c\'è: ' . OM_TIPI_CONTO[OM_TIPI_RIPIEGO[$tipo]]; $tipo = OM_TIPI_RIPIEGO[$tipo]; }
         $p = ['azione' => $tipo ? 'crea' : 'ignora', 'codice' => $c, 'nome' => trim((string)$d['DESCRIZION']), 'tipo' => $tipo, 'riconciliabile' => in_array($tipo, ['asset_receivable', 'liability_payable'], true) ? 1 : 0];
         $O[] = ['codice' => $c, 'descrizione' => trim((string)$d['DESCRIZION']), 'mastro' => $G[substr($c, 0, 6) . '00000'] ?? '', 'sottomastro' => $G[substr($c, 0, 8) . '000'] ?? '',
             'tipoProject' => (string)($d['TIPOCONTO'] ?? ''), 'nascosto' => !empty($d['NASCOSTO']) ? 1 : 0, 'proposta' => $p, 'perche' => $perche, 'dubbio' => $dubbio] + om_stato($D[$c] ?? null, $p, $dubbio);
@@ -864,7 +875,7 @@ function om_salva(int $az, string $tipo, array $righe, string $chi): int
         $dec = $r['decisione'] ?? null;
         if ($tipo === 'conto' && is_array($dec) && trim((string)($dec['odooCodice'] ?? '')) !== '')   // v324: abbinato a un conto che c'è già in Odoo (non si crea); v341: solo il codice
             $dec = ['azione' => 'usa', 'codice' => $c, 'odooCodice' => mb_substr(trim((string)$dec['odooCodice']), 0, 40), 'nome' => mb_substr(trim((string)($dec['nome'] ?? $ok[$c]['descrizione'])), 0, 120), 'tipo' => null];
-        elseif ($tipo === 'conto' && is_array($dec)) { $t = (string)($dec['tipo'] ?? ''); if ($t !== '' && !isset(OM_TIPI_CONTO[$t])) errore("Tipo di conto non valido per $c.");
+        elseif ($tipo === 'conto' && is_array($dec)) { $t = (string)($dec['tipo'] ?? ''); $TT = om_tipi_target(); if ($t !== '' && !isset(($TT ?: OM_TIPI_CONTO)[$t])) errore("Tipo di conto non valido per $c" . ($TT ? ' in questo database Odoo.' : '.'));
             $dec = ['azione' => $t === '' ? 'ignora' : 'crea', 'codice' => $c, 'nome' => mb_substr(trim((string)($dec['nome'] ?? $ok[$c]['descrizione'])), 0, 120) ?: $ok[$c]['descrizione'], 'tipo' => $t ?: null,
                 'riconciliabile' => in_array($t, ['asset_receivable', 'liability_payable'], true) || !empty($dec['riconciliabile']) ? 1 : 0]; }
         elseif ($tipo === 'registro' && is_array($dec)) { $az0 = (string)($dec['azione'] ?? '');   // v343: giornale per codice (usa uno esistente o crea), mai il numero interno
@@ -899,7 +910,7 @@ function om_api(string $a): void
             $cfg = ['url' => impostazione('odoo_mig_url', ''), 'db' => impostazione('odoo_mig_db', ''), 'utente' => impostazione('odoo_mig_utente', ''), 'chiave' => impostazione('odoo_mig_chiave', '') !== '',
                 'controllo' => is_array($K) && ($K['destinazione'] ?? '') === om_destinazione() ? $K : null];   // v341: il controllo vale solo per la destinazione attuale
             $creati = []; if ($cfg['db'] !== '' && tabella_esiste('odoo_mig_rif')) { $st = db()->prepare('SELECT tipo, COUNT(*) FROM odoo_mig_rif WHERE db = ? GROUP BY tipo'); $st->execute([$cfg['db']]); $creati = array_map('intval', $st->fetchAll(PDO::FETCH_KEY_PAIR)); }
-            if ($t === '') json_out(['cfg' => $cfg, 'tipi' => OM_TIPI, 'tipiConto' => OM_TIPI_CONTO, 'riepilogo' => $cfg['url'] && $cfg['db'] && $cfg['utente'] && $cfg['chiave'] ? om_riepilogo($az) : null, 'creati' => (object)$creati]);
+            if ($t === '') json_out(['cfg' => $cfg, 'tipi' => OM_TIPI, 'tipiConto' => ($cfg['url'] && $cfg['chiave'] ? om_tipi_target() : []) ?: OM_TIPI_CONTO, 'riepilogo' => $cfg['url'] && $cfg['db'] && $cfg['utente'] && $cfg['chiave'] ? om_riepilogo($az) : null, 'creati' => (object)$creati]);
             if ($t === 'quadra') json_out(om_quadrature());
             if (!isset(OM_TIPI[$t])) errore('Tipo non valido.');
             if ($t === 'registro') { try { json_out(['righe' => om_elenco($az, 'registro'), 'giornali' => om_giornali()]); } catch (RuntimeException $e) { errore($e->getMessage()); } }   // v343

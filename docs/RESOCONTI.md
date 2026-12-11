@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v344 — 11/12/2026 — Migrazione: tipi di conto secondo la versione di Odoo di destinazione
+
+- Primo giro della migrazione in igsa-dev (Qtnova): **822 conti creati**, 3 conti di riepilogo non portati.
+- 18 conti (mastri 040580–040595: oneri finanziari, rettifiche, straordinari, imposte) non sono entrati: Odoo 18 non ha il tipo «Altri costi e oneri», che c'è dalla 19.
+- Ora i tipi di conto proposti e accettati sono quelli del database di destinazione. Se il tipo non c'è, la proposta passa al più vicino (qui «Costi») e lo scrive nel «Perché». L'elenco dei tipi nella scheda mostra solo quelli del database.
+
 ## v343 — 11/12/2026 — Migrazione: registri e giornali scelti nel database di destinazione
 
 - Il **controllo del database igsa-dev** (Qtnova) è riuscito; il collegamento normale è tornato su igsa-srl.odoo.com.
