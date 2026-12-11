@@ -2,6 +2,11 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v337 — 11/12/2026 — Copia dell'analitica della prima nota di Project
+
+- Le righe di analitica di Project (movimenti) risultano complete solo fino a luglio 2025: per capire dove Project registra quelle successive, il collegamento copia anche l'**analitica della prima nota** (fatture e registrazioni con competenza, voce e centro), dal 2025, e un campione delle righe delle testate di ottobre 2026.
+- Nessuna modifica per gli utenti.
+
 ## v336 — 11/12/2026 — Articoli: «📷 Inquadra» nell'app, chi crea, abbina e valida, parametri, indizi da prestazioni e DDT (app 1.32.0)
 
 - **«📷 Inquadra» nell'app** (inventario, richieste d'acquisto, segnalazione), al posto di «Leggi il codice» e della foto separata:

@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v337 — 11/12/2026 — canpn nella copia (schema 206)
+
+- lib/anprj.php: proiezione di `canpn` (tutti i campi, `DATAREG da 2025-01-01`), attivata da `ap_201` allo schema 206; `canrighe` temporaneamente con il campione `ID_TESTA inizia 1810` per capire la struttura delle righe recenti.
+
 ### v336 — 11/12/2026 — Parametri e fase 3 degli indizi sugli articoli (schema 205, app 1.32.0)
 
 - lib/artindizi.php: `ind_205` (`fonte` + `prestazione|ddt|articolo`, `codice_imparato`, `rif`); `IND_CFG_BASE`/`ind_cfg`/`ind_cfg_salva` (impostazione `art_cfg_<azienda>`); `ind_codice` (parametro `codici`), `ind_codice_togli`, `ind_abbina`, `ind_codice_altro`, `ind_da_testo`, `ind_foto_articolo`, `ind_simili` (soglia in % del punteggio pieno); app `app_ind_ia`, `app_ind_scelta`; `app_art_confronta` per chi segnala, conta, prepara o chiede.

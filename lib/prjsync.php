@@ -13,7 +13,7 @@ const PRJ_ORARI = '06:30,13:30';   // giri di base: due volte al giorno (si camb
 /** Tabelle attive di base anche se grandi (anagrafiche e cantieri); le altre grandi (movimenti, documenti) si attivano dalla pagina. */
 const PRJ_SEMPRE = ['anagrafe', 'destinaz', 'conti', 'canvds', 'cdcedili', 'magart', 'mezzi', 'dipendenti', 'costi', 'pagament', 'aliquote', 'banclist', 'banche'];
 /** Chiavi note (le altre le sceglie l'agente: ID o CODICE se unici). */
-const PRJ_CHIAVI = ['destinaz' => 'CODICECF,CODICEDES', 'docrig' => 'ID', 'teste' => 'ID', 'righe' => 'ID', 'scadenze' => 'ID', 'canteste' => 'ID', 'canrighe' => 'ID', 'manmov' => 'ID', 'mezmov' => 'ID', 'cell_manmov' => 'ID', 'cell_mezmov' => 'ID'];
+const PRJ_CHIAVI = ['destinaz' => 'CODICECF,CODICEDES', 'docrig' => 'ID', 'teste' => 'ID', 'righe' => 'ID', 'scadenze' => 'ID', 'canteste' => 'ID', 'canrighe' => 'ID', 'manmov' => 'ID', 'mezmov' => 'ID', 'cell_manmov' => 'ID', 'cell_mezmov' => 'ID', 'canpn' => 'ID'];
 /** v257: tabelle grandi di cui l'agente (dalla 1.5.0) manda solo alcuni campi e alcune righe; gli agenti più vecchi le saltano. */
 function prj_proiezioni(): array { return ['docrig' => FP_DOCRIG + ['min' => '1.5.0']] + OM_PRJ + AP_PRJ; }   // v331: analitica e ore di Project dal 2025   // v258: prima nota e scadenze per la migrazione a Odoo (dalla 1.5.1)
 const PRJ_LIMITE_AUTO = 5000000;   // byte: sotto questa dimensione una tabella nuova è attiva da sola

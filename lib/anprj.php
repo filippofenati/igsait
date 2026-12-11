@@ -13,6 +13,7 @@ const AP_PRJ = [
     'canteste' => ['min' => '1.5.1', 'campi' => ['ID', 'ID_PNOTA', 'ID_DOC', 'ID_RATEO', 'CODCAU', 'DATAREG', 'SEGNO', 'IMPORTOTOT', 'MOVTYPE', 'ID_MAN', 'ID_MEZ', 'TIPOANA', 'ID_PNOTAR', 'ID_DOCR'],
         'filtro' => [['DATAREG', 'da', AP_DAL]]],
     'canrighe' => ['min' => '1.5.1', 'campi' => [], 'filtro' => [['ID_TESTA', 'inizia', '1810']]],   // v336: campione delle righe di testate di ottobre 2026 (dal 08/2025 né DATAREG né DATACOMP risultano pieni) per capire dove sono le date
+    'canpn' => ['min' => '1.5.1', 'campi' => [], 'filtro' => [['DATAREG', 'da', AP_DAL]]],   // v337: analitica della prima nota (fatture) con la competenza
     'manmov' => ['min' => '1.5.1', 'campi' => ['ID', 'DATAREG', 'CODCDC', 'CODVDS', 'DIPENDENTE', 'COSTO', 'ORE', 'COSTORARIO', 'IMPORTO', 'SEGNO', 'QUALIFICA', 'CAUANA', 'ID_MEZ', 'MEZZO',
         'TIPOLAV', 'CORMEZ', 'IMPMEZ', 'OREMEZ'], 'filtro' => [['DATAREG', 'da', AP_DAL]]],
     'mezmov' => ['min' => '1.5.1', 'campi' => ['ID', 'DATAREG', 'CODCDC', 'CODVDS', 'MEZZO', 'TIPO', 'QUANTITA', 'COSTORARIO', 'IMPORTO', 'SEGNO', 'CAUANA', 'DATACOMP', 'DATACOMF', 'ORE', 'KM',
@@ -23,7 +24,7 @@ const AP_PRJ = [
         'filtro' => [['DATAREG', 'da', AP_DAL]]],
 ];
 
-/** Schema 201: le tabelle sopra entrano nella copia di Project (chiave ID). */
+/** Schema 201 (e 206 per canpn): le tabelle sopra entrano nella copia di Project (chiave ID). */
 function ap_201(PDO $pdo): void
 {
     $pdo->exec("UPDATE prj_sync_tab SET attiva = 1, chiave = 'ID', note = 'v331: analitica e ore di Project per l\\'avvio (registrazioni dal 2025)' WHERE tabella IN ('" . implode("', '", array_keys(AP_PRJ)) . "')");

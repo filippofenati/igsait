@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 205** (342 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 206** (342 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -3944,7 +3944,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `azienda_id` | int(11) |  | \\N | → `banche.azienda_id` |
 | `banca_id` | int(11) |  | \\N | → `banche.id` |
 | `sistema` | enum('project','odoo') |  | \\N |  |
 | `db` | varchar(100) |  | '' |  |
@@ -3962,7 +3962,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 Univoci: `(db, id_odoo, aperto)`; `(azienda_id, cod_prj, aperto)`; `(sistema, db, banca_id, aperto)`
 
-Relazioni: `azienda_id` → `banche` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `banca_id` → `banche` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `banche` (vincolo FK, alla cancellazione: restrict); `banca_id` → `banche` (vincolo FK, alla cancellazione: restrict)
 
 ### `cv_clienti`
 
@@ -3998,7 +3998,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `azienda_id` | int(11) |  | \\N | → `pdc.azienda_id` |
 | `pdc_id` | int(11) |  | \\N | → `pdc.id` |
 | `sistema` | enum('project','odoo') |  | \\N |  |
 | `db` | varchar(100) |  | '' |  |
@@ -4016,7 +4016,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 Univoci: `(db, id_odoo, aperto)`; `(azienda_id, cod_prj, aperto)`; `(sistema, db, pdc_id, aperto)`
 
-Relazioni: `azienda_id` → `pdc` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `pdc_id` → `pdc` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `pdc` (vincolo FK, alla cancellazione: restrict); `pdc_id` → `pdc` (vincolo FK, alla cancellazione: restrict)
 
 ### `cv_dipendenti`
 
@@ -4052,7 +4052,7 @@ Relazioni: `azienda_id` → `dipendenti` (vincolo FK, alla cancellazione: restri
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `azienda_id` | int(11) |  | \\N | → `dipendenti.azienda_id` |
 | `dipendente_id` | int(11) |  | \\N | → `dipendenti.id` |
 | `sistema` | enum('project','odoo') |  | \\N |  |
 | `db` | varchar(100) |  | '' |  |
@@ -4070,7 +4070,7 @@ Relazioni: `azienda_id` → `dipendenti` (vincolo FK, alla cancellazione: restri
 
 Univoci: `(db, id_odoo, aperto)`; `(azienda_id, cod_prj, aperto)`; `(sistema, db, dipendente_id, aperto)`
 
-Relazioni: `azienda_id` → `dipendenti` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `dipendenti` (vincolo FK, alla cancellazione: restrict); `dipendente_id` → `dipendenti` (vincolo FK, alla cancellazione: restrict)
 
 ### `cv_fornitori`
 
@@ -4134,7 +4134,7 @@ Relazioni: `aliquota_iva_id` → `aliquote_iva` (vincolo FK, alla cancellazione:
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `azienda_id` | int(11) |  | \\N | → `pagamenti.azienda_id` |
 | `pagamento_id` | int(11) |  | \\N | → `pagamenti.id` |
 | `sistema` | enum('project','odoo') |  | \\N |  |
 | `db` | varchar(100) |  | '' |  |
@@ -4152,7 +4152,7 @@ Relazioni: `aliquota_iva_id` → `aliquote_iva` (vincolo FK, alla cancellazione:
 
 Univoci: `(db, id_odoo, aperto)`; `(azienda_id, cod_prj, aperto)`; `(sistema, db, pagamento_id, aperto)`
 
-Relazioni: `azienda_id` → `pagamenti` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `pagamento_id` → `pagamenti` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `pagamenti` (vincolo FK, alla cancellazione: restrict); `pagamento_id` → `pagamenti` (vincolo FK, alla cancellazione: restrict)
 
 ### `cv_tipi`
 
