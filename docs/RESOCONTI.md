@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v332 — 11/12/2026 — Importazione dell'analitica di Project: motore pronto (nessun dato ancora scritto)
+
+- **Tabelle di frontiera** (una riga per codice Project, per divisione), ciascuna con stato «sicura», «proposta», «confermata», «nessuna» o «esclusa»:
+  - **Voci:** voce Project → voce di spesa del gestionale (anche più voci Project sulla stessa).
+  - **Centri:** centro Project → centro di costo del gestionale. I cantieri con lo stesso codice Project sono collegati da soli come «sicuri»; quelli di un'altra divisione sono «esclusi».
+- **Importazione mensilizzata**: ogni riga di Project con competenza nel periodo si divide sui mesi in proporzione ai giorni (per esempio dal 1/1 al 18/2: 31 giorni a gennaio, 18 a febbraio); entrano solo le parti nei mesi importati.
+- **Solo ciò che è sicuro**: una riga entra in analitica (livello definitivo) solo se centro e voce sono «sicuri» o «confermati». Le altre restano registrate come «da confermare», con il motivo. Le voci patrimoniali restano fuori.
+- **Rilanciabile**: rifacendo un periodo, le righe di Project di quei mesi si riscrivono con le conversioni aggiornate.
+- **Gennaio–ottobre vale solo Project**: l'analitica dei documenti del gestionale in quei mesi resta registrata ma non entra nei report né nei ribalti.
+
 ## v331 — 11/12/2026 — Analitica e ore di Project per l'avvio: inizia la copia dei dati
 
 - Per importare l'analitica gennaio–ottobre 2026 (Strade) e le ore di persone e mezzi come prestazioni, il collegamento con Project ora copia anche:

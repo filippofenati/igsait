@@ -523,8 +523,27 @@ case 'project_stato':
 case 'project_giro':
     // v331: chiede all'agente di Project un giro appena possibile (come «Giro adesso» nella pagina; l'agente controlla ogni 15 minuti)
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php';
+    // un giro rimasto aperto da un agente che non si collega più da 30 minuti (PC spento a metà giro) si chiude come interrotto, altrimenti blocca i giri per 3 ore
+    $C = json_decode(impostazione('prj_contatti', '{}'), true) ?: []; $chiusi = 0;
+    foreach (db()->query('SELECT id, agente FROM prj_sync_log WHERE fine IS NULL')->fetchAll() as $g) if (($C[$g['agente']] ?? 0) < time() - 1800) {
+        db()->prepare("UPDATE prj_sync_log SET fine = UTC_TIMESTAMP(), esito = 'interrotto', messaggio = 'agente non più collegato durante il giro' WHERE id = ?")->execute([$g['id']]); $chiusi++; }
     $t = gmdate('Y-m-d H:i:s'); foreach (['prj_richiesta' => $t, 'prj_richiesta_da' => 'aggiornamento'] as $k => $v) db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute([$k, $v]);
-    $log('project_giro', 'giro richiesto'); esci(['ok' => true, 'richiesta' => $t]);
+    $log('project_giro', 'giro richiesto' . ($chiusi ? ", $chiusi giri interrotti chiusi" : '')); esci(['ok' => true, 'richiesta' => $t, 'chiusi' => $chiusi]);
+
+case 'an_project':
+    // v332: analitica di Project per l'avvio: proposta delle conversioni, prova, importazione, elenco da confermare (passo)
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php'; aggiorna_schema(); @set_time_limit(600); @ini_set('memory_limit', '1536M');
+    $az = (int)($in['azienda'] ?? 1); $div = (int)($in['divisione'] ?? 2); $p = (string)($in['passo'] ?? 'elenco'); $chi = 'aggiornamento (import Project)';
+    $GLOBALS['ERRORE_ECCEZIONE'] = true;
+    try {
+        if ($p === 'vds_semina') { $n = ap_vds_semina($az, $div, (array)($in['proposta'] ?? []), $chi); $log('an_project', "voci proposte: $n"); esci(['ok' => true, 'aggiunte' => $n]); }
+        if ($p === 'prova' || $p === 'importa') { $r = ap_importa($az, $div, (string)($in['da'] ?? ''), (string)($in['a'] ?? ''), $p === 'prova', $chi, ($in['tipi'] ?? true) !== false);
+            $log('an_project', "$p {$in['da']}–{$in['a']}: {$r['importate']} importate, {$r['daConfermare']} da confermare"); esci(['ok' => true] + $r); }
+        if ($p === 'frontiera') { $k = ($in['tipo'] ?? '') === 'cdc' ? 'cdc' : 'vds';
+            esci(['ok' => true, 'righe' => db()->query("SELECT codice, descrizione, " . ($k === 'cdc' ? 'cdc_id' : 'vds_id') . " gid, stato, nota FROM an_prj_$k WHERE azienda_id = $az AND divisione_id = $div ORDER BY codice")->fetchAll(PDO::FETCH_ASSOC)]); }
+        if ($p === 'elenco') esci(['ok' => true, 'gruppi' => db()->query("SELECT esito, motivo, COUNT(*) n, SUM(importo) imp FROM an_prj_mov WHERE azienda_id = $az AND (divisione_id = $div OR divisione_id IS NULL) GROUP BY esito, motivo ORDER BY ABS(SUM(importo)) DESC LIMIT 400")->fetchAll(PDO::FETCH_ASSOC)]);
+        agg_errore('Passo sconosciuto.');
+    } catch (ErroreApp $e) { agg_errore($e->getMessage()); }
 
 case 'project_dati':
     // copia di Project: righe di una tabella per l'analisi delle importazioni (sola lettura)

@@ -440,7 +440,7 @@ function an_rib_sorgenti(int $div, int $tipo, int $anno, int $mese): array
 {
     $S = [];
     foreach (db()->query("SELECT r.cdc_id, r.vds_id, r.livello, SUM(r.importo) imp FROM an_righe r JOIN an_teste t ON t.id = r.testa_id JOIN an_cdc c ON c.id = r.cdc_id
-        WHERE t.divisione_id = $div AND t.tipo <> 'ribalto' AND c.tipo_id = $tipo AND r.anno = $anno AND r.mese = $mese AND r.natura = 'costo' AND r.livello <> 'impegno'
+        WHERE t.divisione_id = $div AND t.tipo <> 'ribalto' AND c.tipo_id = $tipo AND r.anno = $anno AND r.mese = $mese AND r.natura = 'costo' AND r.livello <> 'impegno'" . ap_escludi_sql($div) . "
         GROUP BY r.cdc_id, r.vds_id, r.livello HAVING ABS(imp) >= 0.005") as $x) $S[(int)$x['cdc_id']][] = ['vds' => $x['vds_id'] === null ? null : (int)$x['vds_id'], 'livello' => $x['livello'], 'imp' => (float)$x['imp']];
     return $S;
 }

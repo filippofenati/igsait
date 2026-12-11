@@ -62,6 +62,8 @@ Si uniforma **la base dati**, non le funzioni né le visibilità: i funzionament
 
 - Avvio-1 (v331, schema 201): copia da Project di movimenti di analitica e ore di persone e mezzi dal 2025 (`prj_sync_tab`, `prj_rec`), base per l'importazione mensilizzata e le prestazioni. ✔
 
+- Avvio-2 (v332, schema 202): frontiera Project → analitica (`an_prj_vds`, `an_prj_cdc`), movimenti di Project (`an_prj_mov`), `an_righe.prj_mov_id`, testate «project». ✔
+
 ## Fase 1 — anagrafiche
 
 Struttura di arrivo:

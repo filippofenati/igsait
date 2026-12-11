@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v332 — 11/12/2026 — Motore di importazione dell'analitica di Project (schema 202)
+
+- lib/anprj.php: `ap_202` crea `an_prj_vds` e `an_prj_cdc` (frontiera: azienda, divisione, codice Project unico, `vds_id`/`cdc_id` FK RESTRICT, stato `sicura|proposta|confermata|nessuna|esclusa` con CHECK di coerenza) e `an_prj_mov` (riga di `canrighe`: `prj_id` unico per azienda, competenza `comp_ini`/`comp_fin`, codici, natura, importo con segno, esito `importata|da_confermare|fuori`, motivo); `an_righe.prj_mov_id` FK; `an_teste.tipo` + `project`.
+- `ap_vds_semina` (proposta iniziale; gruppi 01, 02, 04 esclusi come patrimoniali), `ap_cdc_proponi` (cantieri per `codice_project`, centro con `an_cdc_cantiere`), `ap_righe_project` (natura da `canvds.TIPO`, importo × `SEGNO`, competenza `DATACOMP`–`DATACOMF` o data di registrazione), `ap_importa` (prova o scrittura; testate «project» per mese rifatte; `an_ripartisci`; controllo voce ammessa per il tipo di centro disattivabile).
+- `ap_fino`/`ap_escludi_sql`: impostazione `an_prj_fino_<divisione>`; esclusione di testate `documento`, `odoo`, `import` fino a quel mese in `an_movimenti`, `an_movimenti_righe`, `an_rib_sorgenti`.
+- aggiorna.php: azione `an_project` (passi `vds_semina`, `prova`, `importa`, `frontiera`, `elenco`); `project_giro` chiude i giri rimasti aperti da un agente che non si collega da 30 minuti.
+
 ### v331 — 11/12/2026 — Copia di analitica e ore da Project (schema 201)
 
 - lib/anprj.php (nuovo): `AP_DAL` (2025-01-01) e `AP_PRJ`, proiezioni (campi e filtro `DATAREG da`) di `canteste`, `canrighe`, `manmov`, `mezmov`, `cell_manmov`, `cell_mezmov` (agente 1.5.1 o successivo); `ap_201` le attiva nella copia con chiave `ID`.

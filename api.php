@@ -1746,7 +1746,7 @@ case 'an_cdc_risolvi':
 case 'an_movimenti':
     // v219: analitica per centro di costo e voce, con i livelli (impegnato, provvisorio, definitivo) nel periodo
     $u = an_richiedi('L'); $div = an_div(); [$p1, $p2] = an_periodo_get();
-    $W = "t.divisione_id = $div AND r.anno * 12 + r.mese - 1 BETWEEN $p1 AND $p2"; $P = [];
+    $W = "t.divisione_id = $div AND r.anno * 12 + r.mese - 1 BETWEEN $p1 AND $p2" . ap_escludi_sql($div); $P = [];   // v332: nei mesi coperti dall'analitica di Project vale solo quella
     if (in_array($_GET['natura'] ?? '', ['costo', 'ricavo'], true)) { $W .= ' AND r.natura = ?'; $P[] = $_GET['natura']; }
     if ($tp = (int)($_GET['tipo'] ?? 0)) $W .= " AND c.tipo_id = $tp";
     if (($_GET['ribalti'] ?? '1') === '0') $W .= " AND t.tipo <> 'ribalto'";   // v220: prima dei ribalti
@@ -1772,7 +1772,7 @@ case 'an_movimenti_righe':
         h.data hdata, h.stato hstato, tp.nome tpn, COALESCE(f.ragione_sociale, cl.ragione_sociale) intest
         FROM an_righe r JOIN an_teste t ON t.id = r.testa_id LEFT JOIN md_righe mr ON mr.id = r.md_riga_id LEFT JOIN articoli a ON a.id = mr.articolo_id LEFT JOIN md_teste h ON h.id = t.md_testa_id LEFT JOIN md_tipi tp ON tp.id = h.tipo_id
         LEFT JOIN fornitori f ON f.id = h.fornitore_id LEFT JOIN clienti cl ON cl.id = h.cliente_id
-        WHERE t.divisione_id = $div AND r.anno * 12 + r.mese - 1 BETWEEN $p1 AND $p2 AND r.natura = ? AND r.cdc_id <=> ? AND r.vds_id <=> ?" . (($_GET['ribalti'] ?? '1') === '0' ? " AND t.tipo <> 'ribalto'" : '') . " ORDER BY r.anno, r.mese, r.data_reg, r.id LIMIT 2000");
+        WHERE t.divisione_id = $div AND r.anno * 12 + r.mese - 1 BETWEEN $p1 AND $p2 AND r.natura = ? AND r.cdc_id <=> ? AND r.vds_id <=> ?" . ap_escludi_sql($div) . (($_GET['ribalti'] ?? '1') === '0' ? " AND t.tipo <> 'ribalto'" : '') . " ORDER BY r.anno, r.mese, r.data_reg, r.id LIMIT 2000");
     $st->execute([$nat, $cdc ?: null, $vds ?: null]);
     json_out(['righe' => array_map(fn($r) => ['id' => (int)$r['id'], 'anno' => (int)$r['anno'], 'mese' => (int)$r['mese'], 'livello' => $r['livello'], 'dataReg' => $r['data_reg'], 'importo' => (float)$r['importo'],
         'quantita' => $r['quantita'] === null ? null : (float)$r['quantita'], 'um' => $r['um'], 'giorni' => $r['giorni'] === null ? null : (int)$r['giorni'], 'descrizione' => $r['descrizione'],
