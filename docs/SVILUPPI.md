@@ -10,6 +10,7 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 - lib/anprj.php (nuovo): `AP_DAL` (2025-01-01) e `AP_PRJ`, proiezioni (campi e filtro `DATAREG da`) di `canteste`, `canrighe`, `manmov`, `mezmov`, `cell_manmov`, `cell_mezmov` (agente 1.5.1 o successivo); `ap_201` le attiva nella copia con chiave `ID`.
 - lib/prjsync.php: `prj_proiezioni` comprende `AP_PRJ`; `PRJ_CHIAVI` con le sei tabelle.
+- aggiorna.php: azione `project_giro` (chiede un giro all'agente, come «Giro adesso» della pagina; registrata nel registro).
 - Fase successiva (dopo aver visto i dati): tabelle di frontiera voci e centri Project → analitica del gestionale, movimenti mensilizzati per giorni, prestazioni dalle ore (senza analitica, per non contare due volte i costi già in Project).
 
 ### v330 — 11/12/2026 — Correzione di nomi doppi, prima nota delle note spese (schema 200)

@@ -520,6 +520,12 @@ case 'project_stato':
     $R['contatti'] = json_decode(impostazione('prj_contatti', '{}'), true); $R['richiestaDa'] = impostazione('prj_richiesta_da', ''); $R['oraServer'] = gmdate('c');
     esci(['ok' => true] + $R);
 
+case 'project_giro':
+    // v331: chiede all'agente di Project un giro appena possibile (come «Giro adesso» nella pagina; l'agente controlla ogni 15 minuti)
+    if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php';
+    $t = gmdate('Y-m-d H:i:s'); foreach (['prj_richiesta' => $t, 'prj_richiesta_da' => 'aggiornamento'] as $k => $v) db()->prepare('INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)')->execute([$k, $v]);
+    $log('project_giro', 'giro richiesto'); esci(['ok' => true, 'richiesta' => $t]);
+
 case 'project_dati':
     // copia di Project: righe di una tabella per l'analisi delle importazioni (sola lettura)
     if (!defined('PREVISTO')) define('PREVISTO', 1); require_once __DIR__ . '/lib/core.php';
