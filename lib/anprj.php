@@ -13,7 +13,7 @@ const AP_PRJ = [
     'canteste' => ['min' => '1.5.1', 'campi' => ['ID', 'ID_PNOTA', 'ID_DOC', 'ID_RATEO', 'CODCAU', 'DATAREG', 'SEGNO', 'IMPORTOTOT', 'MOVTYPE', 'ID_MAN', 'ID_MEZ', 'TIPOANA', 'ID_PNOTAR', 'ID_DOCR'],
         'filtro' => [['DATAREG', 'da', AP_DAL]]],
     'canrighe' => ['min' => '1.5.1', 'campi' => ['ID', 'ID_TESTA', 'CODCAU', 'CODVDS', 'CODCDC', 'CODCOM', 'CODMAG', 'DATAREG', 'DATACOMP', 'DATACOMF', 'SEGNO', 'IMPORTO', 'QUANTITA',
-        'IDPARENT', 'CDCFROM', 'CODART', 'ID_RIGADOC', 'ID_CANPN', 'U_DATACOMF', 'U_QUANTITA'], 'filtro' => [['DATAREG', 'da', AP_DAL]]],
+        'IDPARENT', 'CDCFROM', 'CODART', 'ID_RIGADOC', 'ID_CANPN', 'U_DATACOMF', 'U_QUANTITA'], 'filtro' => [['DATACOMP', 'da', AP_DAL]]],   // v333: dal 08/2025 le righe non hanno DATAREG (è nella testata): si filtra sulla competenza
     'manmov' => ['min' => '1.5.1', 'campi' => ['ID', 'DATAREG', 'CODCDC', 'CODVDS', 'DIPENDENTE', 'COSTO', 'ORE', 'COSTORARIO', 'IMPORTO', 'SEGNO', 'QUALIFICA', 'CAUANA', 'ID_MEZ', 'MEZZO',
         'TIPOLAV', 'CORMEZ', 'IMPMEZ', 'OREMEZ'], 'filtro' => [['DATAREG', 'da', AP_DAL]]],
     'mezmov' => ['min' => '1.5.1', 'campi' => ['ID', 'DATAREG', 'CODCDC', 'CODVDS', 'MEZZO', 'TIPO', 'QUANTITA', 'COSTORARIO', 'IMPORTO', 'SEGNO', 'CAUANA', 'DATACOMP', 'DATACOMF', 'ORE', 'KM',
@@ -82,8 +82,10 @@ function ap_righe_project(string $da, string $a): array
 {
     $pdo = db(); $o = [];
     $VT = []; foreach ($pdo->query("SELECT dati FROM prj_rec WHERE tabella = 'canvds' AND eliminato IS NULL") as $r) { $d = json_decode($r['dati'], true); $VT[(string)($d['CODICE'] ?? '')] = (int)($d['TIPO'] ?? 0); }
+    $TD = []; foreach ($pdo->query("SELECT dati FROM prj_rec WHERE tabella = 'canteste' AND eliminato IS NULL", PDO::FETCH_NUM) as [$j]) { $d = json_decode($j, true); if (isset($d['ID'], $d['DATAREG'])) $TD[(int)$d['ID']] = substr((string)$d['DATAREG'], 0, 10); }
     $st = $pdo->query("SELECT chiave, dati FROM prj_rec WHERE tabella = 'canrighe' AND eliminato IS NULL", PDO::FETCH_ASSOC);
-    foreach ($st as $r) { $d = json_decode($r['dati'], true); $dr = substr((string)($d['DATAREG'] ?? ''), 0, 10); if ($dr === '') continue;
+    foreach ($st as $r) { $d = json_decode($r['dati'], true);   // v333: la data di registrazione delle righe recenti è solo nella testata
+        $dr = substr((string)($d['DATAREG'] ?? ''), 0, 10) ?: ($TD[(int)($d['ID_TESTA'] ?? 0)] ?? '') ?: substr((string)($d['DATACOMP'] ?? ''), 0, 10); if ($dr === '') continue;
         $ci = substr((string)($d['DATACOMP'] ?? ''), 0, 10) ?: $dr; $cf = substr((string)($d['DATACOMF'] ?? ''), 0, 10) ?: $ci; if ($cf < $ci) $cf = $ci;
         if ($cf < $da || $ci > $a) continue;
         $v = trim((string)($d['CODVDS'] ?? '')); $t = $VT[$v] ?? 0;

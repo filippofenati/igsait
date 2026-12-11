@@ -2,6 +2,11 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v333 — 11/12/2026 — Copia delle righe di analitica di Project corretta
+
+- La prima copia ha mostrato che in Project le righe di analitica da agosto 2025 non hanno più la data di registrazione (è solo nella testata): con il filtro sulla data di registrazione arrivavano solo le righe fino a luglio 2025.
+- Ora le righe si copiano in base alla data di competenza (dal 1/1/2025) e la data di registrazione si prende dalla testata. Il controllo di completezza confronterà, testata per testata, la somma delle righe con il totale della testata.
+
 ## v332 — 11/12/2026 — Importazione dell'analitica di Project: motore pronto (nessun dato ancora scritto)
 
 - **Tabelle di frontiera** (una riga per codice Project, per divisione), ciascuna con stato «sicura», «proposta», «confermata», «nessuna» o «esclusa»:

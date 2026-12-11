@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v333 — 11/12/2026 — Filtro di canrighe sulla competenza
+
+- lib/anprj.php: proiezione di `canrighe` con filtro `DATACOMP da 2025-01-01` (le righe recenti hanno `DATAREG` vuoto); `ap_righe_project` prende la data di registrazione dalla testata (`canteste.DATAREG`), altrimenti dalla competenza.
+
 ### v332 — 11/12/2026 — Motore di importazione dell'analitica di Project (schema 202)
 
 - lib/anprj.php: `ap_202` crea `an_prj_vds` e `an_prj_cdc` (frontiera: azienda, divisione, codice Project unico, `vds_id`/`cdc_id` FK RESTRICT, stato `sicura|proposta|confermata|nessuna|esclusa` con CHECK di coerenza) e `an_prj_mov` (riga di `canrighe`: `prj_id` unico per azienda, competenza `comp_ini`/`comp_fin`, codici, natura, importo con segno, esito `importata|da_confermare|fuori`, motivo); `an_righe.prj_mov_id` FK; `an_teste.tipo` + `project`.
