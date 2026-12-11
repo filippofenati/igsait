@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v331 — 11/12/2026 — Analitica e ore di Project per l'avvio: inizia la copia dei dati
+
+- Per importare l'analitica gennaio–ottobre 2026 (Strade) e le ore di persone e mezzi come prestazioni, il collegamento con Project ora copia anche:
+  - i movimenti di analitica (testate e righe);
+  - le ore delle persone e dei mezzi (movimenti consolidati e registrazioni dell'app);
+  - solo i campi che servono e solo le registrazioni dal 1/1/2025 (una riga registrata nel 2025 può avere competenza 2026; il 2025 servirà per i confronti).
+- La copia parte con il prossimo giro dell'agente. Nel gestionale non cambia ancora nulla per gli utenti: la conversione delle voci, la mensilizzazione e le prestazioni arrivano dopo aver visto i dati, con l'elenco delle cose da confermare.
+
 ## v330 — 11/12/2026 — Pagine bianche corrette, prima nota delle note spese verso Odoo
 
 - **Corretto:** «Tipi di documento e causali di magazzino» si apriva bianca (dalla v315 due funzioni del programma avevano lo stesso nome, quella del collaudo copriva quella dei documenti). Stesso problema trovato e corretto per **Rilevazione presenze** (nome e riquadro uguali a quelli dell'ambiente di prova). Controllato tutto il programma: non ci sono altri nomi doppi.

@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v331 — 11/12/2026 — Copia di analitica e ore da Project (schema 201)
+
+- lib/anprj.php (nuovo): `AP_DAL` (2025-01-01) e `AP_PRJ`, proiezioni (campi e filtro `DATAREG da`) di `canteste`, `canrighe`, `manmov`, `mezmov`, `cell_manmov`, `cell_mezmov` (agente 1.5.1 o successivo); `ap_201` le attiva nella copia con chiave `ID`.
+- lib/prjsync.php: `prj_proiezioni` comprende `AP_PRJ`; `PRJ_CHIAVI` con le sei tabelle.
+- Fase successiva (dopo aver visto i dati): tabelle di frontiera voci e centri Project → analitica del gestionale, movimenti mensilizzati per giorni, prestazioni dalle ore (senza analitica, per non contare due volte i costi già in Project).
+
 ### v330 — 11/12/2026 — Correzione di nomi doppi, prima nota delle note spese (schema 200)
 
 - assets/app.js / index.html: `mcApri`/`mcRender`/`S.mc` del collaudo rinominati `mycApri`/`mycRender`/`S.myc` (coprivano la configurazione dei documenti); presenze: `prsApri`/`prsRender` e riquadro `prsBox` (id `prBox` doppio con l'ambiente di prova). Controllo: nessuna funzione né id doppi.

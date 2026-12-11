@@ -60,6 +60,8 @@ Si uniforma **la base dati**, non le funzioni né le visibilità: i funzionament
 
 - Odoo-5 (v330, schema 200): prima nota mandata a Odoo (`ol_prima_nota`, `ol_pn_righe`), conversioni dei dipendenti (`cv_dipendenti`, `cv_dip_conti`). ✔
 
+- Avvio-1 (v331, schema 201): copia da Project di movimenti di analitica e ore di persone e mezzi dal 2025 (`prj_sync_tab`, `prj_rec`), base per l'importazione mensilizzata e le prestazioni. ✔
+
 ## Fase 1 — anagrafiche
 
 Struttura di arrivo:
