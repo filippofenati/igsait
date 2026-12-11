@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v339 — 11/12/2026 — Guida per i programmatori sul collegamento con Odoo
+
+- In Amministrazione › Collegamento Odoo c'è il pulsante **«📘 Come funziona (per i programmatori)»**, solo per gli amministratori.
+  - Apre la guida: come i dati vanno da Project al gestionale e da lì a Odoo, dove sta il codice, dove gira, chi lo avvia, quali protezioni ci sono.
+  - **«⬇ Scarica guida e codice (zip)»**: la guida e gli 8 file di codice citati (collegamento con Odoo, migrazione, collegamento operativo, conversioni, prima nota, movimenti, copia di Project, agente). Non contiene configurazioni, chiavi o dati. Ogni scaricamento resta nel registro delle attività.
+  - **«🖨 Stampa»** per averla su carta o in PDF.
+- Il testo della guida è in `lib/modelli/odoo_programmatori.md` e si aggiorna con il codice.
+
 ## v338 — 11/12/2026 — Ambiente di prova aperto a tutti per la formazione (app 1.34.0)
 
 - **Interruttore «Aperto a tutti gli utenti»** in Amministrazione › 🧪 Ambiente di prova: acceso, tutti vedono in alto (accanto al proprio nome) il pulsante arancione **«🧪 Prova»**, che apre la prova in una nuova scheda; si entra con le stesse credenziali. Spento, la prova resta solo per l'amministratore. Si riaccende per le prove e le formazioni future.

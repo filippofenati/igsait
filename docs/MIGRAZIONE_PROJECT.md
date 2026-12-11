@@ -9,6 +9,8 @@ Le fasi sono tre:
 
 Ogni passaggio è parametrizzato con «corse» numerate, di prova o definitive, che si possono ripetere.
 
+Spiegazione per i programmatori (percorso dei dati, file, protezioni): [lib/modelli/odoo_programmatori.md](../lib/modelli/odoo_programmatori.md), anche dal pulsante «📘 Come funziona» in Amministrazione › Collegamento Odoo (v339).
+
 ## Strategia (03/12/2026)
 
 Indicazione di Filippo: prima di tutto l'integrazione **Project → programma**, con un meccanismo strutturato e continuo, non una copia una tantum.

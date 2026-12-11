@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v339 — 11/12/2026 — Guida per i programmatori (Odoo)
+
+- lib/modelli/odoo_programmatori.md: guida (percorso Project → agente → `prj_rec` → Odoo; migrazione `odoomig.php` con fasi, `odoo_mig_mappa`, `odoo_mig_rif`, `om_db_scrittura`; collegamento operativo `odoolink.php` e `ol_target`; client `odoo.php`; dove sta e dove gira).
+- lib/odoo.php `odoo_api`: `odoo_guida` (testo e elenco dei file) e `odoo_guida_scarica` (zip con guida, sorgenti dell'elenco `ODOO_GUIDA_FILE`, versione; registrato); solo amministratori. api.php: instradamento e `GET_OK`.
+- assets/app.js: pulsante `#oguApri` nella scheda Collegamento Odoo, finestra `#oguDlg` con `mdSemplice` (titoli, elenchi, tabelle, codice), scaricamento e stampa.
+- Nessun cambio al database (schema 206).
+
 ### v338 — 11/12/2026 — Prova aperta a tutti (app 1.34.0)
 
 - lib/prova.php: `prova_aperta_url` (impostazione `prova_aperta` + indirizzo), `produzione_url` (`url_produzione` scritto nella configurazione della prova alla copia, altrimenti la cartella sopra), azione `prova_apertura`; `prova_stato` con `aperta`.

@@ -116,5 +116,20 @@ function odoo_api(string $a): void
         case 'odoo_prova':
             $r = odoo_prova(); registra('odoo_prova', $r['ok'] ? 'riuscita' : 'non riuscita');
             json_out($r);
+        case 'odoo_guida':   // v339: guida per i programmatori (come i dati vanno da Project a Odoo)
+            $f = __DIR__ . '/modelli/odoo_programmatori.md'; if (!is_file($f)) errore('Guida non trovata sul server.', 404);
+            json_out(['testo' => (string)file_get_contents($f), 'file' => array_keys(ODOO_GUIDA_FILE)]);
+        case 'odoo_guida_scarica':   // v339: guida e sorgenti citati in un pacchetto (solo codice: niente configurazione, chiavi o dati)
+            if (!class_exists('ZipArchive')) errore('Sul server manca l\'estensione PHP zip.', 500);
+            $zf = tempnam(sys_get_temp_dir(), 'ogu'); $z = new ZipArchive(); if ($z->open($zf, ZipArchive::OVERWRITE) !== true) errore('Impossibile creare il pacchetto.', 500);
+            $z->addFile(__DIR__ . '/modelli/odoo_programmatori.md', 'LEGGIMI_come_funziona.md');
+            foreach (ODOO_GUIDA_FILE as $nome => $rel) if (is_file(__DIR__ . '/' . $rel)) $z->addFile(__DIR__ . '/' . $rel, 'sorgenti/' . $nome);
+            $z->addFromString('VERSIONE.txt', 'Gestionale ' . VERSIONE_WEB . ' - pacchetto creato il ' . gmdate('d/m/Y H:i') . " UTC\n");
+            $z->close(); registra('odoo_guida_scarica', 'guida e sorgenti del collegamento con Odoo');
+            header('Content-Type: application/zip'); header('Content-Disposition: attachment; filename="IGSA_Odoo_guida_programmatori.zip"'); header('Content-Length: ' . filesize($zf));
+            readfile($zf); @unlink($zf); exit;
     }
 }
+/** v339: sorgenti allegati alla guida per i programmatori (nome nel pacchetto => percorso sotto lib/). Solo codice: la configurazione non c'è mai. */
+const ODOO_GUIDA_FILE = ['lib/odoo.php' => 'odoo.php', 'lib/odoomig.php' => 'odoomig.php', 'lib/odoolink.php' => 'odoolink.php', 'lib/conversioni.php' => 'conversioni.php',
+    'lib/olmovimenti.php' => 'olmovimenti.php', 'lib/olprimanota.php' => 'olprimanota.php', 'lib/prjsync.php' => 'prjsync.php', 'lib/modelli/prj_agente.py' => 'modelli/prj_agente.py'];

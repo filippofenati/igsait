@@ -12560,7 +12560,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("#pslAdd,#p
 /* ---------- v244: collegamento con Odoo (parte 1: impostazioni e prova) ---------- */
 async function odooApri(){let r;try{r=await api("odoo_dati")}catch(err){toast(err.message,7000);return}S.odoo={...r,prova:S.odoo&&S.odoo.prova};odooRender()}
 function odooRender(){const O=S.odoo,c=O.cfg,P=O.prova,azO=(P&&P.aziende)||[];
-  $("odooBox").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Collegamento Odoo</h2><span class="pill ${c.chiave&&c.url?"":"warn"}">${c.chiave&&c.url?"impostato":"da impostare"}</span></div>
+  $("odooBox").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Collegamento Odoo</h2><span class="pill ${c.chiave&&c.url?"":"warn"}">${c.chiave&&c.url?"impostato":"da impostare"}</span><span style="flex:1"></span><button class="btn" type="button" id="oguApri" title="Come i dati vanno da Project a Odoo: guida e codice da dare ai programmatori">📘 Come funziona (per i programmatori)</button></div>
    <p class="note">Il gestionale manda a Odoo anagrafiche e documenti e riceve lo stato dei pagamenti, direttamente via internet (API esterna di Odoo, disponibile nel piano «Custom»). Il collegamento con Project resta: per ogni azienda si sceglierà quale contabilità usare. In questa prima parte si impostano i dati e si prova il collegamento: su Odoo si legge soltanto.</p>${collInfo("odoo")}
    <div class="frm"><label class="wide">Indirizzo di Odoo<input id="odU" value="${esc(c.url)}" placeholder="https://nome.odoo.com"></label>
     <label>Database<input id="odD" value="${esc(c.db)}" placeholder="su Odoo Online è il nome dell'indirizzo"></label>
@@ -12571,11 +12571,36 @@ function odooRender(){const O=S.odoo,c=O.cfg,P=O.prova,azO=(P&&P.aziende)||[];
    ${P?`<div class="card"><h3 style="margin-top:0">Prova del collegamento ${P.ok?`<span class="pill">riuscita</span>`:`<span class="pill warn">non riuscita</span>`}</h3><table class="simple"><tr><th>Controllo</th><th>Esito</th></tr>${P.passi.map(p=>`<tr><td>${p.ok?"✅":"❌"} ${esc(p.passo)}</td><td class="${p.ok?"":"over"}">${esc(p.esito)}</td></tr>`).join("")}</table>
      ${P.ok?"":`<p class="note">Se l'errore parla di accesso negato all'API esterna, il piano di Odoo non la comprende: serve il piano «Custom».</p>`}</div>`:""}`;
   const body=()=>{const az={};document.querySelectorAll("[data-odaz]").forEach(x=>az[x.dataset.odaz]=+x.value);return {url:$("odU").value.trim(),db:$("odD").value.trim(),utente:$("odE").value.trim(),chiave:$("odK").value.trim(),aziende:Object.keys(az).length?az:c.aziende}};
+  $("oguApri").onclick=oguApri;
   $("odS").onclick=async()=>{try{const r=await api("odoo_salva",body());S.odoo.cfg=r.cfg;toast("Salvato");odooRender()}catch(err){toast(err.message,8000)}};
   $("odP").onclick=async()=>{const b=$("odP");b.disabled=true;b.textContent="Prova in corso…";try{const r=await api("odoo_salva",body());S.odoo.cfg=r.cfg;S.odoo.prova=await api("odoo_prova",{})}catch(err){toast(err.message,8000)}odooRender()};
   if($("odT"))$("odT").onclick=async()=>{if(!(await ask("Togliere la chiave di Odoo? Il collegamento smette di funzionare.","Togli")))return;try{const r=await api("odoo_salva",{...body(),chiave:"",togliChiave:1});S.odoo.cfg=r.cfg;odooRender()}catch(err){toast(err.message,8000)}};
   $("odooBox").insertAdjacentHTML("beforeend",`<div class="card" id="cvBox" style="max-width:1500px"></div><div class="card" id="vmBox" style="max-width:1500px"></div><div class="card" id="olmBox" style="max-width:1500px"></div><div class="card" id="pnBox" style="max-width:1500px"></div><div class="card" id="olBox" style="max-width:1500px"></div><div class="card" id="omBox" style="max-width:1500px"><p class="note">Carico la migrazione…</p></div>`);cvRender();vmRender();olmRender();pnRender();olRender();omApri();
 }
+/* ---------- v339: guida per i programmatori (Project → gestionale → Odoo) con il pacchetto dei sorgenti ---------- */
+function mdSemplice(t){const inl=x=>esc(x).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
+  const L=String(t).replace(/\r/g,"").split("\n"),o=[];let i=0;
+  while(i<L.length){const l=L[i];
+    if(l.startsWith("```")){const c=[];i++;while(i<L.length&&!L[i].startsWith("```"))c.push(L[i++]);i++;o.push(`<pre class="ogu-pre">${esc(c.join("\n"))}</pre>`);continue}
+    const h=l.match(/^(#{1,3}) (.*)$/);if(h){const n=h[1].length+1;o.push(`<h${n}>${inl(h[2])}</h${n}>`);i++;continue}
+    if(l.startsWith("|")){const R=[];while(i<L.length&&L[i].startsWith("|"))R.push(L[i++]);const cel=r=>r.replace(/^\||\|$/g,"").split("|").map(x=>x.trim());
+      const corpo=R.slice(2).map(r=>`<tr>${cel(r).map(x=>`<td>${inl(x)}</td>`).join("")}</tr>`).join("");o.push(`<div style="overflow-x:auto"><table class="simple"><tr>${cel(R[0]).map(x=>`<th>${inl(x)}</th>`).join("")}</tr>${corpo}</table></div>`);continue}
+    if(/^- /.test(l)){const R=[];while(i<L.length&&/^ *- /.test(L[i]))R.push(L[i++].replace(/^ *- /,""));o.push(`<ul>${R.map(x=>`<li>${inl(x)}</li>`).join("")}</ul>`);continue}
+    if(l.trim()===""){i++;continue}
+    const P=[];while(i<L.length&&L[i].trim()!==""&&!/^(#|\||- |```)/.test(L[i]))P.push(L[i++]);o.push(`<p>${inl(P.join(" "))}</p>`)}
+  return o.join("")}
+async function oguApri(){let r;try{r=await api("odoo_guida")}catch(err){toast(err.message,7000);return}
+  let d=$("oguDlg");if(!d){d=document.createElement("dialog");d.id="oguDlg";d.className="evdlg";d.style.cssText="max-width:1000px;width:96vw";document.body.appendChild(d)}
+  d.innerHTML=`<div class="rowflex" style="position:sticky;top:-16px;margin-top:-16px;padding:16px 0 8px;background:#fff;z-index:1;border-bottom:1px solid #e3e7eb"><b>Guida per i programmatori</b><span style="flex:1"></span>
+    <a class="btn primary" href="api.php?a=odoo_guida_scarica">⬇ Scarica guida e codice (zip)</a><button class="btn" type="button" id="oguStampa">🖨 Stampa</button><button class="btn" type="button" id="oguChiudi">✕ Chiudi</button></div>
+    <style>#oguDlg .ogu-pre{background:#f4f6f8;border:1px solid #dde3e8;border-radius:6px;padding:10px;overflow-x:auto;font-size:12px;line-height:1.35}#oguDlg code{background:#f4f6f8;padding:0 3px;border-radius:3px}#oguDlg h2{margin-top:0}#oguDlg h3{margin-top:22px}</style>
+    <div id="oguTesto">${mdSemplice(r.testo)}</div>
+    <p class="note">Il pacchetto contiene questa guida e ${r.file.length} file di codice (${r.file.map(esc).join(", ")}). Non contiene configurazioni, chiavi o dati.</p>`;
+  $("oguChiudi").onclick=()=>d.close();
+  $("oguStampa").onclick=()=>{const w=window.open("","_blank");if(!w){toast("Il browser ha bloccato la finestra di stampa",6000);return}
+    w.document.write(`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Guida per i programmatori – Odoo</title><style>body{font-family:Arial,sans-serif;font-size:12px;max-width:900px;margin:20px auto}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:4px;text-align:left;vertical-align:top}pre{background:#f4f6f8;padding:8px;white-space:pre-wrap;font-size:11px}code{background:#f4f6f8}</style></head><body>${$("oguTesto").innerHTML}</body></html>`);
+    w.document.close();w.focus();w.print()};
+  d.showModal();d.scrollTop=0}
 /* ---------- v325: tabelle di conversione (gestionale ↔ Project, gestionale ↔ Odoo) ---------- */
 const CV_TAB=[["conti","Piano dei conti"],["iva","Codici IVA"],["pagamenti","Pagamenti"],["banche","Banche"],["clienti","Clienti"],["fornitori","Fornitori"],["tipi","Tipi di fattura"],["dipendenti","Dipendenti (partner)"],["dip_conti","Conti dei dipendenti"]];
 function cvStato(){return S.cv||(S.cv={ent:"conti",q:"",filtro:"",pag:0,d:null,aperto:false})}
