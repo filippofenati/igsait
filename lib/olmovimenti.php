@@ -66,7 +66,8 @@ function olm_sincronizza(array $T, string $chi): array
     $comp = array_values(array_filter(array_map('intval', json_decode(impostazione('odoo_aziende', '{}'), true) ?: []))); if ($comp) $dom[] = ['company_id', 'in', $comp];
     $ids = ol_x('account.move', 'search', [$dom], ['order' => 'id']);
     foreach (array_chunk($ids, 200) as $B) {
-        $M = []; foreach (ol_x('account.move', 'read', [$B], ['fields' => ['name', 'move_type', 'state', 'date', 'ref', 'company_id', 'partner_id']]) as $m) $M[(int)$m['id']] = $m;
+        $M = []; foreach (ol_x('account.move', 'read', [$B], ['fields' => ['name', 'move_type', 'state', 'date', 'ref', 'company_id', 'partner_id', 'reversed_entry_id', 'amount_untaxed']]) as $m) $M[(int)$m['id']] = $m;
+        foreach ($M as $mid => $m) if (olm_nota_da_odoo($T, $m, $chi)) { unset($M[$mid]); $n['note_collegate'] = ($n['note_collegate'] ?? 0) + 1; }   // v329: nota legata a una fattura del gestionale
         $L = ol_x('account.move.line', 'search_read', [[['move_id', 'in', $B], ['account_type', 'in', array_keys(OLM_TIPI_CONTO)], ['display_type', 'not in', ['line_section', 'line_note']]]],
             ['fields' => ['move_id', 'account_id', 'account_type', 'partner_id', 'name', 'debit', 'credit', 'date']]);
         $visti = [];
@@ -98,6 +99,36 @@ function olm_sincronizza(array $T, string $chi): array
     }
     prova_imposta($k, $ora);
     return $n;
+}
+
+/**
+ * v329: nota di credito registrata in Odoo che storna una fattura nata nel gestionale (campo «Storno di» di Odoo): il gestionale crea la sua nota (NC o NF)
+ * confermata, legata alla fattura e ripartita come le sue righe (stessi cantieri e voci), e scrive in Odoo il proprio id. Le sue righe non vanno nella coda.
+ */
+function olm_nota_da_odoo(array $T, array $m, string $chi): int
+{
+    if (!in_array($m['move_type'], ['out_refund', 'in_refund'], true) || $m['state'] !== 'posted' || empty($m['reversed_entry_id'])) return 0;
+    if (!colonna_esiste('md_teste', 'storno_di_id')) return 0;
+    $pdo = db(); $st = $pdo->prepare('SELECT testa_id FROM ol_doc WHERE db = ? AND odoo_id = ?'); $st->execute([$T['db'], (int)$m['reversed_entry_id'][0]]); $f = (int)$st->fetchColumn(); if (!$f) return 0;
+    $st = $pdo->prepare('SELECT testa_id FROM ol_doc WHERE db = ? AND odoo_id = ?'); $st->execute([$T['db'], (int)$m['id']]); if ($g = (int)$st->fetchColumn()) return $g;   // già collegata
+    $h = $pdo->query("SELECT h.azienda_id, h.totale FROM md_teste h WHERE h.id = $f")->fetch(); if (!$h || (float)$h['totale'] == 0.0) return 0;
+    $ratio = min(1.0, (float)$m['amount_untaxed'] / (float)$h['totale']); $gia = md_stornato($f); $R = []; $s = 0.0;
+    $L = $pdo->query("SELECT id, importo FROM md_righe WHERE testa_id = $f AND importo IS NOT NULL ORDER BY ordine, id")->fetchAll(); $tot = round((float)$m['amount_untaxed'], 2);
+    foreach ($L as $i => $r) { $q = $i === count($L) - 1 ? round($tot - $s, 2) : round((float)$r['importo'] * $ratio, 2); $res = round((float)$r['importo'] - ($gia[(int)$r['id']] ?? 0), 2);
+        $q = min($q, $res); if (abs($q) >= 0.005) { $R[(int)$r['id']] = $q; $s += $q; } }
+    if (!$R || abs(round($s, 2) - $tot) > 0.005) return 0;   // non torna con il residuo della fattura: resta nella coda da attribuire
+    $pdo->beginTransaction(); $prima = $GLOBALS['ERRORE_ECCEZIONE'] ?? null; $GLOBALS['ERRORE_ECCEZIONE'] = true;   // un errore di validazione non interrompe il giro
+    try {
+        $id = md_storna((int)$h['azienda_id'], $f, $R, $chi, (string)$m['date'], '', mb_substr((string)($m['ref'] ?: $m['name']), 0, 80));
+        md_conferma($id, $chi, true);
+        $t = ol_testa($id); $verso = $m['move_type'] === 'out_refund' ? 'attiva' : 'passiva';
+        $pdo->prepare("INSERT INTO ol_doc (db, testa_id, verso, odoo_id, stato, inviato, inviato_da, aggiornato, errore) VALUES (?, ?, ?, ?, 'posted', UTC_TIMESTAMP(), ?, UTC_TIMESTAMP(), '')")->execute([$T['db'], $id, $verso, (int)$m['id'], $chi]);
+        ol_x('account.move', 'write', [[(int)$m['id']], ['x_gest_testa_id' => $id, 'x_gest_rif' => 'Gestionale ' . ol_rif_doc($t), 'x_gest_tipo' => (string)$t['tipo_cod'], 'x_gest_divisione' => (string)($t['div_nome'] ?? '')]]);
+        $pdo->commit();
+    } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); $GLOBALS['ERRORE_ECCEZIONE'] = $prima; error_log('[odoo] nota ' . $m['name'] . ': ' . $e->getMessage()); return 0; }
+    $GLOBALS['ERRORE_ECCEZIONE'] = $prima;
+    registra('ol_nota_da_odoo', $m['name'] . " → testata $id (storno di $f)");
+    return $id;
 }
 
 /* ---------- proposta e attribuzione ---------- */

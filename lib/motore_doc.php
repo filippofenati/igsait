@@ -76,6 +76,65 @@ function md_tipo_fattura(int $az, string $cod, ?int $fornitore = null, bool $daD
     }
     return $cod;
 }
+/**
+ * Schema 199: evasione libera come parametro del tipo (da quali tipi di origine si genera con righe diverse e totali per gruppo uguali; prima solo SAL → FT),
+ * note di credito legate alla fattura stornata (testata e righe), senza cambiare lo stato della fattura.
+ */
+function md_199(PDO $pdo): void
+{
+    if (!colonna_esiste('md_tipi', 'evasione_libera')) { $pdo->exec("ALTER TABLE md_tipi ADD evasione_libera VARCHAR(100) NOT NULL DEFAULT '' AFTER evadibile_da");
+        $pdo->exec("UPDATE md_tipi SET evasione_libera = 'SAL' WHERE codice IN ('VI', 'FT')"); }
+    if (!colonna_esiste('md_teste', 'storno_di_id')) $pdo->exec('ALTER TABLE md_teste ADD storno_di_id INT NULL, ADD KEY k_mdt_storno (storno_di_id), ADD CONSTRAINT fk_mdt_storno FOREIGN KEY (storno_di_id) REFERENCES md_teste(id)');
+    if (!colonna_esiste('md_righe', 'storno_riga_id')) $pdo->exec('ALTER TABLE md_righe ADD storno_riga_id INT NULL, ADD KEY k_mdr_storno (storno_riga_id), ADD CONSTRAINT fk_mdr_storno FOREIGN KEY (storno_riga_id) REFERENCES md_righe(id)');
+}
+/** Importo già stornato di ogni riga della fattura (note confermate, non annullate; esclusa la nota $tranne). */
+function md_stornato(int $fatt, int $tranne = 0): array
+{
+    $o = []; foreach (db()->query("SELECT r.storno_riga_id k, SUM(r.importo) i FROM md_righe r JOIN md_teste h ON h.id = r.testa_id JOIN md_righe o ON o.id = r.storno_riga_id
+        WHERE o.testa_id = $fatt AND h.id <> $tranne AND h.stato NOT IN ('bozza', 'annullato') GROUP BY r.storno_riga_id") as $r) $o[(int)$r['k']] = (float)$r['i'];
+    return $o;
+}
+/**
+ * Nota di credito che storna una fattura: bozza del tipo nota dello stesso ciclo (NC per i clienti, NF per i fornitori) con le righe della fattura ancora da stornare
+ * ($righe: [rigaId => importo] per uno storno parziale; vuoto = tutto il residuo), legata alla fattura e riga per riga. Stessi cantieri e voci di analitica.
+ */
+function md_storna(int $az, int $fatt, array $righe, string $chi, ?string $data = null, string $tipoNota = '', string $rif = ''): int
+{
+    $h = db()->query("SELECT h.*, t.codice tc, t.ciclo, t.fiscale FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.id = $fatt AND h.azienda_id = $az")->fetch();
+    if (!$h) errore('Fattura non trovata.', 404);
+    if ($h['fiscale'] !== 'fattura') errore('Si storna solo una fattura (non una nota di credito o un altro documento).');
+    if (in_array($h['stato'], ['bozza', 'annullato'], true)) errore('Si storna solo una fattura confermata.');
+    $tipoNota = $tipoNota ?: ($h['ciclo'] === 'attivo' ? 'NC' : 'NF'); $tn = md_tipo($az, $tipoNota);
+    if ($tn['fiscale'] !== 'nota' || $tn['ciclo'] !== $h['ciclo'] || !(int)$tn['attivo']) errore('Tipo di nota di credito non valido per questa fattura.');
+    $gia = md_stornato($fatt); $R = []; $map = [];
+    foreach (db()->query("SELECT * FROM md_righe WHERE testa_id = $fatt ORDER BY ordine, id")->fetchAll() as $r) {
+        if ($r['importo'] === null) continue; $res = round((float)$r['importo'] - ($gia[(int)$r['id']] ?? 0), 2);
+        $imp = $righe ? round((float)($righe[(int)$r['id']] ?? 0), 2) : $res; if (abs($imp) < 0.005) continue;
+        if ($imp > $res + 0.005) errore('La riga «' . mb_substr((string)$r['descrizione'], 0, 60) . '» ha ancora ' . number_format($res, 2, ',', '.') . ' € da stornare.');
+        $tot = abs($imp - (float)$r['importo']) < 0.005;   // storno totale della riga: stesse quantità e prezzo; parziale: 1 × importo
+        $R[] = ['articolo_id' => $r['articolo_id'], 'voce_id' => $r['voce_id'], 'descrizione' => 'Storno: ' . $r['descrizione'], 'um' => $tot ? $r['um'] : '', 'quantita' => $tot ? (float)$r['quantita'] : 1,
+            'prezzo' => $tot ? $r['prezzo'] : $imp, 'sconto' => $tot ? $r['sconto'] : null, 'iva' => $r['iva'], 'cantiere_id' => $r['cantiere_id'], 'note' => '', 'voce_spesa_id' => $r['voce_spesa_id'], 'centro_costo_id' => $r['centro_costo_id'],
+            'pdc_id' => $r['pdc_id'], 'an_vds_id' => $r['an_vds_id'] ?? null, 'an_cdc_id' => $r['an_cdc_id'] ?? null, 'data_inizio' => $r['data_inizio'], 'data_fine' => $r['data_fine']];
+        $map[] = (int)$r['id'];
+    }
+    if (!$R) errore('Non resta niente da stornare in questa fattura.');
+    $id = md_crea($az, $tipoNota, ['data' => $data ?: pr_oggi(), 'cliente_id' => $h['cliente_id'], 'fornitore_id' => $h['fornitore_id'], 'cantiere_id' => $h['cantiere_id'], 'aq_id' => $h['aq_id'], 'att_id' => $h['att_id'],
+        'riferimento' => mb_substr($rif !== '' ? $rif : $h['tc'] . ' ' . $h['anno'] . '/' . $h['numero'], 0, 80), 'note' => '', 'stato' => 'bozza'], $R, $chi);
+    db()->prepare('UPDATE md_teste SET storno_di_id = ?, divisione_id = ? WHERE id = ?')->execute([$fatt, $h['divisione_id'], $id]);
+    $ids = db()->query("SELECT id FROM md_righe WHERE testa_id = $id ORDER BY ordine, id")->fetchAll(PDO::FETCH_COLUMN);
+    $up = db()->prepare('UPDATE md_righe SET storno_riga_id = ? WHERE id = ?'); foreach ($ids as $i => $rid) $up->execute([$map[$i], (int)$rid]);
+    return $id;
+}
+/** Alla conferma di una nota: ogni riga legata non supera quanto resta da stornare della riga della fattura. */
+function md_storno_controlla(int $id): void
+{
+    $f = (int)db()->query("SELECT storno_di_id FROM md_teste WHERE id = $id")->fetchColumn(); if (!$f) return;
+    $gia = md_stornato($f, $id);
+    foreach (db()->query("SELECT r.importo, r.storno_riga_id, o.importo oi, o.descrizione od FROM md_righe r JOIN md_righe o ON o.id = r.storno_riga_id WHERE r.testa_id = $id") as $r) {
+        $res = round((float)$r['oi'] - ($gia[(int)$r['storno_riga_id']] ?? 0), 2);
+        if ((float)$r['importo'] > $res + 0.005) errore('La riga stornata «' . mb_substr((string)$r['od'], 0, 60) . '» ha ancora ' . number_format($res, 2, ',', '.') . ' € da stornare.');
+    }
+}
 /** Tipi del Facility dell'azienda (creati se mancano, con la definizione di base). */
 function md_fac_tipi(int $az): void
 {
@@ -304,6 +363,7 @@ function md_conferma(int $id, string $chi, bool $interno = false): void
     $h = db()->query("SELECT h.*, t.codice tc FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.id = $id")->fetch();
     if (!$interno && $h['stato'] !== 'bozza') errore('Il documento è già confermato.');
     if (!(int)db()->query("SELECT COUNT(*) FROM md_righe WHERE testa_id = $id")->fetchColumn()) errore('Il documento non ha righe.');
+    if (colonna_esiste('md_teste', 'storno_di_id')) md_storno_controlla($id);   // v329: nota di credito entro il residuo della fattura stornata
     // tipi che non vengono evasi da altri documenti: confermati sono già «evasi»
     $evadibile = (int)db()->query("SELECT COUNT(*) FROM md_tipi WHERE azienda_id = {$h['azienda_id']} AND attivo = 1 AND FIND_IN_SET(" . db()->quote($h['tc']) . ", evadibile_da) > 0")->fetchColumn();
     db()->prepare('UPDATE md_teste SET stato = ?, confermato_il = COALESCE(confermato_il, UTC_TIMESTAMP()), confermato_da = IF(confermato_da = \'\', ?, confermato_da) WHERE id = ?')->execute([$evadibile ? 'confermato' : 'evaso', $chi, $id]);
@@ -340,6 +400,16 @@ function md_annulla(int $id, string $chi): void
     md_aggiorna_origini($id);
     an_doc($id, $chi);
 }
+/** Fattura stornata da questa nota e note di credito che stornano questa fattura (v329). */
+function md_json_storni(array $h): array
+{
+    static $C = []; $id = (int)$h['id']; if (isset($C[$id])) return $C[$id];
+    if (!colonna_esiste('md_teste', 'storno_di_id')) return $C[$id] = ['di' => null, 'note' => []];
+    $q = fn($w) => db()->query("SELECT h.id, CONCAT(t.codice, ' ', h.anno, '/', h.numero) numero, h.stato, h.totale FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE $w ORDER BY h.data, h.id")->fetchAll();
+    $di = $h['storno_di_id'] ? ($q('h.id = ' . (int)$h['storno_di_id'])[0] ?? null) : null;
+    return $C[$id] = ['di' => $di ? ['id' => (int)$di['id'], 'numero' => $di['numero']] : null,
+        'note' => array_map(fn($x) => ['id' => (int)$x['id'], 'numero' => $x['numero'], 'stato' => $x['stato'], 'totale' => $x['totale'] === null ? null : (float)$x['totale']], $q("h.storno_di_id = $id AND h.stato <> 'annullato'"))];
+}
 /** Documento completo per il browser. */
 function md_json(int $id): array
 {
@@ -375,10 +445,10 @@ function md_json(int $id): array
         'cantiereId' => (int)($h['cantiere_id'] ?? 0), 'cantiere' => $h['kc'] ? $h['kc'] . ' · ' . $h['kd'] : '', 'caposquadraId' => (int)($h['caposquadra_id'] ?? 0), 'caposquadra' => $h['cs'] ?? '', 'squadraId' => (int)($h['squadra_id'] ?? 0),
         'rdaId' => (int)($h['rda_id'] ?? 0), 'rda' => $h['rda_a'] ? 'RdA ' . $h['rda_a'] . '/' . $h['rda_n'] : '', 'riferimento' => $h['riferimento'], 'dataRif' => $h['data_rif'], 'dataConsegna' => $h['data_consegna'], 'note' => $h['note'] ?? '',
         'totale' => $h['totale'] === null ? null : (float)$h['totale'], 'pagRichiesto' => $h['pag_richiesto'] ?? null, 'pagRichiestoDa' => $h['pag_richiesto_da'] ?? '', 'pagatoIl' => $h['pagato_il'] ?? null, 'pagatoDa' => $h['pagato_da'] ?? '', 'creato' => $h['creato'], 'creatoDa' => $h['creato_da'], 'confermatoIl' => $h['confermato_il'], 'confermatoDa' => $h['confermato_da'],
-        'origini' => $orig, 'successivi' => $figli, 'arrivoId' => $ARR, 'ncAvviso' => $h['fiscale'] === 'fattura' && $h['ciclo'] === 'passivo' && function_exists('nc_avviso_fattura') ? nc_avviso_fattura(array_column($orig, 'id')) : '',
+        'origini' => $orig, 'successivi' => $figli, 'stornoDi' => md_json_storni($h)['di'], 'storni' => md_json_storni($h)['note'], 'arrivoId' => $ARR, 'ncAvviso' => $h['fiscale'] === 'fattura' && $h['ciclo'] === 'passivo' && function_exists('nc_avviso_fattura') ? nc_avviso_fattura(array_column($orig, 'id')) : '',
         'righe' => array_map(fn($r) => ['id' => (int)$r['id'], 'articoloId' => (int)($r['articolo_id'] ?? 0), 'articolo' => $r['ac'] ? $r['ac'] . ' · ' . $r['ad'] : '', 'descrizione' => $r['descrizione'], 'um' => $r['um'], 'quantita' => (float)$r['quantita'],
             'evasa' => (float)$r['qta_evasa'], 'chiusa' => (int)$r['chiusa'], 'segnaletica' => (int)($r['sg'] ?? 0), 'riserva' => $r['articolo_id'] ? ($RSV[(int)$r['articolo_id']] ?? '') : '', 'tracciato' => (int)($r['tr'] ?? 0), 'lottoId' => (int)($r['lotto_id'] ?? 0), 'lottoCodice' => (string)($r['lc'] ?? ''), 'prezzo' => $r['prezzo'] === null ? null : (float)$r['prezzo'], 'sconto' => $r['sconto'] === null ? null : (float)$r['sconto'], 'iva' => $r['iva'] === null ? null : (float)$r['iva'],
-            'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'origineRigaId' => (int)($r['origine_riga_id'] ?? 0), 'qtaDisp' => $r['qta_disp'] === null ? null : (float)$r['qta_disp'], 'note' => $r['note'],
+            'importo' => $r['importo'] === null ? null : (float)$r['importo'], 'origineRigaId' => (int)($r['origine_riga_id'] ?? 0), 'stornoRigaId' => (int)($r['storno_riga_id'] ?? 0), 'qtaDisp' => $r['qta_disp'] === null ? null : (float)$r['qta_disp'], 'note' => $r['note'],
             'giacenza' => $r['articolo_id'] && $G !== [] ? ($G[(int)$r['articolo_id']] ?? 0) : ($r['articolo_id'] && $h['orig_tipo'] === 'magazzino' && $h['orig_id'] ? 0 : null),
             'libera' => $libera((int)$r['articolo_id']), 'riservata' => (int)$r['riservata'], 'voceId' => (int)($r['voce_id'] ?? 0),
             'cantiereRiga' => $r['rkc'] ?? '', 'cantiereRigaId' => (int)($r['cantiere_id'] ?? 0), 'voceSpesaId' => (int)($r['voce_spesa_id'] ?? 0), 'centroCostoId' => (int)($r['centro_costo_id'] ?? 0), 'pdcId' => (int)($r['pdc_id'] ?? 0),

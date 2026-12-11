@@ -6,6 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v329 — 11/12/2026 — Note di credito e parametro dell'evasione libera (schema 199)
+
+- lib/motore_doc.php: `md_199` (`md_tipi.evasione_libera`, `md_teste.storno_di_id` FK, `md_righe.storno_riga_id` FK); `md_storna` (bozza della nota con le righe residue o parziali, legami di testata e righe, stessi cantieri e voci), `md_stornato`, `md_storno_controlla` in `md_conferma` (importo stornato ≤ residuo della riga), `md_json_storni` (`stornoDi`, `storni`, `stornoRigaId`).
+- lib/contabilita.php: `cont_ft_da_sal` con tipo di destinazione e controllo su `md_tipi.evasione_libera` (non più solo SAL → FT).
+- api.php: `md_storna`; `md_ft_da_sal` con `tipo`; `md_tipo_salva` salva `evasioneLibera`.
+- lib/odoolink.php: `reversed_entry_id` per le note con fattura stornata registrata in Odoo.
+- lib/olmovimenti.php: `olm_nota_da_odoo` (rimborsi Odoo con `reversed_entry_id` su una fattura del gestionale → nota del gestionale confermata e legata, `x_gest_*` scritti in Odoo, `ol_doc`); errori di validazione come eccezione per non fermare il giro.
+- assets/app.js: pulsanti «↩ Storna» e «→ tipo con evasione libera» (dal parametro), legami nota ↔ fattura, casella del parametro nella configurazione dei tipi.
+
 ### v328 — 11/12/2026 — Coda «da attribuire» (schema 198)
 
 - lib/olmovimenti.php (nuovo): `ol_movimenti` (copia delle righe Odoo di costo/ricavo: db, id riga e registrazione Odoo, data, partner → fornitore/cliente via conversioni, conto → `pdc` via `cv_conti`, natura, importo con segno, stato da_attribuire | attribuito | da_rivedere | escluso, nota obbligatoria per l'esclusione; UNIQUE db + riga Odoo), `ol_attribuzioni` (divisione, voce `an_vds`, centro `an_cdc`, importo, origine della proposta; sostituite con `sostituita_il`, mai cancellate), `an_conti_vds` (voce proposta per divisione e conto generale), `an_teste.tipo` + 'odoo' e `an_teste.ol_movimento_id` (UNIQUE con la divisione).

@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v329 — 11/12/2026 — Note di credito legate alla fattura, evasione libera come parametro del tipo
+
+- **↩ Storna (nota di credito)** sulle fatture confermate (VI, VF, VA, VC, VE, FA, FP…): crea in bozza la nota (NC per i clienti, NF per i fornitori) con tutto quanto resta da stornare, riga per riga, con gli stessi cantieri e voci di analitica. Per uno storno parziale si tolgono righe o si riducono gli importi; alla conferma ogni riga non può superare quanto resta da stornare.
+- La fattura resta nel suo stato; nella fattura compaiono le sue **note di credito**, nella nota la **fattura stornata**.
+- In Odoo la nota va come nota di credito legata alla fattura stornata (se la fattura è già registrata in Odoo).
+- **Note di credito fatte in Odoo** (anche quelle arrivate dallo SDI): se in Odoo è indicata la fattura stornata e quella è del gestionale, il gestionale crea da solo la sua nota confermata e legata, ripartita come le righe della fattura, e scrive il suo numero in Odoo. Senza legame vanno nella coda «da attribuire».
+- **Evasione libera** (righe diverse, più righe in una o una in più, totali per gruppo uguali): ora è un parametro del tipo documento («Si genera con l'evasione libera da» nella configurazione dei documenti). Oggi: VI dal SAL, come prima.
+
 ## v328 — 11/12/2026 — Coda «da attribuire»: le registrazioni fatte in Odoo arrivano all'analitica
 
 - In **Amministrazione › Collegamento Odoo** c'è il riquadro **🧾 Da attribuire**:

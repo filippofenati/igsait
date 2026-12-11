@@ -6759,7 +6759,7 @@ case 'md_dati':
     $st->execute($p);
     $mieiMag = $fac ? [] : md_miei_magazzini($u);
     json_out(['tipi' => array_map(fn($t) => ['id' => (int)$t['id'], 'codice' => $t['codice'], 'nome' => $t['nome'], 'ciclo' => $t['ciclo'], 'intestatario' => $t['intestatario'], 'causali' => array_values(array_filter(explode(',', $t['causali']))),
-        'valorizzato' => (int)$t['valorizzato'], 'evadibileDa' => array_values(array_filter(explode(',', $t['evadibile_da']))), 'destinazione' => $t['destinazione'], 'attivo' => (int)$t['attivo'], 'ordine' => (int)$t['ordine'], 'note' => $t['note'],
+        'valorizzato' => (int)$t['valorizzato'], 'evadibileDa' => array_values(array_filter(explode(',', $t['evadibile_da']))), 'evasioneLibera' => array_values(array_filter(explode(',', (string)($t['evasione_libera'] ?? '')))), 'destinazione' => $t['destinazione'], 'attivo' => (int)$t['attivo'], 'ordine' => (int)$t['ordine'], 'note' => $t['note'],
         'aperti' => (int)$t['aperti'], 'totale' => (int)$t['tot'], 'soloDa' => MD_SOLO_DA[$t['codice']] ?? '', 'fiscale' => (string)($t['fiscale'] ?? '')], $tipi),
         'causali' => array_map(fn($c) => ['id' => (int)$c['id'], 'codice' => $c['codice'], 'nome' => $c['nome'], 'daTipo' => $c['da_tipo'], 'aTipo' => $c['a_tipo'], 'attivo' => (int)$c['attivo'], 'note' => $c['note']], db()->query("SELECT * FROM md_causali WHERE azienda_id = $az ORDER BY codice")->fetchAll()),
         'documenti' => array_map(fn($h) => ['id' => (int)$h['id'], 'tipo' => $h['tc'], 'tipoNome' => $h['tn'], 'ciclo' => $h['ciclo'], 'numero' => $h['tc'] . ' ' . $h['anno'] . '/' . $h['numero'], 'data' => $h['data'], 'stato' => $h['stato'],
@@ -6882,6 +6882,12 @@ case 'md_salva':
     if ($fpAvv !== null && $rda && ($rr = db()->query("SELECT * FROM rda WHERE id = $rda")->fetch())) rda_evento($rr, $u, 'prezzo_piu_alto', '', '', md_json($id)['numero'] . ': ' . $fpAvv);
     $pdo->commit(); registra('md_salva', $t['codice'] . " $id" . (!empty($in['conferma']) ? ' confermato' : '')); json_out(['ok' => true, 'id' => $id, 'documento' => md_json($id)]);
 
+case 'md_storna':
+    // v329: nota di credito (bozza) che storna una fattura confermata, tutta o in parte (righe => importo), legata alla fattura e riga per riga
+    $u = md_accesso('M'); $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('md_teste', $id, 'Fattura');
+    $R = []; foreach ((array)($in['righe'] ?? []) as $k => $v) $R[(int)$k] = (float)$v;
+    $pdo = db(); $pdo->beginTransaction(); try { $n = md_storna(AZ(), $id, $R, $u['username']); $pdo->commit(); } catch (Throwable $e) { $pdo->rollBack(); throw $e; }
+    registra('md_storna', "fattura $id → nota $n"); json_out(['ok' => true, 'documento' => md_json($n)]);
 case 'md_cambia_tipo':
     // v326: fattura o nota in bozza passata a un altro tipo dello stesso ciclo (es. VI → VF, FA → FP): nuovo numero interno del tipo scelto
     $u = md_accesso('M'); $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('md_teste', $id, 'Documento'); $az = AZ();
@@ -6966,7 +6972,7 @@ case 'md_ft_da_sal':
     $u = str_richiedi(); if (!puo($u, 'str_documenti', 'M')) errore('Non hai i permessi.', 403);
     $in = input(); $id = (int)($in['salId'] ?? 0); della_azienda('md_teste', $id, 'SAL');
     $data = data_iso($in['data'] ?? '', 'data') ?: errore('Indica la data della fattura.');
-    $pdo = db(); $pdo->beginTransaction(); $f = cont_ft_da_sal(AZ(), $id, $data, testo($in['note'] ?? '', 4000, false, 'Note'), (array)($in['gruppi'] ?? []), $u['username']); $pdo->commit();
+    $pdo = db(); $pdo->beginTransaction(); $f = cont_ft_da_sal(AZ(), $id, $data, testo($in['note'] ?? '', 4000, false, 'Note'), (array)($in['gruppi'] ?? []), $u['username'], (string)($in['tipo'] ?? '')); $pdo->commit();
     registra('md_ft_da_sal', "SAL $id → FT $f"); json_out(['ok' => true, 'id' => $f, 'documento' => md_json($f)]);
 
 case 'md_stampa':
@@ -7002,6 +7008,7 @@ case 'md_causale_salva':
         $c = ['codice' => strtoupper(testo($in['codice'] ?? '', 10, true, 'Codice')), 'nome' => testo($in['nome'] ?? '', 100, true, 'Nome'), 'ciclo' => isset(MD_CICLI[$in['ciclo'] ?? '']) ? $in['ciclo'] : 'magazzino',
             'intestatario' => isset(MD_INTEST[$in['intestatario'] ?? '']) ? $in['intestatario'] : '', 'causali' => implode(',', array_values(array_intersect(array_map('strval', (array)($in['causali'] ?? [])), $caus))),
             'valorizzato' => empty($in['valorizzato']) ? 0 : 1, 'evadibile_da' => implode(',', array_values(array_intersect(array_map('strval', (array)($in['evadibileDa'] ?? [])), array_merge($codici, ['RDA'])))),
+            'evasione_libera' => implode(',', array_values(array_intersect(array_map('strval', (array)($in['evasioneLibera'] ?? [])), $codici))),
             'destinazione' => isset(MD_LUOGHI[$in['destinazione'] ?? '']) ? $in['destinazione'] : '', 'attivo' => empty($in['attivo']) ? 0 : 1, 'ordine' => (int)($in['ordine'] ?? 0), 'note' => testo($in['note'] ?? '', 255, false, 'Note')];
         $t = 'md_tipi';
     }

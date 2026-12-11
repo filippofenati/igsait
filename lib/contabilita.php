@@ -158,10 +158,11 @@ function cont_sposta(int $az, int $da, array $righe, int $dest, int $salNuovo, s
  * Fattura dal SAL con evasione libera. $G: gruppi [origini => [[rigaId, quantita]], righe => [righe di fattura]]: in ogni gruppo l'importo delle righe di fattura
  * deve essere uguale a quello delle quote di SAL evase. I collegamenti riga di fattura ↔ riga di SAL (md_evasioni) ripartiscono quantità e importo in proporzione.
  */
-function cont_ft_da_sal(int $az, int $salId, string $data, string $note, array $G, string $chi): int
+function cont_ft_da_sal(int $az, int $salId, string $data, string $note, array $G, string $chi, string $tipoDest = ''): int
 {
     $S = md_json($salId);
-    if ($S['tipo'] !== 'SAL') errore('La fattura con evasione libera si genera da un SAL.');
+    $tipoDest = $tipoDest !== '' ? $tipoDest : md_tipo_fattura($az, 'FT'); $TD = md_tipo($az, $tipoDest);   // v329: evasione libera come parametro del tipo di destinazione
+    if (!(int)$TD['attivo'] || !in_array($S['tipo'], array_filter(explode(',', (string)($TD['evasione_libera'] ?? ''))), true)) errore("Il tipo {$TD['codice']} non si genera con l'evasione libera da {$S['tipoNome']} (parametro del tipo documento).");
     if (!in_array($S['stato'], ['confermato', 'parziale'], true)) errore('Si fattura solo un SAL confermato e non ancora tutto evaso.');
     $RS = []; foreach ($S['righe'] as $r) $RS[$r['id']] = $r;
     // importo già evaso di ogni riga del SAL (evasione normale + libera)
@@ -207,7 +208,7 @@ function cont_ft_da_sal(int $az, int $salId, string $data, string $note, array $
         foreach ($F as $f) { unset($f['imp']); $FT[] = $f; }
     }
     $cli = $S['clienteId'] ?: null;
-    $id = md_crea($az, 'FT', ['data' => $data, 'cliente_id' => $cli, 'cantiere_id' => $S['cantiereId'] ?: null, 'sal_numero' => $S['salNumero'], 'aq_id' => $S['aqId'] ?: null, 'att_id' => $S['attId'] ?: null,
+    $id = md_crea($az, $tipoDest, ['data' => $data, 'cliente_id' => $cli, 'fornitore_id' => $S['fornitoreId'] ?: null, 'cantiere_id' => $S['cantiereId'] ?: null, 'sal_numero' => $S['salNumero'], 'aq_id' => $S['aqId'] ?: null, 'att_id' => $S['attId'] ?: null,
         'riferimento' => mb_substr($S['numero'], 0, 80), 'note' => $note, 'stato' => 'bozza'], $FT, $chi);
     $rid = db()->query("SELECT id FROM md_righe WHERE testa_id = $id ORDER BY ordine, id")->fetchAll(PDO::FETCH_COLUMN);
     $ins = db()->prepare('INSERT INTO md_evasioni (riga_id, origine_riga_id, gruppo, quantita, importo) VALUES (?, ?, ?, ?, ?)');

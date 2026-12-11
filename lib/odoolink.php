@@ -227,7 +227,10 @@ function ol_invia(int $testaId, string $chi): array
     $v = ['move_type' => ($verso === 'attiva' ? 'out_' : 'in_') . ($nota ? 'refund' : 'invoice'), 'partner_id' => $partner, 'company_id' => $comp, 'x_gest_testa_id' => $testaId, 'x_gest_tipo' => (string)$t['tipo_cod'], 'x_gest_divisione' => (string)($t['div_nome'] ?? ''),
         'x_gest_rif' => "Gestionale $rif", 'invoice_origin' => "Gestionale $rif", 'narration' => trim((string)$t['oggetto'] . ((string)$t['note'] !== '' ? "\n" . $t['note'] : ''))];
     if ($termini) $v['invoice_payment_term_id'] = $termini;
-    if ($j = cv_odoo('tipi', (int)$t['tipo_id'])) $v['journal_id'] = $j;   // v326: registro IVA del tipo (tabella di conversione); senza, il giornale predefinito di Odoo
+    if ($j = cv_odoo('tipi', (int)$t['tipo_id'])) $v['journal_id'] = $j;
+    if ($nota && !empty($t['storno_di_id'])) {   // v329: nota di credito legata alla fattura stornata, se in Odoo è registrata
+        $st = $pdo->prepare("SELECT odoo_id FROM ol_doc WHERE db = ? AND testa_id = ? AND stato = 'posted'"); $st->execute([$T['db'], (int)$t['storno_di_id']]);
+        if ($o = (int)$st->fetchColumn()) $v['reversed_entry_id'] = $o; }   // v326: registro IVA del tipo (tabella di conversione); senza, il giornale predefinito di Odoo
     if ($verso === 'attiva') { $v['ref'] = "Pro forma $rif"; if ($cc['cig'] !== '') $v['l10n_it_cig'] = $cc['cig']; if ($cc['cup'] !== '') $v['l10n_it_cup'] = $cc['cup']; }
     else { $v['ref'] = trim((string)$t['riferimento']) !== '' ? trim((string)$t['riferimento']) : "Pro forma $rif"; $v['invoice_date'] = $t['data']; }
     if ($mid) ol_x('account.move', 'write', [[$mid], $v + ['invoice_line_ids' => array_merge([[5, 0, 0]], $linee)]]);

@@ -56,6 +56,8 @@ Si uniforma **la base dati**, non le funzioni né le visibilità: i funzionament
 
 - Odoo-3 (v328, schema 198): righe Odoo da attribuire (`ol_movimenti`), attribuzioni con storico (`ol_attribuzioni`), voce per conto generale (`an_conti_vds`), testate di analitica «odoo». ✔
 
+- Odoo-4 (v329, schema 199): note di credito legate alla fattura stornata (`md_teste.storno_di_id`, `md_righe.storno_riga_id`), evasione libera come parametro del tipo (`md_tipi.evasione_libera`). ✔
+
 ## Fase 1 — anagrafiche
 
 Struttura di arrivo:
