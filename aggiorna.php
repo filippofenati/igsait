@@ -539,6 +539,8 @@ case 'an_project':
         if ($p === 'vds_semina') { $n = ap_vds_semina($az, $div, (array)($in['proposta'] ?? []), $chi); $log('an_project', "voci proposte: $n"); esci(['ok' => true, 'aggiunte' => $n]); }
         if ($p === 'prova' || $p === 'importa') { $r = ap_importa($az, $div, (string)($in['da'] ?? ''), (string)($in['a'] ?? ''), $p === 'prova', $chi, ($in['tipi'] ?? true) !== false);
             $log('an_project', "$p {$in['da']}–{$in['a']}: {$r['importate']} importate, {$r['daConfermare']} da confermare"); esci(['ok' => true] + $r); }
+        if ($p === 'prest_prova' || $p === 'prest_importa') { $r = ap_prest_importa($az, $div, (string)($in['da'] ?? ''), (string)($in['a'] ?? ''), $p === 'prest_prova', $chi);
+            $log('an_project', "$p {$in['da']}–{$in['a']}: {$r['prestazioniNuove']} prestazioni, {$r['righeNuove']} righe"); esci(['ok' => true] + $r); }
         if ($p === 'frontiera') { $k = ($in['tipo'] ?? '') === 'cdc' ? 'cdc' : 'vds';
             esci(['ok' => true, 'righe' => db()->query("SELECT codice, descrizione, " . ($k === 'cdc' ? 'cdc_id' : 'vds_id') . " gid, stato, nota FROM an_prj_$k WHERE azienda_id = $az AND divisione_id = $div ORDER BY codice")->fetchAll(PDO::FETCH_ASSOC)]); }
         if ($p === 'elenco') esci(['ok' => true, 'gruppi' => db()->query("SELECT esito, motivo, COUNT(*) n, SUM(importo) imp FROM an_prj_mov WHERE azienda_id = $az AND (divisione_id = $div OR divisione_id IS NULL) GROUP BY esito, motivo ORDER BY ABS(SUM(importo)) DESC LIMIT 400")->fetchAll(PDO::FETCH_ASSOC)]);

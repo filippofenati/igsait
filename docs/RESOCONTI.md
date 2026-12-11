@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v334 — 11/12/2026 — Prestazioni dalle ore di Project; segno degli importi di Project
+
+- **Prestazioni gennaio–ottobre 2026 dalle ore di Project**: una prestazione per cantiere e giorno, con le ore delle persone e dei mezzi o attrezzature, solo se cantiere (Strade), persona e mezzo sono collegati per codice Project e le ore sono tra 0 e 24. Numerazione normale, descrizione «Ore da Project».
+  - Non scrivono il registro ore (presenze e paghe restano come sono), non chiedono il meteo, non fanno documenti di magazzino.
+  - Non si modificano, non si eliminano e non se ne spostano i costi: sono storico.
+  - Ogni riga ha l'ID della riga di Project: rilanciando si aggiungono solo le ore nuove.
+  - Le ore scartate sono elencate con il motivo: centri che non sono cantieri (ferie, malattia, officina, magazzino), persone o mezzi non collegati, quantità che non sono ore.
+- **Segno**: in Project i costi hanno segno −1 e i ricavi +1; l'importazione ora li porta come importi positivi (negativi solo gli storni).
+
 ## v333 — 11/12/2026 — Copia delle righe di analitica di Project corretta
 
 - La prima copia ha mostrato che in Project le righe di analitica da agosto 2025 non hanno più la data di registrazione (è solo nella testata): con il filtro sulla data di registrazione arrivavano solo le righe fino a luglio 2025.

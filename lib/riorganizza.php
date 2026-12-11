@@ -228,6 +228,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 197) { md_197($pdo); fp_vista($pdo); cv_197($pdo, $T); }   // v326: tipi delle fatture di Project (VI, VF, … FA, FP, …), conversione dei tipi
     if ($v < 198) olm_tabelle($pdo, $T);
     if ($v < 199) md_199($pdo);
+    if ($v < 203) ap_203($pdo, $T);   // v334: legame righe di prestazione ↔ ore di Project
     if ($v < 202) ap_202($pdo, $T);   // v332: frontiera voci e centri Project → analitica, movimenti di Project, testate «project»
     if ($v < 201) ap_201($pdo);   // v331: analitica e ore di Project nella copia (registrazioni dal 2025)
     if ($v < 200) pn_tabelle($pdo, $T);   // v330: prima nota delle note spese verso Odoo, conversioni dei dipendenti   // v329: evasione libera per tipo, note di credito legate alla fattura stornata   // v328: coda «da attribuire» (righe da Odoo, attribuzioni, voce per conto generale)

@@ -91,7 +91,8 @@ function ap_righe_project(string $da, string $a): array
         $v = trim((string)($d['CODVDS'] ?? '')); $t = $VT[$v] ?? 0;
         $o[] = ['prj_id' => (int)$d['ID'], 'testa' => isset($d['ID_TESTA']) ? (int)$d['ID_TESTA'] : null, 'causale' => (string)($d['CODCAU'] ?? ''), 'data_reg' => $dr, 'ci' => $ci, 'cf' => $cf,
             'vds' => $v, 'cdc' => trim((string)($d['CODCDC'] ?? '')), 'natura' => $t === 1 ? 'costo' : ($t === 2 ? 'ricavo' : null),
-            'importo' => round((float)($d['IMPORTO'] ?? 0) * ((int)($d['SEGNO'] ?? 1) < 0 ? -1 : 1), 2), 'quantita' => isset($d['QUANTITA']) ? (float)$d['QUANTITA'] : null]; }
+            // in Project SEGNO -1 è il verso normale dei costi e +1 quello dei ricavi: importo positivo = costo o ricavo, negativo = storno
+            'importo' => round((float)($d['IMPORTO'] ?? 0) * (((int)($d['SEGNO'] ?? 0) < 0) === ($t !== 2) ? 1 : -1), 2), 'quantita' => isset($d['QUANTITA']) ? (float)$d['QUANTITA'] : null]; }
     return $o;
 }
 
@@ -164,4 +165,71 @@ function ap_importa(int $az, int $div, string $da, string $a, bool $prova, strin
         $pdo->commit();
     } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
     ksort($S['totali']); return $S;
+}
+
+/* ---------- Prestazioni dalle ore di Project (schema 203): una prestazione per cantiere e giorno, righe con l'ID della riga di Project ---------- */
+function ap_203(PDO $pdo, string $T): void
+{
+    // legame riga di prestazione ↔ riga di Project: rende l'importazione ripetibile (si aggiunge solo ciò che manca) e blocca le modifiche
+    $pdo->exec("CREATE TABLE IF NOT EXISTS str_prest_prj (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, prest_riga_id INT NOT NULL, tabella ENUM('manmov', 'mezmov') NOT NULL, prj_id BIGINT NOT NULL,
+        creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE KEY u_spp (azienda_id, tabella, prj_id), UNIQUE KEY u_spp_r (prest_riga_id),
+        CONSTRAINT fk_spp_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_spp_r FOREIGN KEY (prest_riga_id) REFERENCES str_prest_righe(id) ON DELETE RESTRICT) $T");
+}
+/** La prestazione è stata importata da Project: non si modifica, non si elimina, non si spostano i costi. */
+function ap_prest_bloccata(int $pid): void
+{
+    if (tabella_esiste('str_prest_prj') && db()->query("SELECT 1 FROM str_prest_prj x JOIN str_prest_righe r ON r.id = x.prest_riga_id WHERE r.prestazione_id = $pid LIMIT 1")->fetchColumn())
+        errore('Questa prestazione è stata importata da Project (storico gennaio–ottobre 2026): non si modifica.');
+}
+/**
+ * Prestazioni dalle ore di Project nei mesi [da, a]: persone da manmov (ore), mezzi e attrezzature da mezmov (quantità in ore, 0–24), solo sui cantieri della divisione
+ * con dipendente, mezzo o attrezzatura collegati per codice Project. Non scrive il registro ore, il meteo né documenti di magazzino. Le righe già importate si saltano.
+ */
+function ap_prest_importa(int $az, int $div, string $da, string $a, bool $prova, string $chi): array
+{
+    if (!preg_match('/^\d{4}-\d{2}$/', $da) || !preg_match('/^\d{4}-\d{2}$/', $a) || $a < $da) errore('Periodo non valido.');
+    $d1 = "$da-01"; $d2 = date('Y-m-t', strtotime("$a-01")); $pdo = db();
+    $K = []; foreach ($pdo->query("SELECT codice_project, id, divisione_id FROM cantieri WHERE azienda_id = $az AND codice_project IS NOT NULL") as $x) $K[$x['codice_project']] = [(int)$x['id'], (int)$x['divisione_id']];
+    $DP = []; foreach ($pdo->query("SELECT codice_project, id FROM dipendenti WHERE azienda_id = $az AND codice_project IS NOT NULL AND codice_project <> ''") as $x) $DP[ltrim((string)$x['codice_project'], '0')] = (int)$x['id'];
+    $MZ = $pdo->query("SELECT codice_project, id FROM mezzi WHERE azienda_id = $az AND codice_project IS NOT NULL AND codice_project <> ''")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $AT = $pdo->query("SELECT codice_project, id FROM attrezzature WHERE azienda_id = $az AND codice_project IS NOT NULL AND codice_project <> ''")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $FATTI = []; foreach ($pdo->query("SELECT tabella, prj_id FROM str_prest_prj WHERE azienda_id = $az") as $x) $FATTI[$x['tabella'] . '|' . $x['prj_id']] = 1;
+    $G = []; $S = ['righe' => 0, 'giaImportate' => 0, 'scarti' => [], 'prestazioniNuove' => 0, 'righeNuove' => 0, 'ore' => ['personale' => 0.0, 'mezzo' => 0.0, 'attrezzatura' => 0.0]];
+    $sc = function (string $m, float $q) use (&$S) { $S['scarti'][$m] ??= ['righe' => 0, 'quantita' => 0.0]; $S['scarti'][$m]['righe']++; $S['scarti'][$m]['quantita'] += $q; };
+    foreach (['manmov', 'mezmov'] as $tab) foreach ($pdo->query("SELECT dati FROM prj_rec WHERE tabella = '$tab' AND eliminato IS NULL", PDO::FETCH_NUM) as [$j]) {
+        $d = json_decode($j, true); $dt = substr((string)($d['DATAREG'] ?? ''), 0, 10); if ($dt < $d1 || $dt > $d2) continue; $S['righe']++;
+        $q = round((float)($tab === 'manmov' ? ($d['ORE'] ?? 0) : ($d['QUANTITA'] ?? 0)), 3); $id = (int)$d['ID'];
+        if (isset($FATTI["$tab|$id"])) { $S['giaImportate']++; continue; }
+        $k = $K[(string)($d['CODCDC'] ?? '')] ?? null; $chi_ = $tab === 'manmov' ? 'persone' : 'mezzi';
+        if (!$k) { $sc("$chi_: centro di Project che non è un cantiere (ferie, malattia, officina, magazzino…)", $q); continue; }
+        if ($k[1] !== $div) { $sc("$chi_: cantiere di un'altra divisione", $q); continue; }
+        if ($tab === 'manmov') { $r = $DP[ltrim((string)($d['DIPENDENTE'] ?? ''), '0')] ?? null; if (!$r) { $sc('persone: dipendente ' . ($d['DIPENDENTE'] ?? '?') . ' non collegato', $q); continue; } $tp = 'personale'; }
+        else { $m = (string)($d['MEZZO'] ?? ''); $r = $MZ[$m] ?? null; $tp = 'mezzo'; if (!$r && ($r = $AT[$m] ?? null)) $tp = 'attrezzatura';
+            if (!$r) { $sc("mezzi: codice $m non collegato a un mezzo o un'attrezzatura", $q); continue; } }
+        if ($q <= 0 || $q > 24) { $sc("$chi_: quantità fuori da 0–24 ore (unità da capire)", $q); continue; }
+        $G[$k[0] . '|' . $dt][] = ['tab' => $tab, 'prj' => $id, 'tipo' => $tp, 'ref' => (int)$r, 'q' => $q];
+    }
+    foreach ($S['scarti'] as &$x) $x['quantita'] = round($x['quantita'], 2); unset($x); uasort($S['scarti'], fn($x, $y) => $y['righe'] <=> $x['righe']);
+    $S['scarti'] = array_slice($S['scarti'], 0, 80, true); $S['cantieriGiorni'] = count($G);
+    if ($prova) { foreach ($G as $R) foreach ($R as $x) $S['ore'][$x['tipo']] += $x['q']; $S['prova'] = true; return $S; }
+    uksort($G, fn($x, $y) =>   // per data: i numeri delle prestazioni crescono con la data
+        [substr($x, strpos($x, '|') + 1), (int)$x] <=> [substr($y, strpos($y, '|') + 1), (int)$y]);
+    $cerca = $pdo->prepare("SELECT DISTINCT r.prestazione_id FROM str_prest_prj x JOIN str_prest_righe r ON r.id = x.prest_riga_id JOIN v_str_prestazioni p ON p.id = r.prestazione_id WHERE p.cantiere_id = ? AND p.data = ? LIMIT 1");
+    $insR = $pdo->prepare("INSERT INTO str_prest_righe (prestazione_id, tipo, dipendente_id, mezzo_id, attrezzatura_id, origine, descrizione, quantita, um, ordine) VALUES (?, ?, ?, ?, ?, 'project', '', ?, 'H', ?)");
+    $insX = $pdo->prepare('INSERT INTO str_prest_prj (azienda_id, prest_riga_id, tabella, prj_id) VALUES (?, ?, ?, ?)');
+    foreach (array_chunk($G, 300, true) as $blocco) {   // a blocchi: transazioni brevi
+        $pdo->beginTransaction();
+        try {
+            foreach ($blocco as $kd => $R) { [$kid, $dt] = explode('|', $kd);
+                $cerca->execute([(int)$kid, $dt]); $pid = (int)$cerca->fetchColumn();
+                if (!$pid) { $pid = gen_scrivi('prestazione', 0, ['azienda_id' => $az, 'anno' => (int)substr($dt, 0, 4), 'cantiere_id' => (int)$kid, 'data' => $dt, 'descrizione' => 'Ore da Project',
+                    'note' => 'Importata da Project (ore di persone e mezzi): storico per i report, non modificabile.', 'caposquadra_id' => null], $chi); $S['prestazioniNuove']++; }
+                $o = (int)$pdo->query("SELECT COALESCE(MAX(ordine), -1) + 1 FROM str_prest_righe WHERE prestazione_id = $pid")->fetchColumn();
+                foreach ($R as $x) { $insR->execute([$pid, $x['tipo'], $x['tipo'] === 'personale' ? $x['ref'] : null, $x['tipo'] === 'mezzo' ? $x['ref'] : null, $x['tipo'] === 'attrezzatura' ? $x['ref'] : null, $x['q'], $o++]);
+                    $insX->execute([$az, (int)$pdo->lastInsertId(), $x['tab'], $x['prj']]); $S['righeNuove']++; $S['ore'][$x['tipo']] += $x['q']; } }
+            $pdo->commit();
+        } catch (Throwable $e) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
+    }
+    foreach ($S['ore'] as &$x) $x = round($x, 2); unset($x);
+    return $S;
 }

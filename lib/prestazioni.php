@@ -150,6 +150,7 @@ const PR_TIPI_REF = ['personale' => 'dipendente_id', 'mezzo' => 'mezzo_id', 'att
 /** Si può toccare la prestazione? Mese di analitica aperto e contabilità del giorno non validata. */
 function pr_sposta_ammessa(array $p): void
 {
+    ap_prest_bloccata((int)$p['id']);   // v334
     $n = str_prest_numero($p); $ym = (int)substr($p['data'], 0, 4) * 12 + (int)substr($p['data'], 5, 2) - 1;
     if ($p['divisione_id'] && $ym <= an_chiuso_fino((int)$p['divisione_id'])) errore("$n: il mese " . substr($p['data'], 5, 2) . '/' . substr($p['data'], 0, 4) . ' è chiuso in analitica.');
     $st = db()->prepare('SELECT sal_numero FROM str_cont_giorni WHERE cantiere_id = ? AND data = ?'); $st->execute([$p['cantiere_id'], $p['data']]);

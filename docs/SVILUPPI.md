@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v334 — 11/12/2026 — Prestazioni dalle ore di Project (schema 203)
+
+- lib/anprj.php: `ap_203` crea `str_prest_prj` (riga di prestazione ↔ `manmov`/`mezmov` per ID, unici, FK RESTRICT); `ap_prest_importa` (gruppi cantiere-giorno, `gen_scrivi('prestazione')`, righe con `origine = 'project'`, senza `ore_prestazione_scrivi`, meteo e magazzino; blocchi di 300 per transazione); `ap_prest_bloccata` usata in `str_prestazione_scrivi`, `str_prestazione_elimina`, `pr_sposta_ammessa`.
+- `ap_righe_project`: importo positivo se `SEGNO` è −1 per i costi o +1 per i ricavi.
+- aggiorna.php: passi `prest_prova` e `prest_importa` di `an_project`.
+
 ### v333 — 11/12/2026 — Filtro di canrighe sulla competenza
 
 - lib/anprj.php: proiezione di `canrighe` con filtro `DATACOMP da 2025-01-01` (le righe recenti hanno `DATAREG` vuoto); `ap_righe_project` prende la data di registrazione dalla testata (`canteste.DATAREG`), altrimenti dalla competenza.

@@ -64,6 +64,8 @@ Si uniforma **la base dati**, non le funzioni né le visibilità: i funzionament
 
 - Avvio-2 (v332, schema 202): frontiera Project → analitica (`an_prj_vds`, `an_prj_cdc`), movimenti di Project (`an_prj_mov`), `an_righe.prj_mov_id`, testate «project». ✔
 
+- Avvio-3 (v334, schema 203): legame righe di prestazione ↔ ore di Project (`str_prest_prj`). ✔
+
 ## Fase 1 — anagrafiche
 
 Struttura di arrivo:

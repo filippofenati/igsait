@@ -5716,7 +5716,7 @@ case 'str_prestazione_meteo':
 
 case 'str_prestazione_elimina':
     $u = str_richiedi('str_prestazioni', 'M');
-    $p = str_prestazione_visibile($u, (int)(input()['id'] ?? 0));
+    $p = str_prestazione_visibile($u, (int)(input()['id'] ?? 0)); ap_prest_bloccata((int)$p['id']);
     foreach (db()->query("SELECT h.id, t.codice, h.anno, h.numero FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.prestazione_id = {$p['id']} AND h.stato <> 'annullato'")->fetchAll() as $h) {
         try { md_annulla((int)$h['id'], $u['username']); } catch (Throwable $e) { errore("Il magazzino ha già registrato il rientro di {$h['codice']} {$h['anno']}/{$h['numero']}: il documento prestazione non si elimina."); } }
     elimina_allegati('str_prest', (int)$p['id']);
@@ -10686,7 +10686,7 @@ function str_prestazione_scrivi(array $u, array $in): array
     $pdo = db(); $pdo->beginTransaction();
     $meteo = false;
     if ($id) {
-        $old = str_prestazione_visibile($u, $id);
+        $old = str_prestazione_visibile($u, $id); ap_prest_bloccata($id);   // v334: importate da Project
         $st = $pdo->prepare('UPDATE str_prestazioni SET versione = versione + 1 WHERE id = ? AND versione = ?');
         $st->execute([$id, (int)($in['versione'] ?? 0)]);
         if (!$st->rowCount()) errore('Il documento è stato modificato da un altro utente: ricarica e riprova.', 409);
