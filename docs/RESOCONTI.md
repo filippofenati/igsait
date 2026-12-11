@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v340 — 11/12/2026 — Pagina Collegamento Odoo divisa in tre parti
+
+- La pagina Amministrazione › Collegamento Odoo ora ha tre parti con un titolo e una riga di spiegazione:
+  - **⚙️ Impostazioni**: indirizzo, database, utente e chiave di Odoo, prova del collegamento, guida per i programmatori;
+  - **🔄 Lavoro quotidiano**: collegamento operativo, tabelle di conversione (partono dalle anagrafiche del gestionale e restano per sempre), registrazioni da attribuire, prima nota delle note spese;
+  - **🗄️ Migrazione dello storico (una volta sola)**: tabelle di corrispondenza (partono dai codici di Project, servono solo al passaggio) e verifica della migrazione.
+- Cambia solo l'ordine e i titoli: il funzionamento è identico.
+
 ## v339 — 11/12/2026 — Guida per i programmatori sul collegamento con Odoo
 
 - In Amministrazione › Collegamento Odoo c'è il pulsante **«📘 Come funziona (per i programmatori)»**, solo per gli amministratori.

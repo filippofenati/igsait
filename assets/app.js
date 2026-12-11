@@ -12575,8 +12575,14 @@ function odooRender(){const O=S.odoo,c=O.cfg,P=O.prova,azO=(P&&P.aziende)||[];
   $("odS").onclick=async()=>{try{const r=await api("odoo_salva",body());S.odoo.cfg=r.cfg;toast("Salvato");odooRender()}catch(err){toast(err.message,8000)}};
   $("odP").onclick=async()=>{const b=$("odP");b.disabled=true;b.textContent="Prova in corso…";try{const r=await api("odoo_salva",body());S.odoo.cfg=r.cfg;S.odoo.prova=await api("odoo_prova",{})}catch(err){toast(err.message,8000)}odooRender()};
   if($("odT"))$("odT").onclick=async()=>{if(!(await ask("Togliere la chiave di Odoo? Il collegamento smette di funzionare.","Togli")))return;try{const r=await api("odoo_salva",{...body(),chiave:"",togliChiave:1});S.odoo.cfg=r.cfg;odooRender()}catch(err){toast(err.message,8000)}};
-  $("odooBox").insertAdjacentHTML("beforeend",`<div class="card" id="cvBox" style="max-width:1500px"></div><div class="card" id="vmBox" style="max-width:1500px"></div><div class="card" id="olmBox" style="max-width:1500px"></div><div class="card" id="pnBox" style="max-width:1500px"></div><div class="card" id="olBox" style="max-width:1500px"></div><div class="card" id="omBox" style="max-width:1500px"><p class="note">Carico la migrazione…</p></div>`);cvRender();vmRender();olmRender();pnRender();olRender();omApri();
+  $("odooBox").insertAdjacentHTML("afterbegin",odSez("⚙️ Impostazioni","Indirizzo, database, utente e chiave di Odoo; prova del collegamento."));   // v340: pagina divisa in tre parti
+  $("odooBox").insertAdjacentHTML("beforeend",`${odSez("🔄 Lavoro quotidiano","Collegamento di tutti i giorni tra gestionale e Odoo. Le tabelle di conversione partono dalle anagrafiche del gestionale (conti, IVA, clienti, fornitori, dipendenti…) e restano per sempre.")}
+   <div class="card" id="olBox" style="max-width:1500px"></div><div class="card" id="cvBox" style="max-width:1500px"></div><div class="card" id="olmBox" style="max-width:1500px"></div><div class="card" id="pnBox" style="max-width:1500px"></div>
+   ${odSez("🗄️ Migrazione dello storico (una volta sola)","Passaggio della contabilità di Project a Odoo. Le tabelle di corrispondenza partono dai codici di Project e servono solo per questo passaggio; «Allinea codici Project e migrazione» (in Lavoro quotidiano) ne copia le decisioni nelle tabelle di conversione.")}
+   <div class="card" id="omBox" style="max-width:1500px"><p class="note">Carico la migrazione…</p></div><div class="card" id="vmBox" style="max-width:1500px"></div>`);cvRender();vmRender();olmRender();pnRender();olRender();omApri();
 }
+/** v340: titolo di una parte della pagina Collegamento Odoo. */
+function odSez(t,n){return `<div style="max-width:1500px;margin:26px 0 8px;padding-bottom:4px;border-bottom:2px solid var(--accent,#1f5f73)"><h2 style="margin:0">${t}</h2><p class="note" style="margin:4px 0 0">${n}</p></div>`}
 /* ---------- v339: guida per i programmatori (Project → gestionale → Odoo) con il pacchetto dei sorgenti ---------- */
 function mdSemplice(t){const inl=x=>esc(x).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
   const L=String(t).replace(/\r/g,"").split("\n"),o=[];let i=0;

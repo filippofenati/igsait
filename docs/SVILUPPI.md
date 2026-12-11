@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v340 — 11/12/2026 — Collegamento Odoo in tre parti
+
+- assets/app.js `odooRender`: titoli di parte con `odSez` (Impostazioni; Lavoro quotidiano: `olBox`, `cvBox`, `olmBox`, `pnBox`; Migrazione dello storico: `omBox`, `vmBox`). Nessun cambio a dati, API o database.
+
 ### v339 — 11/12/2026 — Guida per i programmatori (Odoo)
 
 - lib/modelli/odoo_programmatori.md: guida (percorso Project → agente → `prj_rec` → Odoo; migrazione `odoomig.php` con fasi, `odoo_mig_mappa`, `odoo_mig_rif`, `om_db_scrittura`; collegamento operativo `odoolink.php` e `ol_target`; client `odoo.php`; dove sta e dove gira).
