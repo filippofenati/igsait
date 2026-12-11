@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v348 — 11/12/2026 — Pulizia delle bozze doppie
+
+- lib/odoomig.php fase `pulizia`: anche le registrazioni in bozza con riferimento o origine «Project …» non presenti in `odoo_mig_rif` (mov/fat) si tolgono.
+
 ### v347 — 11/12/2026 — Una fase della migrazione alla volta
 
 - lib/odoomig.php `om_esegui`: blocco `GET_LOCK('igsa_om_esegui')` (una fase per volta), `ignore_user_abort` (la fase finisce e registra in `odoo_mig_rif` anche se il chiamante si disconnette).

@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v348 — 11/12/2026 — Migrazione di prova in igsa-dev completata
+
+- **Apertura delle partite**: per 269 clienti e fornitori il saldo al 1/1/2026 è diviso nelle fatture aperte; 89 restano a saldo unico (lo scadenzario di Project non dà lo stesso saldo) e sono nell'elenco da verificare.
+- **Abbinamenti**: circa 9.100 partite abbinate tra fatture, note di credito e pagamenti; 86 non abbinabili con certezza.
+- **Conti delle imposte**: 21 imposte portate sui conti IVA di Project; 1 da vedere (N1 acquisti: conto IVA non creato in Odoo).
+- **Fatture**: in igsa-dev 163 fatture e 14 note di credito di vendita, 6.432 fatture e 220 note di credito d'acquisto, con l'IVA; le registrazioni che Odoo non ricostruisce con gli stessi importi (più aliquote non abbinabili, arrotondamenti al centesimo, split payment) restano scritture contabili.
+- **Pulizia**: tolte anche 25 bozze doppie lasciate dal giro interrotto (v348: la pulizia toglie anche le bozze nate dalla migrazione e non registrate nel gestionale).
+- **Quadrature finali**: nessuna differenza conto per conto con i saldi ufficiali di Project.
+
 ## v347 — 11/12/2026 — Migrazione in igsa-dev: prima nota 2026, quadra conto per conto
 
 - **Movimenti**: apertura al 1/1/2026 nel giornale APE e 15.312 registrazioni di prima nota 2026 in igsa-dev (32 con tutti gli importi a zero non portate).

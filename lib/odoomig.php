@@ -733,6 +733,9 @@ function om_esegui(int $az, string $fase, bool $conProposte = false): array
         $extra = array_values(array_filter(array_map('intval', $tutte), fn($i) => !isset($noti[$i])));
         foreach (array_chunk($extra, 50) as $ch) { try { odoo_exec('account.move', 'button_draft', [$ch]); odoo_exec('account.move', 'unlink', [$ch]); $n['aggiornati'] += count($ch); }
             catch (Throwable $e) { foreach ($ch as $o) { try { odoo_exec('account.move', 'button_draft', [[$o]]); odoo_exec('account.move', 'unlink', [[$o]]); $n['aggiornati']++; } catch (Throwable $e2) { try { odoo_exec('account.move', 'button_cancel', [[$o]]); $n['aggiornati']++; } catch (Throwable $e3) { $err("registrazione Odoo $o", $e3); } } } } }
+        // v348: bozze nate dalla migrazione e non registrate nel gestionale (un giro interrotto tra creazione e registrazione): doppioni, si tolgono
+        $bozze = array_values(array_filter(array_map('intval', odoo_exec('account.move', 'search', [array_merge([['state', '=', 'draft'], '|', '|'], $nostra)])), fn($i) => !isset($noti[$i]) && !isset($F[$i])));
+        foreach (array_chunk($bozze, 50) as $ch) { try { odoo_exec('account.move', 'unlink', [$ch]); $n['aggiornati'] += count($ch); } catch (Throwable $e) { $err('bozze ' . implode(',', $ch), $e); } }
         $vive = []; foreach (array_chunk(array_values(array_unique($M)), 2000) as $ch) foreach (odoo_exec('account.move', 'search_read', [[['id', 'in', $ch], ['state', '=', 'posted']]], ['fields' => ['id']]) as $y) $vive[(int)$y['id']] = 1;
         $del = db()->prepare("DELETE FROM odoo_mig_rif WHERE db = ? AND tipo IN ('mov', 'fat') AND codice = ?");
         foreach ($M as $c => $mid) if (!isset($vive[$mid])) { $del->execute([$db, $c]); $n['non_portati']++; }
