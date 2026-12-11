@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v346 — 11/12/2026 — IBAN dei contatti secondo la versione di Odoo
+
+- lib/odoomig.php: `om_campo_iban` (`acc_number` fino a Odoo 18, `account_number` dopo); ripiego senza codice fiscale anche per i messaggi di Odoo in inglese («fiscal code»); controllo del database con il modello `res.partner.bank`.
+
 ### v345 — 11/12/2026 — Archiviazione dei giornali non più portati
 
 - lib/odoomig.php fase `giornali`: per i registri «ignora» con giornale nel registro della migrazione, archiviazione (`active = false`) solo se nato dalla migrazione (`odoo_mig_rif` tipo `giornale_creato`, `om_rif_creati`) e senza registrazioni; il riferimento si toglie. La creazione dei giornali segna `giornale_creato`.

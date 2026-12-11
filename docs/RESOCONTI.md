@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v346 — 11/12/2026 — Migrazione in igsa-dev: pagamenti, clienti e fornitori
+
+- **Pagamenti**: 69 termini creati, 6 condizioni nascoste o bloccate non portate.
+- **Clienti e fornitori**: 1.489 codici di Project su 1.490 in Odoo, senza invii di email o messaggi (controllato prima: nessun server di posta, nessuna regola automatica, nessuna iscrizione SDI).
+  - Al primo giro 61 fornitori con IBAN non erano entrati: in Odoo 18 il campo dell'IBAN si chiama `acc_number` (`account_number` dalla 19). Ora il campo si sceglie secondo la versione.
+  - 9 fornitori creati senza codice fiscale: hanno un codice di 11 cifre ma in Project sono segnati come persone fisiche, e Odoo vuole 16 caratteri. Da correggere in anagrafica.
+  - 1 non creato: F01916, codice fiscale 04024361198 rifiutato da Odoo come non valido.
+
 ## v345 — 11/12/2026 — Migrazione in igsa-dev: imposte e registri
 
 - **Imposte**: 50 create (esenti, non imponibili, fuori campo, inversione contabile, indetraibili, con i codici di Project), 14 attivate, 15 già presenti; nessun errore. In igsa-dev ora 157 imposte.

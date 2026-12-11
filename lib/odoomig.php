@@ -384,6 +384,13 @@ function om_rif_salva(string $db, string $tipo, string $codice, int $id): void
 {
     db()->prepare('INSERT INTO odoo_mig_rif (db, tipo, codice, odoo_id, aggiornato) VALUES (?, ?, ?, ?, UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE odoo_id = VALUES(odoo_id), aggiornato = VALUES(aggiornato)')->execute([$db, $tipo, $codice, $id]);
 }
+/** v346: campo del numero di conto (IBAN) del conto bancario del contatto: acc_number fino a Odoo 18, account_number dopo. */
+function om_campo_iban(): string
+{
+    static $c = null; if ($c !== null) return $c;
+    $F = odoo_exec('res.partner.bank', 'fields_get', [['acc_number', 'account_number']], ['attributes' => ['type']]);
+    return $c = isset($F['account_number']) ? 'account_number' : 'acc_number';
+}
 /** v345: il record di Odoo è nato dalla migrazione (non c'era prima)? Per i giornali creati prima della v345 vale il codice proposto «crea» e la data di creazione dopo il database. */
 function om_rif_creati(string $db, string $tipo, string $codice): bool
 {
@@ -406,7 +413,7 @@ const OM_CAMPI = ['res.partner' => ['name', 'ref', 'is_company', 'street', 'zip'
     'account.payment.term.line' => ['value', 'value_amount', 'nb_days', 'delay_type', 'days_next_month'],
     'account.move' => ['move_type', 'journal_id', 'date', 'ref', 'partner_id', 'invoice_date', 'invoice_origin', 'invoice_payment_term_id', 'payment_reference', 'invoice_line_ids', 'line_ids', 'state'],
     'account.move.line' => ['account_id', 'partner_id', 'name', 'debit', 'credit', 'balance', 'date_maturity', 'tax_ids', 'price_unit', 'quantity', 'reconciled', 'move_id', 'parent_state'],
-    'res.company' => ['tax_calculation_rounding_method']];
+    'res.company' => ['tax_calculation_rounding_method'], 'res.partner.bank' => ['partner_id']];   // v346: il campo dell'IBAN si sceglie con om_campo_iban
 const OM_MODULI = ['account', 'l10n_it', 'l10n_it_edi', 'l10n_it_edi_sdicoop', 'l10n_it_fatturapa', 'l10n_it_fatturapa_out', 'l10n_it_fatturapa_in', 'l10n_it_sdi_channel', 'l10n_it_fiscalcode',
     'l10n_it_pec', 'account_reconcile_oca', 'l10n_it_riba_oca', 'l10n_it_vat_registries', 'account_edi_proxy_client', 'fetchmail', 'mail'];
 function om_controlla(string $chi): array
@@ -637,7 +644,7 @@ function om_esegui(int $az, string $fase, bool $conProposte = false): array
             catch (Throwable $e) { foreach ($coda as $q) { try { $id = 0;
                 try { $id = (int)odoo_exec('res.partner', 'create', [$q['v']]); }
                 catch (Throwable $e1) { $m = $e1->getMessage(); $v = $q['v'];   // dato rifiutato da Odoo: si crea senza quel dato e lo si segnala
-                    if (preg_match('/fiscale/i', $m) && !empty($v['l10n_it_codice_fiscale'])) { unset($v['l10n_it_codice_fiscale']); $cosa = 'codice fiscale'; }
+                    if (preg_match('/fiscal/i', $m) && !empty($v['l10n_it_codice_fiscale'])) { unset($v['l10n_it_codice_fiscale']); $cosa = 'codice fiscale'; }
                     elseif (preg_match('/vat|iva|partita/i', $m) && !empty($v['vat'])) { unset($v['vat']); $cosa = 'partita IVA'; }
                     else throw $e1;
                     try { $id = (int)odoo_exec('res.partner', 'create', [$v]); }
@@ -657,7 +664,7 @@ function om_esegui(int $az, string $fase, bool $conProposte = false): array
             if ($p['nazione'] === 'IT' && isset($pr[$p['prov']])) $v['state_id'] = $pr[$p['prov']];
             foreach ($cli as $r) { $d = $r['decisione']; if (isset($P[$d['pagamento']])) $v['property_payment_term_id'] = $P[$d['pagamento']]; if (isset($C[$d['conto']])) $v['property_account_receivable_id'] = $C[$d['conto']]; }
             foreach ($for as $r) { $d = $r['decisione']; if (isset($P[$d['pagamento']])) $v['property_supplier_payment_term_id'] = $P[$d['pagamento']]; if (isset($C[$d['conto']])) $v['property_account_payable_id'] = $C[$d['conto']]; }
-            if (preg_match('/^IT\d{2}[A-Z]\d{10}[A-Z0-9]{12}$/', (string)$p['iban'])) $v['bank_ids'] = [[0, 0, ['account_number' => $p['iban']]]];
+            if (preg_match('/^IT\d{2}[A-Z]\d{10}[A-Z0-9]{12}$/', (string)$p['iban'])) $v['bank_ids'] = [[0, 0, [om_campo_iban() => $p['iban']]]];   // v346: nome del campo secondo la versione di Odoo
             if ($p['piva']) $v['vat'] = $p['piva'];
             $coda[] = ['v' => $v, 'cod' => array_column($G, 'codice')]; if (count($coda) >= 40) $scrivi();
         }
