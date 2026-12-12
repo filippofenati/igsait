@@ -61,9 +61,16 @@ Ci sono anche 121 tabelle vuote: quasi tutte sono funzioni pronte ma non ancora 
 
 Nessuna di queste cose è stata fatta: aspettano il tuo ok, perché cambiano dati o il modo in cui le pagine funzionano.
 
-1. **Prestazioni:** caricare a pagine Documenti e Articoli, poi Personale e Strade (una pagina per rilascio).
-2. **Archivio:** cartella principale vuota invece di 0, con chiave esterna.
-3. **Campi obsoleti:** togliere i cinque della tabella sopra (con backup prima, come sempre).
-4. **Immatricolazione dei mezzi:** da testo a data vera.
-5. **Liste dentro un campo:** passare a tabelle di collegamento, partendo da tipi e categorie dei fornitori e da md\_tipi.evadibile\_da.
-6. **Controllo degli orfani** per allegati, contatti e costi.
+1. **Prestazioni:** caricare a pagine Documenti e Articoli, poi Personale e Strade (una pagina per rilascio). vai
+2. **Archivio:** cartella principale vuota invece di 0, con chiave esterna. spiega meglio non ho capito
+3. **Campi obsoleti:** togliere i cinque della tabella sopra (con backup prima, come sempre). si
+4. **Immatricolazione dei mezzi:** da testo a data vera. si
+5. **Liste dentro un campo:** passare a tabelle di collegamento, partendo da tipi e categorie dei fornitori e da md\_tipi.evadibile\_da. si
+6. **Controllo degli orfani** per allegati, contatti e costi. si
+
+**Avanzamento (12/12):** punti 3, 4 e 6 fatti nella v369 (campi obsoleti tolti perché vuoti in produzione; immatricolazione come data con l'anno coerente; controllo dei collegamenti di allegati, contatti e costi: nessun problema in produzione). Punto 2 spiegato in chat, in attesa di ok. Prossimi: punto 5 (liste nei campi), poi punto 1 (caricamento a pagine).
+
+**Avanzamento (12/12, sera):**
+
+- v370: punto 2 fatto (archivio con chiave esterna); punto 5 per i tipi dei fornitori (tabella di collegamento). Le categorie dei fornitori restano testo libero; la configurazione dei tipi di documento resta a liste di codici ma con un controllo di integrità. Restano da fare: ruoli nelle squadre, mansione del dipendente, scopi dei contatti, categorie dei documenti del personale.
+- v371: punto 1 per Documenti (da 14 MB a 270 KB, a pagine), Fornitori (da 12 MB a 1 MB), Articoli (da 12 a 6,4 MB; scheda caricata all'apertura). Prossimi: Articoli a pagine, Personale (7 MB), Strade (6,6 MB).
