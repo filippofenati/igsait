@@ -6135,7 +6135,7 @@ function renderArt(){
    <div class="cardwide"><table class="list"><thead><tr><th>Codice</th><th>Descrizione</th><th>UM</th><th>Tipologia</th>${fac?"<th>Voce di spesa</th>":""}<th title="Genera movimenti di magazzino">Mag.</th><th>Fornitori (codice)</th><th>Schede</th><th>Stato</th></tr></thead><tbody>
    ${L.slice(0,S.arMax||AR_PAG).map(a=>`<tr class="click" data-arid="${a.id}"><td><b>${esc(a.codice)}</b></td><td>${esc(a.descrizione)}</td><td>${esc(a.um)}</td><td>${a.dpi?`<span class="pill warn">DPI</span>`:esc(tipoArt(a.tipoId).nome)}</td>${fac?`<td class="note">${esc(conto(a.contoId))}</td>`:""}
      <td>${a.movimenta?"✔":""}</td><td class="note">${a.fornitori.map(f=>`${f.preferito?"★ ":""}${esc((S.anForn.get(f.fornitoreId)||{}).nome||"")}${f.codice?` (${esc(f.codice)})`:""}`).join("<br>")}</td>
-     <td class="note">${a.nTecnica?"tecnica ":""}${a.nSicurezza?"sicurezza":""}</td><td>${a.attivo?"Attivo":`<span class="pill bad">non attivo</span>`}</td></tr>`).join("")||`<tr><td colspan="${fac?9:8}" class="empty">Nessun articolo.</td></tr>`}</tbody></table></div>
+     <td class="note">${a.nTecnica?"tecnica ":""}${a.nSicurezza?"sicurezza":""}</td><td>${a.attivo?"In uso":`<span class="pill bad">non in uso</span>${a.sostituitoDa?`<div class="note">sostituito da ${esc((S.an.articoli.find(x=>x.id===a.sostituitoDa)||{}).codice||"")}</div>`:""}`}</td></tr>`).join("")||`<tr><td colspan="${fac?9:8}" class="empty">Nessun articolo.</td></tr>`}</tbody></table></div>
    <p class="note">${L.length} di ${S.an.articoli.length} articoli${L.length>(S.arMax||AR_PAG)?` · ne vedi ${S.arMax||AR_PAG}: restringi con la ricerca e i filtri, oppure <button class="btn small" type="button" data-armore="1">Mostra altri ${AR_PAG}</button>`:""}.</p></div>`;
 }
 const AR_PAG=300;   // v323: righe dell'elenco degli articoli disegnate per volta (erano tutte, oltre 13.000: quasi 2 secondi a ogni tasto)
@@ -6160,7 +6160,7 @@ function renderArtEd(){
     ${E.tracciato?arBarrieraHtml(E,ro):""}
     ${E.id?`<div class="wide" id="arCodici" data-art="${E.id}"><span class="note">Codici a barre letti…</span></div>`:""}
     ${E.id?`<div class="wide" id="arRif" data-art="${E.id}"></div>`:""}
-    <label class="chk"><input type="checkbox" data-af="attivo" ${E.attivo!==0?"checked":""} ${ro?"disabled":""}> Attivo</label>
+    <label class="chk"><input type="checkbox" data-af="attivo" ${E.attivo!==0?"checked":""} ${ro||E.sostituitoDa?"disabled":""}> In uso</label>${E.sostituitoDa?`<span class="note">Sostituito da ${esc((S.an.articoli.find(x=>x.id===E.sostituitoDa)||{}).codice||"")}: per rimetterlo in uso annulla la sostituzione (Magazzino › Indizi sugli articoli › Articoli simili).</span>`:""}
     <label class="wide">Descrizione estesa<textarea data-af="descrizioneEstesa" rows="${E.descrizioneEstesa?4:2}" ${ro?"disabled":""} placeholder="testo completo, se la descrizione non basta (es. voce dell'elenco prezzi)">${esc(E.descrizioneEstesa||"")}</textarea></label>
     <label class="wide">Note<textarea data-af="note" rows="2" ${ro?"disabled":""}>${esc(E.note||"")}</textarea></label>
     ${anDivHtml(E,ro,"ar")}
@@ -14417,7 +14417,7 @@ window.addEventListener("resize",()=>{if(S.guida)guidaPasso()});
 
 /* ================= v335: riconoscere gli articoli — indizi (foto, descrizioni, codici) da validare dall'ufficio tecnico, pezzi da riconoscere dell'inventario ================= */
 const indFoto=(id,h=72)=>`<a href="${urlAll(id)}" target="_blank" rel="noopener"><img src="${urlAll(id)}" alt="" loading="lazy" style="height:${h}px;max-width:${h*1.6}px;object-fit:cover;border-radius:6px;border:1px solid var(--line);margin:2px"></a>`;
-async function indApri(){S.ind=S.ind||{stato:"coda",q:"",sel:new Set(),prop:{}};await iaInfoCarica();await indCarica();awApri()}
+async function indApri(){S.ind=S.ind||{stato:"coda",q:"",sel:new Set(),prop:{}};await iaInfoCarica();await indCarica();awApri();simApri()}
 /* v362: ricerca in rete degli articoli (marca, codice del produttore, foto per riconoscerli in inventario) */
 async function awApri(){if(!$("awBox"))return;S.aw=S.aw||{n:100,gira:false,fatti:0,gruppo:"mov"};try{S.aw.d=await api("aw_dati")}catch(err){$("awBox").innerHTML="";return}awRender()}
 function awRender(){const A=S.aw,D=A.d,tot=D.riepilogo.reduce((t,x)=>t+x.n,0),costo=D.riepilogo.reduce((t,x)=>t+x.costo,0);
@@ -14460,6 +14460,51 @@ $("awBox").addEventListener("click",async e=>{const b=e.target.closest("button")
       if(A.fatti%5===0||A.fatti===A.n){try{A.d=await api("aw_dati")}catch(_){}}awRender()}
     const finito=A.fatti>=A.n;A.gira=false;A.lista=finito?null:L.slice(A.fatti);try{A.d=await api("aw_dati")}catch(_){}awRender();indCarica()}});
 $("awBox").addEventListener("change",e=>{if(e.target.id==="awG"||e.target.id==="awN"){const A=S.aw;A.gruppo=$("awG").value;A.n=Math.max(1,Math.min(2000,+$("awN").value||100));if(A.lista&&!A.gira){A.lista=null;awRender()}}});
+/* v367: articoli simili e sostituzioni (con storico e ritorno indietro) */
+const SIM_REG={sostituisci:"si sostituisce",aperti:"si sostituisce nei documenti aperti",unisci:"si aggiunge all'articolo tenuto",storia:"resta com'è, letto come articolo tenuto",blocca:"blocca la sostituzione",da_classificare:"tabella nuova: da classificare"};
+async function simApri(){if(!$("simBox"))return;S.sim=S.sim||{simili:null,tieni:{},prova:{},filtro:"",max:60};try{S.sim.d=await api("as_dati")}catch(err){$("simBox").innerHTML="";return}simRender()}
+function simProvaHtml(P,k,gi,id){if(P.carica)return`<p class="note">Simulazione in corso…</p>`;
+  return `${P.blocchi.length?`<div class="pill bad" style="display:block;white-space:normal;margin:4px 0">Non si può fare: ${P.blocchi.map(esc).join(" ")}</div>`:""}${P.avvisi.map(a=>`<div class="note">⚠️ ${esc(a)}</div>`).join("")}
+   <p class="note" style="margin:4px 0"><b>${esc(P.vecchio)}</b> diventa «non in uso» e al suo posto va <b>${esc(P.nuovo)}</b>. Simulazione esatta di cosa succede:</p>
+   <table class="simple"><thead><tr><th>Dati</th><th>Regola</th><th class="num">Righe</th><th class="num">Cambiate</th><th class="num">Già presenti sul tenuto</th></tr></thead><tbody>${P.tabelle.filter(t=>t.righe).map(t=>`<tr><td>${esc(t.nome)}</td><td class="note">${esc(SIM_REG[t.regola]||t.regola)}${t.restano?` (${t.restano} in documenti chiusi restano)`:""}</td><td class="num">${t.righe}</td><td class="num">${t.cambiate||""}</td><td class="num">${t.conflitti||""}</td></tr>`).join("")||`<tr><td colspan="5" class="note">Nessun dato collegato.</td></tr>`}</tbody></table>
+   ${P.giacenze.length?`<p class="note" style="margin:4px 0">Giacenza che passa all'articolo tenuto: ${P.giacenze.map(g=>`${esc(g.luogo)} ${String(g.quantita).replace(".",",")}`).join(" · ")}</p>`:`<p class="note" style="margin:4px 0">Nessuna giacenza da spostare.</p>`}
+   ${P.tabelle.some(t=>t.conflitti)?`<p class="note">«Già presenti sul tenuto»: quelle righe restano sull'articolo vecchio (per esempio lo stesso fornitore su tutti e due): controllale dopo.</p>`:""}
+   ${P.blocchi.length?"":`<div class="actions" style="justify-content:flex-start;gap:6px"><input data-simmot="${k}" placeholder="motivo (facoltativo)" style="min-width:260px"><button class="btn primary small" type="button" data-simok="${gi}|${id}">Conferma la sostituzione</button></div>`}
+   <button class="btn small" type="button" data-simchiudi="${k}">Chiudi</button>`}
+function simRender(){const A=S.sim,D=A.d,G=A.simili;
+  const f=A.filtro.toLowerCase().split(/\s+/).filter(Boolean),gs=G?G.gruppi.map((g,gi)=>[g,gi]).filter(([g])=>g.righe.length>1).filter(([g])=>!f.length||g.righe.some(r=>f.every(w=>`${r.codice} ${r.descrizione} ${r.nota}`.toLowerCase().includes(w)))):[];
+  const ATT=D.registro.filter(r=>r.stato==="attiva"),PRJ=ATT.filter(r=>r.project);
+  $("simBox").innerHTML=`<div class="card" style="max-width:none"><h3 style="margin:0">🔁 Articoli simili</h3>
+   <p class="note">Il programma (senza intelligenza artificiale) raggruppa gli articoli di magazzino in uso che sembrano lo stesso: stesso codice o sigla nella descrizione o nella nota, oppure stessi numeri e parole quasi uguali. In cima a ogni gruppo l'articolo più usato, da tenere (puoi sceglierne un altro). «Sostituisci» mostra prima la simulazione esatta; alla conferma le righe aperte passano all'articolo tenuto, la giacenza si sposta, i documenti chiusi restano come sono ma si leggono come articolo tenuto, e il vecchio diventa «non in uso». Ogni sostituzione si può annullare.</p>
+   <div class="actions" style="justify-content:flex-start;gap:6px"><label class="note">Somiglianza minima delle parole <input id="simSoglia" value="${String(D.soglia).replace(".",",")}" style="width:60px"></label><button class="btn primary" type="button" id="simCerca">${G?"Cerca di nuovo":"Cerca articoli simili"}</button>
+    ${G?`<input id="simFiltro" placeholder="filtra per codice o parola" value="${esc(A.filtro)}" style="min-width:220px">`:""}</div>
+   ${G?`<p style="margin:6px 0"><b>${G.gruppi.length}</b> gruppi su ${G.articoli} articoli in uso${f.length?` · ${gs.length} con il filtro`:""}.</p>
+    ${gs.slice(0,A.max).map(([g,gi])=>{const tieni=A.tieni[gi]||g.righe[0].id;return`<div style="border:1px solid var(--bordo,#ddd);border-radius:8px;margin:6px 0;overflow:auto"><table class="simple"><thead><tr><th>Tieni</th><th>Codice</th><th>Descrizione</th><th>UM</th><th class="num">Uso</th><th>Perché è simile</th><th></th></tr></thead><tbody>
+     ${g.righe.map(r=>{const k=gi+"|"+r.id,P=A.prova[k];return`<tr ${r.id===tieni?'style="font-weight:600"':""}><td><input type="radio" name="simtn${gi}" data-simtieni="${gi}|${r.id}" ${r.id===tieni?"checked":""}></td><td>${r.id===tieni?"":"└ "}${esc(r.codice)}</td><td>${esc(r.descrizione)}${r.nota?`<div class="note">Nota: ${esc(r.nota)}</div>`:""}</td><td>${esc(r.um)}${r.umDiversa?` <span class="pill warn">diversa</span>`:""}</td><td class="num">${r.uso}</td><td class="note">${esc(r.motivo)}</td>
+      <td>${r.id===tieni?`<span class="pill ok">da tenere</span>`:`${D.puoSostituire?`<button class="btn small" type="button" data-simprova="${k}">Sostituisci</button> `:""}<button class="btn small" type="button" data-simno="${gi}|${r.id}">Non è simile</button>`}</td></tr>
+      ${P?`<tr><td></td><td colspan="6" style="background:#f7f7f2">${simProvaHtml(P,k,gi,r.id)}</td></tr>`:""}`}).join("")}</tbody></table></div>`}).join("")}
+    ${gs.length>A.max?`<button class="btn small" type="button" id="simAltri">Mostra altri (${gs.length-A.max})</button>`:""}`:""}
+   ${PRJ.length?`<p class="note" style="margin-top:8px"><b>Da nascondere in Project</b> (sostituiti qui ma ancora visibili lì): ${PRJ.map(r=>esc(r.vecchioCodice)).join(", ")}</p>`:""}
+   <details><summary class="note">Sostituzioni fatte (${ATT.length} attive, ${D.registro.length-ATT.length} annullate)</summary><div style="overflow:auto;max-height:420px"><table class="simple"><thead><tr><th>Quando</th><th>Non più in uso</th><th>Al suo posto</th><th>Chi</th><th class="num">Righe cambiate</th><th>Giacenza spostata</th><th>Stato</th><th></th></tr></thead><tbody>
+    ${D.registro.map(r=>`<tr><td>${itDate((r.quando||"").slice(0,10))}</td><td>${esc(r.vecchio)}${r.motivo?`<div class="note">${esc(r.motivo)}</div>`:""}</td><td>${esc(r.nuovo)}</td><td>${esc(r.chi)}</td><td class="num">${r.righe}${r.conflitti?`<div class="note">${r.conflitti} rimaste sul vecchio</div>`:""}</td>
+     <td class="note">${r.giacenze.map(g=>`${esc(g.luogo)} ${String(g.quantita).replace(".",",")}`).join("<br>")}</td><td>${r.stato==="attiva"?`<span class="pill ok">attiva</span>`:`<span class="pill">annullata</span><div class="note">${itDate((r.annullatoIl||"").slice(0,10))} ${esc(r.annullatoDa)}</div>`}</td>
+     <td>${r.stato==="attiva"&&D.puoSostituire?`<button class="btn small" type="button" data-simann="${r.id}">Annulla</button>`:""}</td></tr>`).join("")||`<tr><td colspan="8" class="note">Nessuna sostituzione.</td></tr>`}</tbody></table></div></details></div>`}
+if($("simBox")){
+$("simBox").addEventListener("input",e=>{if(e.target.id==="simFiltro"){S.sim.filtro=e.target.value;clearTimeout(S.sim.tf);S.sim.tf=setTimeout(()=>{const p=e.target.selectionStart;simRender();const x=$("simFiltro");if(x){x.focus();x.setSelectionRange(p,p)}},300)}});
+$("simBox").addEventListener("change",e=>{const t=e.target;if(t.dataset.simtieni){const[gi,id]=t.dataset.simtieni.split("|");S.sim.tieni[gi]=+id;for(const k of Object.keys(S.sim.prova))if(k.startsWith(gi+"|"))delete S.sim.prova[k];simRender()}});
+$("simBox").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;const A=S.sim;
+  if(b.id==="simCerca"){b.disabled=true;b.textContent="Cerco…";try{A.simili=await api("as_cerca",{soglia:$("simSoglia").value});A.tieni={};A.prova={};A.d=await api("as_dati")}catch(err){toast(err.message,8000)}simRender();return}
+  if(b.id==="simAltri"){A.max+=60;simRender();return}
+  if(b.dataset.simchiudi){delete A.prova[b.dataset.simchiudi];simRender();return}
+  const gruppo=gi=>A.simili.gruppi[+gi],tieniDi=gi=>A.tieni[gi]||gruppo(gi).righe[0].id;
+  if(b.dataset.simno){const[gi,id]=b.dataset.simno.split("|");try{await api("as_escludi",{a:+id,b:tieniDi(gi)});const g=gruppo(gi);g.righe=g.righe.filter(r=>r.id!==+id);toast("Non verrà più proposto come simile");simRender()}catch(err){toast(err.message,8000)}return}
+  if(b.dataset.simprova){const k=b.dataset.simprova,[gi,id]=k.split("|");A.prova[k]={carica:1};simRender();try{A.prova[k]=await api("as_prova",{vecchio:+id,nuovo:tieniDi(gi)})}catch(err){delete A.prova[k];toast(err.message,9000)}simRender();return}
+  if(b.dataset.simok){const[gi,id]=b.dataset.simok.split("|"),k=gi+"|"+id,m=document.querySelector(`[data-simmot="${k}"]`);
+    if(!(await ask("Confermi la sostituzione? Si potrà annullare dal registro delle sostituzioni.","Sostituisci")))return;
+    try{await api("as_sostituisci",{vecchio:+id,nuovo:tieniDi(gi),motivo:m?m.value:""});delete A.prova[k];const g=gruppo(gi);g.righe=g.righe.filter(r=>r.id!==+id);toast("Sostituzione fatta");A.d=await api("as_dati");simRender()}catch(err){toast(err.message,10000)}return}
+  if(b.dataset.simann){if(!(await ask("Annullare la sostituzione? Le righe tornano all'articolo di prima, la giacenza torna indietro e l'articolo torna in uso.","Annulla la sostituzione")))return;
+    try{await api("as_annulla",{id:+b.dataset.simann});toast("Sostituzione annullata");A.d=await api("as_dati");simRender()}catch(err){toast(err.message,10000)}return}
+});}
 async function indCarica(){const F=S.ind;try{const r=await api("ind_elenco",undefined,`&stato=${F.stato}&q=${encodeURIComponent(F.q)}`);Object.assign(F,{L:r.indizi,cont:r.conteggi,stati:r.stati,fonti:r.fonti,valida:r.valida,abbina:r.abbina,crea:r.crea,admin:r.admin,cfg:r.cfg,scelte:r.scelte});indRender()}catch(err){$("indBox").innerHTML=`<div class="card"><p class="note">${esc(err.message)}</p></div>`}}
 function indRender(){const F=S.ind,c=F.cont||{};
   $("indBox").innerHTML=`<div class="card"><h2 style="margin:0">🔎 Riconoscere gli articoli</h2>

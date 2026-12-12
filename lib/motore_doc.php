@@ -503,7 +503,7 @@ function md_proposta(int $az, string $tipo, array $ids, int $rda = 0, bool $vuot
         if (!$D['righe'] && !$vuotaOk) errore($tipo === 'OF' ? "Nella RdA {$r['anno']}/{$r['numero']} non resta niente da ordinare." : "Nella RdA {$r['anno']}/{$r['numero']} non resta niente da prelevare dal magazzino.");
         if ($tipo === 'OF' && count($forn) === 1) $D['fornitoreId'] = array_key_first($forn);
         $D['origini'] = [['rda' => 1, 'numero' => 'RdA ' . $r['anno'] . '/' . $r['numero']]];
-        return $D;
+        return as_proposta_rimappa($D);   // v367
     }
     foreach ($ids as $oid) {
         $o = md_json((int)$oid);
@@ -528,7 +528,7 @@ function md_proposta(int $az, string $tipo, array $ids, int $rda = 0, bool $vuot
                 'tracciato' => $r['tracciato'], 'lottoCodice' => $r['lottoCodice']]; }   // v301: il codice punzonato segue la merce (prelievo → carico del furgone)
     }
     if (!$D['righe']) errore('Non ci sono quantità residue da evadere.');
-    return $D;
+    return as_proposta_rimappa($D);   // v367
 }
 /** Magazzino competente per un'area (principale o secondaria), altrimenti il centrale. */
 function md_magazzino_area(int $az, ?int $area): ?int

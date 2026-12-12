@@ -478,3 +478,5 @@ Prossimo rilascio: v359, portali dei fornitori (Maurelli).
 **v365 (12/12):** prima di avviare la ricerca in rete si vede l'elenco esatto degli articoli che verranno cercati; quelli tolti dall'elenco diventano generici e non vengono più proposti.
 
 **v366 (12/12):** la nota degli articoli di Project entra nel campo note del gestionale (solo dove è vuoto) ed è usata per scegliere gli articoli da cercare e nella ricerca. Le note identiche su molti articoli diversi, probabilmente copiate per errore, non si usano e sono elencate per correggerle.
+
+**v367 (12/12):** articoli simili e sostituzione di un articolo con un altro. Il programma propone i gruppi (senza IA), la sostituzione si conferma dopo una simulazione esatta, sposta righe aperte e giacenza, lascia i documenti chiusi letti come articolo tenuto e si può annullare. Le tabelle collegate si leggono dal database: una tabella nuova senza regola blocca la sostituzione. Utile prima della migrazione a Odoo per non portare doppioni.

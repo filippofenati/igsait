@@ -348,6 +348,7 @@ function mag_controlla_negativi(int $az, string $docTipo, int $docId, array $mov
 function mag_movimenti(int $az, string $docTipo, int $docId, array $mov, string $chi): void
 {
     if (function_exists('reg_controlla_chiusura')) reg_controlla_chiusura($az, $docTipo, $docId, $mov);   // v305: anno di magazzino chiuso
+    if ($docTipo !== 'art_sost' && function_exists('as_mappa') && ($SM = as_mappa($az))) foreach ($mov as &$mm) if (isset($SM[(int)$mm['articolo_id']])) $mm['articolo_id'] = $SM[(int)$mm['articolo_id']]; unset($mm);   // v367: la merce di un articolo sostituito va sul nuovo
     mag_controlla_negativi($az, $docTipo, $docId, $mov);   // v354: nessuna giacenza sotto zero (parametro)
     db()->prepare('DELETE FROM str_movimenti WHERE doc_tipo = ? AND doc_id = ?')->execute([$docTipo, $docId]);
     $lt = bar_attivo();   // v301: codice punzonato del movimento

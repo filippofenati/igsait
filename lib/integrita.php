@@ -321,6 +321,14 @@ function controlli_integrita(bool $dettagli = true): array
     $add('Magazzino', 'Giacenze sotto zero (magazzini e furgoni)', $q("SELECT CONCAT(z.t, z.i, '-', z.articolo_id) id, z.t, z.i, a.azienda_id, a.codice, SUM(z.q) g FROM (SELECT a_tipo t, a_id i, articolo_id, quantita q FROM str_movimenti WHERE a_tipo IN ('magazzino', 'mezzo')
         UNION ALL SELECT da_tipo, da_id, articolo_id, -quantita FROM str_movimenti WHERE da_tipo IN ('magazzino', 'mezzo')) z JOIN articoli a ON a.id = z.articolo_id WHERE a.movimenta = 1 GROUP BY z.t, z.i, z.articolo_id HAVING SUM(z.q) < -0.0005"),
         fn($r) => "{$r['codice']} ({$r['t']} #{$r['i']}): " . str_replace('.', ',', (string)round((float)$r['g'], 3)) . $nAz($r));
+    // v367: sostituzioni degli articoli. Ogni tabella collegata agli articoli deve avere una regola (una tabella nuova senza regola blocca le sostituzioni).
+    if (function_exists('as_attivo') && as_attivo()) {
+        $add('Magazzino', 'Tabelle collegate agli articoli senza regola per la sostituzione (da classificare in AS_REGOLE)', array_values(array_map(fn($x) => ['id' => $x['t'] . '.' . $x['c']], array_filter(as_collegamenti(), fn($x) => $x['regola'] === 'da_classificare'))), fn($r) => $r['id']);
+        $add('Magazzino', 'Articoli sostituiti ancora in uso', $q("SELECT s.id, v.codice, v.azienda_id FROM art_sostituzioni s JOIN articoli v ON v.id = s.vecchio_id WHERE s.stato = 'attiva' AND v.attivo = 1"), fn($r) => $r['codice'] . $nAz($r));
+        $add('Magazzino', 'Giacenza rimasta su articoli sostituiti', $q("SELECT CONCAT(z.t, z.i, '-', z.articolo_id) id, z.t, z.i, a.codice, a.azienda_id, SUM(z.q) g FROM (SELECT a_tipo t, a_id i, articolo_id, quantita q FROM str_movimenti WHERE a_tipo <> 'esterno'
+            UNION ALL SELECT da_tipo, da_id, articolo_id, -quantita FROM str_movimenti WHERE da_tipo <> 'esterno') z JOIN articoli a ON a.id = z.articolo_id JOIN art_sostituzioni s ON s.vecchio_id = a.id AND s.stato = 'attiva'
+            GROUP BY z.t, z.i, z.articolo_id HAVING ABS(SUM(z.q)) > 0.0005"), fn($r) => "{$r['codice']} ({$r['t']} #{$r['i']}): " . str_replace('.', ',', (string)round((float)$r['g'], 3)) . $nAz($r));
+    }
     // v352: prestazioni comuni a stradale e officina
     if (tabella_esiste('str_prest_strade') && colonna_esiste('str_prestazioni', 'genere')) {
         $add('Prestazioni', 'Prestazioni d\'officina con dati stradali (meteo, autostrada, SIV)', $q("SELECT p.id FROM str_prestazioni p JOIN str_prest_strade s ON s.prestazione_id = p.id WHERE p.genere <> 'strada'"), fn($r) => '#' . $r['id']);

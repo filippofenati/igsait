@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v367 — 12/12/2026 — Articoli simili e sostituzioni (schema 224)
+
+- lib/artsimili.php (nuovo): `as_367` (tabelle `art_sostituzioni` con unicità della sostituzione attiva per articolo tramite colonna generata, `art_sostituzioni_righe`, `art_simili_esclusi`); `AS_REGOLE` per ogni colonna con chiave esterna verso `articoli` (letta da information_schema); `as_simili` (firma: parole, numeri, codici, caratteristiche distintive; gruppi a stella senza catene); `as_sostituisci` (simulazione in transazione annullata, savepoint per i conflitti di unicità, movimenti `art_sost`); `as_annulla` (ripristino verificato riga per riga); `as_mappa`, `as_espandi`, `as_proposta_rimappa`; `as_registro`; rotte `as_*`.
+- Lettura sull'articolo tenuto: `fp_noti`, `fp_ultimi`, `fp_storico`, `fp_ricostruito`, prezzi e acquisti in `anag_dati`; `mag_movimenti` porta la merce sull'articolo tenuto; `md_proposta` propone l'articolo tenuto; `prji_articoli` non rimette in uso; `art_salva` non rimette in uso.
+- lib/integrita.php: tabelle collegate senza regola, articoli sostituiti in uso, giacenza su articoli sostituiti.
+- assets/app.js: riquadro «Articoli simili» (identificatori `sim*`: `as*` era già dell'assistenza remota); «In uso» negli articoli.
+
 ### v366 — 12/12/2026 — Note di Project (schema 223)
 
 - lib/artweb.php: `aw_366` (migrazione: `aw_note_project` copia `magart.NOTE` da `prj_rec` in `articoli.note` dove è vuoto, poi riclassificazione delle classi automatiche); `aw_note_ripetute`; `aw_classe_auto` divisa in `aw_classe_testo` (descrizione, poi nota se non ripetuta); esclusioni di norme, profilati, cespiti e certificati; `aw_cerca` con la nota nel prompt e i suoi codici; `aw_dati.noteRipetute`; anteprima con la nota.

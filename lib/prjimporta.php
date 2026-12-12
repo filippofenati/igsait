@@ -364,6 +364,7 @@ function prji_articoli(int $az, bool $scrivi, string $chi, callable $riga): arra
         $tp = $TA[art_tipo_codice(prji_art_categoria($cl), !empty($d['U_DPI']))];
         $v = ['descrizione' => $desc, 'um' => PRJI_ART_UM[$um] ?? strtolower($um), 'tipo_id' => (int)$tp['id'], 'attivo' => empty($d['NASCOSTO']) ? 1 : 0];
         if ($g && (int)$g['tipo_id'] === (int)$TA['CON']['id']) unset($v['tipo_id']);
+        if ($g && isset(as_mappa($az)[(int)$g['id']])) unset($v['attivo']);   // v367: un articolo sostituito resta «non in uso» anche se in Project è ancora visibile
         $w = ['classe_id' => $CL['C-' . $cl] ?? null, 'sottoclasse_id' => $CL['S-' . ($d['U_SUBCLS'] ?? '')] ?? null, 'tipologia_id' => $CL['T-' . ($d['CLASSE'] ?? '')] ?? null,
               'voce_spesa_id' => $VDS[(string)($d['CANVDS'] ?? '')] ?? null, 'marca' => $t($d['MARCA'] ?? '', 60)];
         $fo = $FO[(string)($d['UAFORNITOR'] ?? '')] ?? null; $pz = isset($d['UAPREZZON']) && (float)$d['UAPREZZON'] > 0 ? round((float)$d['UAPREZZON'], 4) : null;

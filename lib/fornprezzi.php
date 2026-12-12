@@ -107,13 +107,14 @@ function fp_mesi(): int { $m = (int)impostazione('fp_mesi_confronto', (string)FP
 function fp_noti(int $az, array $articoli): array
 {
     $articoli = array_values(array_unique(array_filter(array_map('intval', $articoli)))); if (!$articoli) return [];
-    $in = implode(',', $articoli); $oggi = gmdate('Y-m-d'); $lim = gmdate('Y-m-d', strtotime('-' . fp_mesi() . ' months'));
+    $SM = function_exists('as_mappa') ? as_mappa($az) : [];   // v367: listini degli articoli sostituiti letti sul nuovo
+    $in = implode(',', $SM ? as_espandi($az, $articoli) : $articoli); $oggi = gmdate('Y-m-d'); $lim = gmdate('Y-m-d', strtotime('-' . fp_mesi() . ' months'));
     $NO = []; foreach (db()->query("SELECT id, ragione_sociale FROM fornitori WHERE azienda_id = $az AND attivo = 1") as $r) $NO[(int)$r['id']] = $r['ragione_sociale'];
     $O = [];
     $st = db()->prepare("SELECT h.fornitore_id, r.articolo_id, r.prezzo, r.um, h.oggetto, h.data FROM md_righe r JOIN md_teste h ON h.id = r.testa_id JOIN md_tipi t ON t.id = h.tipo_id
         WHERE t.codice = 'LIF' AND h.stato = 'autorizzato' AND h.azienda_id = ? AND r.articolo_id IN ($in) AND h.data <= ? AND (h.data_fine IS NULL OR h.data_fine >= ?) AND r.prezzo IS NOT NULL ORDER BY h.data DESC, h.id DESC");
     $st->execute([$az, $oggi, $oggi]);
-    foreach ($st as $r) { $a = (int)$r['articolo_id']; $f = (int)$r['fornitore_id']; if (!isset($NO[$f]) || isset($O[$a][$f])) continue;
+    foreach ($st as $r) { $a = (int)$r['articolo_id']; $a = $SM[$a] ?? $a; $f = (int)$r['fornitore_id']; if (!isset($NO[$f]) || isset($O[$a][$f])) continue;
         $O[$a][$f] = ['fornitoreId' => $f, 'nome' => $NO[$f], 'prezzo' => (float)$r['prezzo'], 'um' => (string)$r['um'], 'origine' => 'listino', 'listino' => $r['oggetto'], 'data' => $r['data'], 'rif' => '', 'fonteNome' => 'Listino ufficiale']; }
     foreach (fp_ultimi($az, $articoli) as $a => $FF) foreach ($FF as $f => $u) {
         if (isset($O[$a][$f]) || !isset($NO[$f]) || $u['data'] < $lim) continue;
@@ -158,17 +159,19 @@ function fp_riga(array $r): array
 /** Storico dei prezzi di un articolo presso un fornitore (dal più recente). */
 function fp_storico(int $az, int $forn, int $art): array
 {
-    $st = db()->prepare('SELECT * FROM v_forn_prezzi WHERE azienda_id = ? AND fornitore_id = ? AND articolo_id = ? ORDER BY data DESC, riga_id DESC LIMIT 200'); $st->execute([$az, $forn, $art]);
+    $ids = function_exists('as_espandi') ? as_espandi($az, [$art]) : [$art];   // v367: anche lo storico degli articoli che ha sostituito
+    $st = db()->prepare('SELECT * FROM v_forn_prezzi WHERE azienda_id = ? AND fornitore_id = ? AND articolo_id IN (' . implode(',', array_map('intval', $ids)) . ') ORDER BY data DESC, riga_id DESC LIMIT 200'); $st->execute([$az, $forn]);
     return array_map('fp_riga', $st->fetchAll());
 }
 /** Ultimo prezzo trovato per ogni coppia articolo-fornitore richiesta (fornitori: tutti quelli con prezzi se vuoto). [articolo][fornitore] => riga + n. */
 function fp_ultimi(int $az, array $articoli, array $fornitori = []): array
 {
     $articoli = array_values(array_filter(array_map('intval', $articoli))); if (!$articoli) return [];
+    $SM = function_exists('as_mappa') ? as_mappa($az) : []; if ($SM) $articoli = as_espandi($az, $articoli);   // v367: lo storico degli articoli sostituiti vale per il nuovo
     $w = 'azienda_id = ' . $az . ' AND articolo_id IN (' . implode(',', $articoli) . ')' . ($fornitori ? ' AND fornitore_id IN (' . implode(',', array_map('intval', $fornitori)) . ')' : '');
     $O = [];
     foreach (db()->query("SELECT * FROM v_forn_prezzi WHERE $w ORDER BY data DESC, riga_id DESC") as $r) {
-        $a = (int)$r['articolo_id']; $f = (int)$r['fornitore_id'];
+        $a = (int)$r['articolo_id']; $a = $SM[$a] ?? $a; $f = (int)$r['fornitore_id'];
         if (!isset($O[$a][$f])) $O[$a][$f] = fp_riga($r) + ['n' => 0];
         $O[$a][$f]['n']++;
     }
@@ -182,11 +185,13 @@ function fp_ricostruito(int $az, int $forn, bool $tutti): array
 {
     $uff = lif_voci($forn, gmdate('Y-m-d'));
     $st = db()->prepare('SELECT p.*, a.codice, a.descrizione FROM v_forn_prezzi p JOIN articoli a ON a.id = p.articolo_id WHERE p.azienda_id = ? AND p.fornitore_id = ? ORDER BY a.codice, p.data DESC, p.riga_id DESC');
-    $st->execute([$az, $forn]); $O = [];
+    $st->execute([$az, $forn]); $O = []; $SM = function_exists('as_mappa') ? as_mappa($az) : []; $NOMI = [];
     foreach ($st as $r) {
         $a = (int)$r['articolo_id'];
+        if (isset($SM[$a])) { $a = $SM[$a]; $NOMI[$a] ??= db()->query("SELECT codice, descrizione FROM articoli WHERE id = $a")->fetch(); $r['codice'] = $NOMI[$a]['codice']; $r['descrizione'] = $NOMI[$a]['descrizione']; }   // v367
         if (!isset($O[$a])) $O[$a] = ['articoloId' => $a, 'codice' => $r['codice'], 'descrizione' => $r['descrizione'], 'ultimo' => fp_riga($r), 'n' => 0, 'min' => null, 'max' => null,
             'ufficiale' => isset($uff[$a]) ? ['prezzo' => (float)$uff[$a]['prezzo'], 'listino' => $uff[$a]['listino']] : null];
+        elseif ($SM && (string)$r['data'] > (string)$O[$a]['ultimo']['data']) $O[$a]['ultimo'] = fp_riga($r);   // v367: righe di articoli diversi riunite
         $p = (float)$r['prezzo']; $O[$a]['n']++; $O[$a]['min'] = $O[$a]['min'] === null ? $p : min($O[$a]['min'], $p); $O[$a]['max'] = $O[$a]['max'] === null ? $p : max($O[$a]['max'], $p);
     }
     return array_values(array_filter($O, fn($x) => $tutti || !$x['ufficiale']));

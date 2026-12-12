@@ -2,6 +2,23 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v367 — 12/12/2026 — Articoli simili e sostituzione con ritorno indietro
+
+- **Dove:** Magazzino › Indizi sugli articoli, nuovo riquadro «🔁 Articoli simili» tra la ricerca in rete e il riconoscimento.
+- **Ricerca:** la fa il programma, senza IA, sugli articoli di magazzino in uso. Sono simili se hanno lo stesso codice (descrizione o nota non ripetuta) oppure gli stessi numeri e parole quasi uguali (soglia modificabile, di partenza 0,85). Non sono simili se cambiano colore, lato, posizione, taglia, «con/senza», misure o se ognuno ha un codice suo; la prima parola (cosa è) deve essere la stessa. Sulla copia di prova: 32 gruppi su 5.792 articoli.
+- **Albero:** in cima l'articolo più usato da tenere (se ne può scegliere un altro), sotto i simili con il motivo. «Non è simile» toglie la coppia per sempre.
+- **Sostituisci:** prima una simulazione esatta (tutto fatto e poi annullato) con righe per tabella, righe già presenti sull'articolo tenuto, giacenza da spostare e blocchi. Alla conferma:
+  - documenti in bozza e RdA aperte, listini, fornitori e codici, indizi, materiali delle squadre, budget e segnaletica passano all'articolo tenuto;
+  - la giacenza si sposta luogo per luogo con movimenti di sostituzione;
+  - documenti chiusi, movimenti e prezzi restano come sono, ma prezzi, storico e acquisti si leggono sull'articolo tenuto; le nuove evasioni e i nuovi movimenti usano l'articolo tenuto;
+  - il vecchio codice diventa un codice letto del tenuto (etichette e ricerche lo trovano);
+  - il vecchio diventa «non in uso» e Project non lo rimette in uso.
+- **Blocchi:** unità di misura diverse, uno movimenta e l'altro no, inventario aperto, codici punzonati, articolo già sostituito o che ha già preso il posto di altri, tabelle nuove non ancora classificate.
+- **Storico e annulla:** ogni riga cambiata è registrata; «Annulla» rimette tutto com'era (provato: dati identici a prima) e si rifiuta se nel frattempo quelle righe sono cambiate.
+- **Tabelle future:** le tabelle collegate agli articoli si leggono dal database; una tabella nuova senza regola blocca la sostituzione e compare nel controllo di integrità.
+- «Attivo» degli articoli si chiama ora «In uso / non in uso».
+- Elenco «Da nascondere in Project» per gli articoli sostituiti ancora visibili lì.
+
 ## v366 — 12/12/2026 — Note di Project negli articoli e nella ricerca in rete
 
 - **Note da Project:** la nota dell'articolo di Project (magart, campo NOTE) entra nel campo «note» dell'articolo del gestionale, solo dove è vuoto (573 articoli nella copia di prova). D'ora in poi anche l'importazione da Project la porta, senza sovrascrivere una nota scritta nel gestionale.
