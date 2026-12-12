@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v369 — 12/12/2026 — Campi obsoleti, immatricolazione, orfani (schema 226)
+
+- lib/riorganizza.php: `rev_369` (DROP COLUMN solo se vuota: gas_movimenti.ore_motore, str_accordi_quadro.baw_mezzi, str_attuativi.baw_mezzi, mezzi.anno_acquisto; doc_categorie.tipo_vecchio_id; mezzi.immatricolazione VARCHAR → DATE con conversione e testo non convertibile nelle note; CHECK ck_mezzi_imm su anno_imm = YEAR(immatricolazione)).
+- lib/squadre.php e api.php: campo immatricolazione di tipo data; anno_imm ricavato dalla data al salvataggio e all'importazione; tolto anno_acquisto dai campi.
+- lib/integrita.php: `INT_ALLEGATI_RIF`, `INT_CONTATTI_RIF`; controlli degli orfani di allegati, contatti e costi e dei tipi di allegato senza regola.
+
 ### v368 — 12/12/2026 — Revisione: indici doppi e codice morto (schema 225)
 
 - lib/riorganizza.php: `rev_368` toglie 8 indici prefisso di un altro indice della stessa tabella (solo se quello che li copre esiste).

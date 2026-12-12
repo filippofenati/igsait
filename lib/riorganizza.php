@@ -247,7 +247,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 222) aw_364($pdo, $T);   // v364: classe degli articoli per la ricerca, proposte dalla rete, schede sul codice del fornitore   // v362: ricerca in rete degli articoli (art_web)   // v361: indirizzo della foto letto dal portale (forn_portale_prezzi.foto_url)   // v359: portali dei fornitori (forn_portali, forn_catalogo, forn_portale_prezzi, forn_prezzi_portale, forn_portali_chiamate), Maurelli   // v358: mezzi in manutenzione (posizione, ritiro) e solleciti a livelli (off_solleciti, off_sollecito_ruoli, off_solleciti_invii)   // v357: consegna, ritiro e collaudo dell'officina esterna (documento CRM, foto guidate, dotazioni, firma, posizione), app per l'autista   // v356: officina esterna (RdA collegata all'ordine di lavoro, righe di lavorazione, ore offerte, flusso «Officina esterna»)
     if ($v < 223) aw_366($pdo);
     if ($v < 224) as_367($pdo, $T);
-    if ($v < 225) rev_368($pdo);   // v368: indici doppi tolti (revisione)   // v367: articoli simili, sostituzioni con storico e ritorno indietro   // v366: note degli articoli da Project, poi nuova classificazione
+    if ($v < 225) rev_368($pdo);
+    if ($v < 226) rev_369($pdo);   // v369: campi obsoleti tolti, immatricolazione come data   // v368: indici doppi tolti (revisione)   // v367: articoli simili, sostituzioni con storico e ritorno indietro   // v366: note degli articoli da Project, poi nuova classificazione
     if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino
@@ -1252,4 +1253,37 @@ function rev_368(PDO $pdo): void
         if ((int)$c->fetchColumn() !== 2) continue;
         try { $pdo->exec("ALTER TABLE `$t` DROP INDEX `$ix`"); } catch (Throwable $e) { error_log("rev_368 $t.$ix: " . $e->getMessage()); }
     }
+}
+
+/**
+ * v369 (revisione): campi obsoleti tolti e data di immatricolazione dei mezzi.
+ * - Si toglie una colonna solo se è vuota (se in produzione avesse dati resta, e lo dice il registro degli errori); tipo_vecchio_id serviva solo al passaggio dei vecchi tipi di allegato.
+ * - mezzi.immatricolazione da testo a data: si leggono gg/mm/aaaa, gg-mm-aaaa, gg.mm.aaaa e aaaa-mm-gg. Un testo che non è una data intera va nelle note del mezzo (non si perde e non si inventa il giorno).
+ *   L'anno (anno_imm) resta per i mezzi di cui si sa solo l'anno; con la data si ricava da lei, e un CHECK impedisce che siano diversi.
+ */
+function rev_369(PDO $pdo): void
+{
+    foreach ([['gas_movimenti', 'ore_motore', false], ['str_accordi_quadro', 'baw_mezzi', false], ['str_attuativi', 'baw_mezzi', false], ['mezzi', 'anno_acquisto', false], ['doc_categorie', 'tipo_vecchio_id', true]] as [$t, $c, $anche]) {
+        if (!colonna_esiste($t, $c)) continue;
+        $n = (int)$pdo->query("SELECT COUNT(*) FROM `$t` WHERE `$c` IS NOT NULL AND CAST(`$c` AS CHAR) NOT IN ('', '0')")->fetchColumn();
+        if ($n && !$anche) { error_log("rev_369: $t.$c ha $n valori, non tolta"); continue; }
+        $pdo->exec("ALTER TABLE `$t` DROP COLUMN `$c`");
+    }
+    $tipo = (string)$pdo->query("SELECT data_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'mezzi' AND column_name = 'immatricolazione'")->fetchColumn();
+    if ($tipo && $tipo !== 'date') {
+        if (!colonna_esiste('mezzi', 'immatricolazione_d')) $pdo->exec('ALTER TABLE mezzi ADD immatricolazione_d DATE NULL AFTER immatricolazione');
+        $up = $pdo->prepare('UPDATE mezzi SET immatricolazione_d = ?, anno_imm = ?, note = ? WHERE id = ?');
+        foreach ($pdo->query("SELECT id, immatricolazione t, anno_imm, note FROM mezzi WHERE TRIM(immatricolazione) <> ''")->fetchAll() as $m) {
+            $t = trim($m['t']); $d = null;
+            if (preg_match('#^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$#', $t, $x) && checkdate((int)$x[2], (int)$x[1], (int)$x[3])) $d = sprintf('%04d-%02d-%02d', $x[3], $x[2], $x[1]);
+            elseif (preg_match('#^(\d{4})-(\d{1,2})-(\d{1,2})$#', $t, $x) && checkdate((int)$x[2], (int)$x[3], (int)$x[1])) $d = sprintf('%04d-%02d-%02d', $x[1], $x[2], $x[3]);
+            $note = (string)$m['note']; $anno = $m['anno_imm'] === null ? null : (int)$m['anno_imm'];
+            if ($d === null) $note = trim($note . "\nImmatricolazione (testo di prima, non è una data intera): $t");
+            else { $y = (int)substr($d, 0, 4); if ($anno !== null && $anno !== $y) $note = trim($note . "\nAnno di immatricolazione di prima: $anno (la data dice $y)"); $anno = $y; }
+            $up->execute([$d, $anno, $note, (int)$m['id']]);
+        }
+        $pdo->exec('ALTER TABLE mezzi DROP COLUMN immatricolazione');
+        $pdo->exec('ALTER TABLE mezzi CHANGE immatricolazione_d immatricolazione DATE NULL');
+    }
+    try { $pdo->exec('ALTER TABLE mezzi ADD CONSTRAINT ck_mezzi_imm CHECK (immatricolazione IS NULL OR anno_imm IS NULL OR anno_imm = YEAR(immatricolazione))'); } catch (Throwable $e) {}
 }

@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v369 — 12/12/2026 — Revisione: campi obsoleti, immatricolazione, controllo dei collegamenti
+
+- **Campi obsoleti tolti** (approvati nella revisione): ore motore dei movimenti del gasolio, «BAW mezzi» degli accordi quadro e degli attuativi, anno di acquisto dei mezzi (c'è la data di acquisto), riferimento ai vecchi tipi di allegato delle categorie dei documenti. Si tolgono solo se vuoti; in produzione lo erano.
+- **Immatricolazione dei mezzi:** ora è una data vera (prima era testo). I testi «gg/mm/aaaa» sono diventati date; un testo che non fosse una data intera sarebbe finito nelle note del mezzo, senza inventare il giorno. L'anno di immatricolazione resta per i mezzi di cui si sa solo l'anno; quando c'è la data l'anno si ricava da lei e il database impedisce che siano diversi.
+- **Controllo dei collegamenti** nel controllo di integrità: file allegati, contatti e costi che puntano a qualcosa che non esiste più; un tipo di allegato nuovo senza regola viene segnalato. In produzione: nessun problema.
+- Tutte le 129 pagine aperte senza errori nuovi.
+
 ## v368 — 12/12/2026 — Revisione del programma: primi interventi
 
 - Revisione completa di codice e database come programmatore esterno: il resoconto con le proposte da decidere è in docs/progetti/REVISIONE_2026-12-12.md (e in Claude Docs).

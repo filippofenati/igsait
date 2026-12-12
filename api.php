@@ -5684,6 +5684,7 @@ case 'str_risorsa_salva':
     $c['attivo'] = $c['stato'] === 'in_forza' && !empty($in['attivo']) ? 1 : 0;
     $area = (int)($in['areaId'] ?? 0) ?: null; if ($area && !db()->query("SELECT 1 FROM aree a JOIN divisioni d ON d.id = a.divisione_id WHERE a.id = $area AND d.azienda_id = " . AZ())->fetchColumn()) errore('Area non valida.'); $c['area_id'] = $area;
     foreach (sq_campi($g) as $k => $def) if (array_key_exists($k, (array)($in['campi'] ?? []))) $c[$k] = sq_valore($def, $in['campi'][$k]);
+    if ($mz && !empty($c['immatricolazione'])) $c['anno_imm'] = (int)substr((string)$c['immatricolazione'], 0, 4);   // v369: con la data, l'anno di immatricolazione si ricava da lei
     if ($mz) {
         if (array_key_exists('revisione_sospesa', $c)) {   // v351: revisione sospesa solo con il motivo; tolta la sospensione, il motivo si svuota
             if ($c['revisione_sospesa'] && trim((string)($c['revisione_sospesa_motivo'] ?? '')) === '') errore('Revisione sospesa: scrivi il motivo.');

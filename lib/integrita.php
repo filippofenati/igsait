@@ -239,6 +239,21 @@ function controlla_anagrafica(string $tab, array $c, int $id, string $cosa = 'cl
  * Verifica complessiva dei dati: doppioni, collegamenti rotti, dati formalmente errati, date incoerenti.
  * Restituisce [['area','problema','n','esempi'=>[...]]]. Con $dettagli = false gli esempi sono solo id (nessun dato personale).
  */
+/** v369: a quale tabella punta ref_id per ogni tipo di allegato ([tabella, colonna]; null = file senza oggetto, come i documenti della gestione documentale). */
+const INT_ALLEGATI_RIF = [
+    'richiesta' => ['richieste_extra', 'id'], 'rapportino' => ['rapportini', 'id'], 'cliente' => ['v_documenti_cliente', 'id'], 'prev_stampa' => ['preventivi', 'id'], 'prev_corredo' => ['preventivi', 'id'],
+    'prev_pdf' => ['preventivi', 'id'], 'segnalazione' => ['segnalazioni', 'id'], 'contr_stampa' => ['contratti', 'id'], 'contr_corredo' => ['contratti', 'id'], 'contr_pdf' => ['contratti', 'id'],
+    'documento' => null, 'str_aq' => ['str_accordi_quadro', 'id'], 'str_att' => ['str_attuativi', 'id'], 'str_odl' => ['str_odl', 'id'], 'str_prest' => ['str_prestazioni', 'id'],
+    'str_dipdoc' => ['v_str_dip_doc', 'id'], 'str_ccnl' => ['str_ccnl', 'id'], 'str_cantiere' => ['cantieri', 'id'], 'str_fornitore' => ['fornitori', 'id'], 'art_tecnica' => ['articoli', 'id'],
+    'art_sicurezza' => ['articoli', 'id'], 'artf_tecnica' => ['articoli_fornitori', 'id'], 'artf_sicurezza' => ['articoli_fornitori', 'id'], 'rda' => ['rda', 'id'], 'str_hr_rich' => ['str_hr_richieste', 'id'],
+    'str_hr_modello' => ['str_hr_modelli', 'id'], 'str_hr_firma' => ['utenti', 'id'], 'str_hr_lettera' => ['str_hr_lettere', 'id'], 'str_prog' => ['str_prog_squadre', 'id'], 'str_anomalia' => ['str_anomalie', 'id'],
+    'str_mezzo' => ['mezzi', 'id'], 'str_segn' => ['str_segn_doc', 'id'], 'str_segn_img' => ['str_segn_righe', 'id'], 'str_mezzodoc' => ['v_mz_doc', 'id'], 'mz_modello' => ['mezzi_modelli', 'id'],
+    'nomina' => ['nomine', 'id'], 'fi_refresh' => ['fi_refresh', 'evento_id'], 'ns_spesa' => ['md_righe', 'id'], 'sol_controllo' => ['sol_controlli', 'id'], 'sol_doc' => ['attrezzature', 'id'],
+    'vs_visita' => ['vs_visite', 'id'], 'vs_foto' => ['vs_righe', 'id'], 'vs_firma' => ['vs_visite', 'id'], 'cd_richiesta' => ['cd_richieste', 'id'], 'cd_pratica' => ['cd_pratiche', 'id'],
+    'mag_arrivo' => ['mag_arrivi', 'id'], 'art_indizio' => ['art_indizi', 'id'], 'mag_lotto' => ['mag_lotti', 'id'], 'aw_doc' => ['art_web_proposte', 'id'], 'off_pass' => ['off_passaggi', 'id'], 'off_firma' => ['off_passaggi', 'id'],
+];
+/** v369: a quale tabella punta ref_id dei contatti per tipo (null = nessun oggetto). */
+const INT_CONTATTI_RIF = ['fornitore' => 'fornitori', 'cliente' => 'clienti', 'centro' => 'str_centri', 'str_aq' => 'str_accordi_quadro'];
 function controlli_integrita(bool $dettagli = true): array
 {
     $pdo = db(); $out = [];
@@ -321,6 +336,18 @@ function controlli_integrita(bool $dettagli = true): array
     $add('Magazzino', 'Giacenze sotto zero (magazzini e furgoni)', $q("SELECT CONCAT(z.t, z.i, '-', z.articolo_id) id, z.t, z.i, a.azienda_id, a.codice, SUM(z.q) g FROM (SELECT a_tipo t, a_id i, articolo_id, quantita q FROM str_movimenti WHERE a_tipo IN ('magazzino', 'mezzo')
         UNION ALL SELECT da_tipo, da_id, articolo_id, -quantita FROM str_movimenti WHERE da_tipo IN ('magazzino', 'mezzo')) z JOIN articoli a ON a.id = z.articolo_id WHERE a.movimenta = 1 GROUP BY z.t, z.i, z.articolo_id HAVING SUM(z.q) < -0.0005"),
         fn($r) => "{$r['codice']} ({$r['t']} #{$r['i']}): " . str_replace('.', ',', (string)round((float)$r['g'], 3)) . $nAz($r));
+    // v369: riferimenti «per tipo» (senza chiave esterna possibile): allegati, contatti e costi che puntano a qualcosa che non c'è più. Un tipo nuovo senza regola si segnala.
+    $tipiAll = array_column($q('SELECT tipo id, COUNT(*) n FROM allegati GROUP BY tipo'), 'n', 'id'); $orf = []; $senza = [];
+    foreach ($tipiAll as $tp => $n) { if (!array_key_exists($tp, INT_ALLEGATI_RIF)) { $senza[] = ['id' => $tp, 'n' => $n]; continue; } $rif = INT_ALLEGATI_RIF[$tp]; if ($rif === null) continue;
+        [$tab, $col] = $rif; if (!tabella_esiste($tab)) continue;
+        foreach ($q("SELECT a.id, a.tipo, a.ref_id, a.azienda_id FROM allegati a WHERE a.tipo = " . $pdo->quote($tp) . " AND NOT EXISTS (SELECT 1 FROM `$tab` o WHERE o.`$col` = a.ref_id)") as $r) $orf[] = $r; }
+    $add('Collegamenti', 'File allegati a qualcosa che non esiste più', $orf, fn($r) => "file #{$r['id']} ({$r['tipo']} #{$r['ref_id']})" . $nAz($r));
+    $add('Collegamenti', 'Tipi di allegato senza regola per il controllo dei collegamenti (da aggiungere in INT_ALLEGATI_RIF)', $senza, fn($r) => "{$r['id']} ({$r['n']} file)");
+    $ct = []; foreach ($q("SELECT id, tipo, ref_id FROM contatti") as $r) { $tab = INT_CONTATTI_RIF[$r['tipo']] ?? false;
+        if ($tab === false) { $ct[] = $r + ['p' => 'tipo senza regola']; continue; } if ($tab && !$pdo->query("SELECT 1 FROM `$tab` WHERE id = " . (int)$r['ref_id'])->fetchColumn()) $ct[] = $r + ['p' => 'collegato a qualcosa che non esiste']; }
+    $add('Collegamenti', 'Contatti collegati a qualcosa che non esiste (o di tipo senza regola)', $ct, fn($r) => "contatto #{$r['id']} ({$r['tipo']} #{$r['ref_id']}): {$r['p']}");
+    $add('Collegamenti', 'Costi di dipendenti, mezzi o attrezzature che non esistono', $q("SELECT c.id, c.genere, c.ref_id, c.azienda_id FROM costi c WHERE NOT EXISTS (SELECT 1 FROM dipendenti x WHERE c.genere = 'dipendente' AND x.id = c.ref_id)
+        AND NOT EXISTS (SELECT 1 FROM mezzi x WHERE c.genere = 'mezzo' AND x.id = c.ref_id) AND NOT EXISTS (SELECT 1 FROM attrezzature x WHERE c.genere = 'attrezzatura' AND x.id = c.ref_id)"), fn($r) => "costo #{$r['id']} ({$r['genere']} #{$r['ref_id']})" . $nAz($r));
     // v367: sostituzioni degli articoli. Ogni tabella collegata agli articoli deve avere una regola (una tabella nuova senza regola blocca le sostituzioni).
     if (function_exists('as_attivo') && as_attivo()) {
         $add('Magazzino', 'Tabelle collegate agli articoli senza regola per la sostituzione (da classificare in AS_REGOLE)', array_values(array_map(fn($x) => ['id' => $x['t'] . '.' . $x['c']], array_filter(as_collegamenti(), fn($x) => $x['regola'] === 'da_classificare'))), fn($r) => $r['id']);

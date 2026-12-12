@@ -30,7 +30,7 @@ const SQ_CAMPI_MEZZO = [
     'marca_modello' => ['Marca / modello', 't', 150, 'Dati tecnici'], 'cespite' => ['Cespite', 't', 30, 'Dati tecnici'], 'matricola_int' => ['Matricola interna', 't', 30, 'Dati tecnici'],
     'allegato' => ['Allegato (MQ)', 't', 255, 'Dati tecnici'], 'uso' => ['Uso', 't', 120, 'Dati tecnici'], 'accessori' => ['Descrizione / accessori', 'x', 4000, 'Dati tecnici'],
     'portata' => ['Portata', 't', 60, 'Dati tecnici'], 'gancio_traino' => ['Gancio di traino (campana)', 'b', null, 'Dati tecnici'], 'massa_rimorchiabile' => ['Massa rimorchiabile (kg, dal libretto)', 'n', null, 'Dati tecnici'], 'posti' => ['Posti', 't', 10, 'Dati tecnici'], 'euro' => ['Classe euro', 't', 10, 'Dati tecnici'], 'anno_imm' => ['Anno di immatricolazione', 'i', null, 'Dati tecnici'],
-    'telaio' => ['Telaio', 't', 60, 'Dati tecnici'], 'matricola' => ['Matricola / n° di fabbrica', 't', 60, 'Dati tecnici'], 'immatricolazione' => ['Immatricolazione', 't', 40, 'Dati tecnici'],
+    'telaio' => ['Telaio', 't', 60, 'Dati tecnici'], 'matricola' => ['Matricola / n° di fabbrica', 't', 60, 'Dati tecnici'], 'immatricolazione' => ['Data di immatricolazione', 'd', null, 'Dati tecnici'],
     'classe' => ['Classe emissioni', 't', 80, 'Dati tecnici'], 'potenza' => ['Potenza', 't', 80, 'Dati tecnici'], 'retrocamere' => ['Retrocamere', 't', 60, 'Dati tecnici'], 'pmv' => ['PMV', 't', 60, 'Dati tecnici'],
     'uso_manut' => ['Uso e manutenzione', 't', 20, 'Dati tecnici'], 'ce' => ['CE', 't', 20, 'Dati tecnici'],
     'portata_max' => ['Portata massima gru (kg)', 't', 20, 'Gru'],
@@ -39,7 +39,7 @@ const SQ_CAMPI_MEZZO = [
     'note_scadenze' => ['Note sulle scadenze', 't', 500, 'Scadenze'],
     'revisione_sospesa' => ['Revisione sospesa (non si revisiona)', 'c', null, 'Scadenze'], 'revisione_sospesa_motivo' => ['Motivo della revisione sospesa', 't', 255, 'Scadenze'],   // v351
     'collegamento' => ['Collegamento (cartella libretti)', 't', 500, 'Utili'], 'ren_noleggi' => ['Iscritto al REN noleggi', 'c', null, 'Utili'], 'valore_stimato' => ['Valore stimato €', 'n', null, 'Utili'],
-    'anno_acquisto' => ['Anno di acquisto', 'i', null, 'Utili'], 'data_acquisto' => ['Data di acquisto', 'd', null, 'Utili'], 'valore_acquisto' => ['Valore di acquisto €', 'n', null, 'Utili'],
+    'data_acquisto' => ['Data di acquisto', 'd', null, 'Utili'], 'valore_acquisto' => ['Valore di acquisto €', 'n', null, 'Utili'],
     'quota_amm' => ['Quota di ammortamento annua €', 'n', null, 'Utili'], 'valore_comodato' => ['Valore comodato / usufrutto / sublocazione annuo €', 'n', null, 'Utili'],
     'codice_project' => ['Codice Project', 't', 20, 'Project'], 'categoria_project' => ['Categoria Project', 't', 10, 'Project'], 'costo_project' => ['Costo Project', 'n', null, 'Project'],
     'fine_utilizzo_project' => ['Fine utilizzo in Project', 'd', null, 'Project'],
@@ -258,6 +258,7 @@ function sq_risorse_importa(int $az, array $D, string $chi): array
         if ($genere === 'mezzo') { $c['targa'] = mb_substr(strtoupper((string)($r['targa'] ?? '')), 0, 20); $c['padre_id'] = $padre; $c['portate'] = isset($r['portate']) ? json_encode($r['portate']) : null; }
         else $c['matricola'] = mb_substr((string)($r['matricola'] ?? ''), 0, 60);
         foreach (sq_campi($genere) as $k => $def) if (array_key_exists($k, $r)) { $v = $r[$k]; $c[$k] = $def[1] === 'd' ? ($v ?: null) : ($def[1] === 'b' ? sq_valore($def, $v) : ($def[1] === 'n' || $def[1] === 'i' ? ($v === '' || $v === null ? null : $v) : mb_substr((string)$v, 0, (int)$def[2]))); }
+        if ($genere === 'mezzo' && !empty($c['immatricolazione'])) $c['anno_imm'] = (int)substr((string)$c['immatricolazione'], 0, 4);   // v369
         $note = trim((string)($r['note'] ?? ''));
         if ($id) {
             $c = array_filter($c, fn($v) => $v !== null && $v !== '');   // si completa: i valori vuoti del file non cancellano quelli del programma

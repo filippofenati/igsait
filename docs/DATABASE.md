@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 225** (382 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 226** (382 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -1613,7 +1613,6 @@ Strade: accordi quadro del committente (codice, CIG/CUP, importo, date, stato, l
 | `convalidatore` | varchar(100) |  | '' |  |
 | `baw_cantiere` | varchar(40) |  | '' |  |
 | `baw_cantiere_scad` | date | sì | NULL |  |
-| `baw_mezzi` | varchar(40) |  | '' |  |
 | `baw_mezzi_scad` | date | sì | NULL |  |
 | `creato` | datetime | sì | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
@@ -1650,7 +1649,6 @@ Strade: attuativi del committente; aq_id = accordo quadro richiamato; listino_id
 | `convalidatore` | varchar(100) |  | '' |  |
 | `baw_cantiere` | varchar(40) |  | '' |  |
 | `baw_cantiere_scad` | date | sì | NULL |  |
-| `baw_mezzi` | varchar(40) |  | '' |  |
 | `baw_mezzi_scad` | date | sì | NULL |  |
 | `creato` | datetime | sì | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
@@ -1951,7 +1949,6 @@ Categorie e sottocategorie di tutti i documenti (due livelli). ambito: archivio,
 | `ambito` | varchar(20) |  | 'archivio' |  |
 | `in_fatturazione` | tinyint(1) |  | 0 |  |
 | `campi_contratto` | tinyint(1) |  | 0 |  |
-| `tipo_vecchio_id` | int(11) | sì | NULL |  |
 | `creato` | datetime | sì | current_timestamp() |  |
 | `creato_da` | varchar(60) |  | '' |  |
 
@@ -4138,7 +4135,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `banche.azienda_id` |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `banca_id` | int(11) |  | \\N | → `banche.id` |
 | `sistema` | enum('project','odoo') |  | \\N |  |
 | `db` | varchar(100) |  | '' |  |
@@ -4156,7 +4153,7 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 Univoci: `(db, id_odoo, aperto)`; `(azienda_id, cod_prj, aperto)`; `(sistema, db, banca_id, aperto)`
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `banche` (vincolo FK, alla cancellazione: restrict); `banca_id` → `banche` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `azienda_id` → `banche` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `banca_id` → `banche` (vincolo FK, alla cancellazione: restrict)
 
 ### `cv_clienti`
 
@@ -4273,7 +4270,7 @@ Relazioni: `azienda_id` → `dipendenti` (vincolo FK, alla cancellazione: restri
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `azienda_id` | int(11) |  | \\N | → `fornitori.azienda_id` |
 | `fornitore_id` | int(11) |  | \\N | → `fornitori.id` |
 | `sistema` | enum('project','odoo') |  | \\N |  |
 | `db` | varchar(100) |  | '' |  |
@@ -4291,7 +4288,7 @@ Relazioni: `azienda_id` → `dipendenti` (vincolo FK, alla cancellazione: restri
 
 Univoci: `(db, id_odoo, aperto)`; `(azienda_id, cod_prj, aperto)`; `(sistema, db, fornitore_id, aperto)`
 
-Relazioni: `azienda_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict)
 
 ### `cv_iva`
 
@@ -4300,7 +4297,7 @@ Relazioni: `azienda_id` → `fornitori` (vincolo FK, alla cancellazione: restric
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aliquote_iva.azienda_id` |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `aliquota_iva_id` | int(11) |  | \\N | → `aliquote_iva.id` |
 | `sistema` | enum('project','odoo') |  | \\N |  |
 | `db` | varchar(100) |  | '' |  |
@@ -4319,7 +4316,7 @@ Relazioni: `azienda_id` → `fornitori` (vincolo FK, alla cancellazione: restric
 
 Univoci: `(db, uso, id_odoo, aperto)`; `(azienda_id, cod_prj, aperto)`; `(sistema, db, uso, aliquota_iva_id, aperto)`
 
-Relazioni: `aliquota_iva_id` → `aliquote_iva` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aliquote_iva` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `aliquota_iva_id` → `aliquote_iva` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aliquote_iva` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 
 ### `cv_pagamenti`
 
@@ -4328,7 +4325,7 @@ Relazioni: `aliquota_iva_id` → `aliquote_iva` (vincolo FK, alla cancellazione:
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `azienda_id` | int(11) |  | \\N | → `pagamenti.azienda_id` |
 | `pagamento_id` | int(11) |  | \\N | → `pagamenti.id` |
 | `sistema` | enum('project','odoo') |  | \\N |  |
 | `db` | varchar(100) |  | '' |  |
@@ -4346,7 +4343,7 @@ Relazioni: `aliquota_iva_id` → `aliquote_iva` (vincolo FK, alla cancellazione:
 
 Univoci: `(db, id_odoo, aperto)`; `(azienda_id, cod_prj, aperto)`; `(sistema, db, pagamento_id, aperto)`
 
-Relazioni: `azienda_id` → `pagamenti` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `pagamento_id` → `pagamenti` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `pagamenti` (vincolo FK, alla cancellazione: restrict); `pagamento_id` → `pagamenti` (vincolo FK, alla cancellazione: restrict)
 
 ### `cv_tipi`
 
@@ -5117,7 +5114,6 @@ Relazioni: `cisterna_id` → `gas_cisterne` (vincolo FK, alla cancellazione: cas
 | `badge_id` | int(11) | sì | NULL | → `gas_badge.id` |
 | `dipendente_id` | int(11) | sì | NULL | → `dipendenti.id` |
 | `km` | int(10) unsigned | sì | NULL |  |
-| `ore_motore` | decimal(9,1) | sì | NULL |  |
 | `fornitore_id` | int(11) | sì | NULL | → `fornitori.id` |
 | `fornitore` | varchar(160) |  | '' |  |
 | `das` | varchar(40) |  | '' |  |
@@ -5682,13 +5678,12 @@ Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
 | `note_scadenze` | varchar(500) |  | '' |  |
 | `collegamento` | varchar(500) |  | '' |  |
 | `valore_stimato` | decimal(12,2) | sì | NULL |  |
-| `anno_acquisto` | smallint(6) | sì | NULL |  |
 | `valore_acquisto` | decimal(12,2) | sì | NULL |  |
 | `quota_amm` | decimal(12,2) | sì | NULL |  |
 | `valore_comodato` | decimal(12,2) | sì | NULL |  |
 | `telaio` | varchar(60) |  | '' |  |
 | `matricola` | varchar(60) |  | '' |  |
-| `immatricolazione` | varchar(40) |  | '' |  |
+| `immatricolazione` | date | sì | NULL |  |
 | `uso_manut` | varchar(20) |  | '' |  |
 | `ce` | varchar(20) |  | '' |  |
 | `data_acquisto` | date | sì | NULL |  |
