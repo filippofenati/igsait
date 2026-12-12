@@ -162,7 +162,7 @@ function vincoli_applica(PDO $pdo, string $T): void
 
 /* ---------------- database → programma ---------------- */
 /** Etichette delle tabelle per i messaggi (dove sono usati i record). */
-const TAB_ETICHETTE = ['off_officine' => 'officine (garanzia)', 'off_mezzi' => 'dati d\'officina dei mezzi (garanzia, proprietario)', 'off_letture' => 'letture di km e ore', 'cv_conti' => 'conversioni (Project, Odoo)', 'cv_iva' => 'conversioni (Project, Odoo)', 'cv_pagamenti' => 'conversioni (Project, Odoo)', 'cv_banche' => 'conversioni (Project, Odoo)', 'cv_clienti' => 'conversioni (Project, Odoo)', 'cv_fornitori' => 'conversioni (Project, Odoo)',
+const TAB_ETICHETTE = ['str_prest_strade' => 'dati stradali dei documenti prestazione', 'off_officine' => 'officine (garanzia)', 'off_mezzi' => 'dati d\'officina dei mezzi (garanzia, proprietario)', 'off_letture' => 'letture di km e ore', 'cv_conti' => 'conversioni (Project, Odoo)', 'cv_iva' => 'conversioni (Project, Odoo)', 'cv_pagamenti' => 'conversioni (Project, Odoo)', 'cv_banche' => 'conversioni (Project, Odoo)', 'cv_clienti' => 'conversioni (Project, Odoo)', 'cv_fornitori' => 'conversioni (Project, Odoo)',
     
     'docaz_testi' => 'testi della documentazione aziendale', 'docaz_revisioni' => 'revisioni della documentazione aziendale',
     'fi_test' => 'test mensili sulla sicurezza', 'azioni_correttive' => 'azioni correttive (formazione, accessori di sollevamento, visite in cantiere)', 'vs_visite' => 'visite di sicurezza in cantiere', 'vs_righe' => 'voci verificate nelle visite in cantiere', 'vs_voci' => 'voci della checklist delle visite', 'fi_refresh' => 'refresh formativi', 'fi_refresh_part' => 'esiti dei refresh formativi', 'fi_domande' => 'domande della formazione modificate o aggiunte',

@@ -314,6 +314,11 @@ function controlli_integrita(bool $dettagli = true): array
         AND IFNULL(b.descrizione, '') = IFNULL(a.descrizione, '') JOIN v_cantieri_facility k ON k.id = a.cantiere_id
         WHERE (a.fine IS NULL OR b.inizio IS NULL OR b.inizio <= a.fine) AND (b.fine IS NULL OR a.inizio IS NULL OR a.inizio <= b.fine)"), fn($r) => "{$r['nome']}: canoni #{$r['id']} e successivo con la stessa descrizione");
 
+    // v352: prestazioni comuni a stradale e officina
+    if (tabella_esiste('str_prest_strade') && colonna_esiste('str_prestazioni', 'genere')) {
+        $add('Prestazioni', 'Prestazioni d\'officina con dati stradali (meteo, autostrada, SIV)', $q("SELECT p.id FROM str_prestazioni p JOIN str_prest_strade s ON s.prestazione_id = p.id WHERE p.genere <> 'strada'"), fn($r) => '#' . $r['id']);
+        $add('Prestazioni', 'Prestazioni stradali senza i dati stradali', $q("SELECT p.id FROM str_prestazioni p LEFT JOIN str_prest_strade s ON s.prestazione_id = p.id WHERE p.genere = 'strada' AND s.prestazione_id IS NULL"), fn($r) => '#' . $r['id']);
+    }
     // v350: officina (regole tra tabelle che il database non può verificare da solo)
     if (tabella_esiste('off_officine')) {
         $add('Officina', 'Proprietario indicato sul mezzo ma il titolo di possesso non lo prevede', $q("SELECT o.mezzo_id id, m.azienda_id, m.codice FROM off_mezzi o JOIN mezzi m ON m.id = o.mezzo_id

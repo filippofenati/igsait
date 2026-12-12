@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v352 — 12/12/2026 — Prestazioni pronte anche per l'officina
+
+- Nessun cambiamento visibile: il documento prestazione funziona come prima (gestionale e app).
+- Dietro: la prestazione ora è comune allo stradale e all'officina. I dati propri dello stradale (autostrada e progressive, punti, meteo, SIV, furgone) stanno in una tabella collegata; le righe di persone, mezzi e materiali, da cui nascono le ore in rilevazione e i costi, restano sulla prestazione e serviranno anche agli interventi d'officina.
+- I dati sono stati spostati con il controllo, colonna per colonna, che i valori fossero identici; due nuovi controlli di integrità sulle prestazioni.
+
 ## v351 — 12/12/2026 — Titolo di possesso in un solo posto
 
 - Il titolo di possesso dei mezzi è solo quello di Project. Tolti il testo libero «Proprietà» della scheda del mezzo (419 mezzi) e il titolo scritto a mano nel registro gasolio: il registro, le accise e la scheda documenti mostrano quello di Project. I testi di prima restano salvati a parte, nulla è perso.

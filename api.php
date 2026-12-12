@@ -10767,14 +10767,13 @@ function str_prestazione_scrivi(array $u, array $in): array
         $meteo = true;
     }
     // autostrada e progressive: indicate nel documento, altrimenti (documento nuovo) dalla squadra programmata del giorno o dal cantiere
-    if (array_key_exists('autostradaId', $in)) { $g = sg_geo_input($in); $pdo->prepare('UPDATE str_prestazioni SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($g))) . ' WHERE id = ?')->execute(array_merge(array_values($g), [$id])); }
+    if (array_key_exists('autostradaId', $in)) { $g = sg_geo_input($in); pr_strada($id, $g); }
     elseif (empty($in['id'])) {
         $st = $pdo->prepare('SELECT s.siv, ' . implode(', ', array_map(fn($c) => "s.$c", geo_colonne())) . ' FROM v_str_prog_squadre s WHERE s.azienda_id = ? AND s.data = ? AND s.cantiere_id = ? AND s.autostrada_id IS NOT NULL ORDER BY (s.id IN (SELECT squadra_id FROM str_prog_membri WHERE dipendente_id = ?)) DESC, s.siv <> \'\' DESC, s.id DESC LIMIT 1');
         $st->execute([AZ(), $data, $k['id'], (int)$capo]); $g = $st->fetch() ?: (($k['autostrada_id'] ?? null) ? $k : null);
-        if ($g) $pdo->prepare('UPDATE str_prestazioni SET ' . implode(', ', array_map(fn($c) => "$c = ?", geo_colonne())) . ' WHERE id = ?')
-            ->execute(array_merge(array_map(fn($c) => $g[$c] ?? null, geo_colonne()), [$id]));
-        if ($g && !empty($g['siv'])) $pdo->prepare('UPDATE str_prestazioni SET siv = ? WHERE id = ?')->execute([$g['siv'], $id]); }
-    if (array_key_exists('siv', $in)) $pdo->prepare('UPDATE str_prestazioni SET siv = ? WHERE id = ?')->execute([testo($in['siv'], 200, false, 'SIV'), $id]);
+        if ($g) pr_strada($id, array_combine(geo_colonne(), array_map(fn($c) => $g[$c] ?? null, geo_colonne())));
+        if ($g && !empty($g['siv'])) pr_strada($id, ['siv' => $g['siv']]); }
+    if (array_key_exists('siv', $in)) pr_strada($id, ['siv' => testo($in['siv'], 200, false, 'SIV')]);
     if ($righe) { $cols = array_keys($righe[0]);
         $ins = $pdo->prepare('INSERT INTO str_prest_righe (prestazione_id, ' . implode(', ', $cols) . ') VALUES (?' . str_repeat(', ?', count($cols)) . ')');
         foreach ($righe as $x) $ins->execute(array_merge([$id], array_values($x)));
@@ -10807,12 +10806,12 @@ function str_prestazione_meteo(int $id, string $chi): string
     if ($p['caposquadra_id']) { [$da, $a] = pr_giorno_utc($p['data']);
         $st = db()->prepare("SELECT lat, lon FROM str_timbrature WHERE dipendente_id = ? AND cantiere_id = ? AND tipo = 'inizio' AND annullata = 0 AND lat IS NOT NULL AND quando BETWEEN ? AND ? ORDER BY quando LIMIT 1");
         $st->execute([$p['caposquadra_id'], $p['cantiere_id'], $da, $a]); if ($t = $st->fetch()) { $lat = $t['lat']; $lon = $t['lon']; $fonte = 'timbratura'; } }
-    if ($lat === null || $lon === null) { $e = 'nessuna posizione: manca la timbratura del caposquadra e il cantiere non ha latitudine e longitudine'; db()->prepare('UPDATE str_prestazioni SET meteo_errore = ? WHERE id = ?')->execute([$e, $id]); return $e; }
-    db()->prepare('UPDATE str_prestazioni SET meteo_lat = ?, meteo_lon = ?, meteo_fonte = ? WHERE id = ?')->execute([$lat, $lon, $fonte, $id]);
+    if ($lat === null || $lon === null) { $e = 'nessuna posizione: manca la timbratura del caposquadra e il cantiere non ha latitudine e longitudine'; pr_strada($id, ['meteo_errore' => $e]); return $e; }
+    pr_strada($id, ['meteo_lat' => $lat, 'meteo_lon' => $lon, 'meteo_fonte' => $fonte]);
     $m = str_meteo((float)$lat, (float)$lon, $p['data']);
-    if (!empty($m['errore'])) { db()->prepare('UPDATE str_prestazioni SET meteo_errore = ? WHERE id = ?')->execute([mb_substr($m['errore'], 0, 255), $id]); return $m['errore']; }
-    db()->prepare("UPDATE str_prestazioni SET meteo_tmin = ?, meteo_tmax = ?, meteo_codice = ?, meteo_descr = ?, meteo_pioggia = ?, meteo_vento = ?, meteo_link = ?, meteo_dati = ?, meteo_il = UTC_TIMESTAMP(), meteo_errore = '' WHERE id = ?")
-        ->execute([$m['tmin'], $m['tmax'], $m['codice'], $m['descr'], $m['pioggia'], $m['vento'], mb_substr($m['link'], 0, 600), json_encode(['ore' => $m['ore'], 'fonte' => $m['fonte']]), $id]);
+    if (!empty($m['errore'])) { pr_strada($id, ['meteo_errore' => mb_substr($m['errore'], 0, 255)]); return $m['errore']; }
+    pr_strada($id, ['meteo_tmin' => $m['tmin'], 'meteo_tmax' => $m['tmax'], 'meteo_codice' => $m['codice'], 'meteo_descr' => $m['descr'], 'meteo_pioggia' => $m['pioggia'], 'meteo_vento' => $m['vento'],
+        'meteo_link' => mb_substr($m['link'], 0, 600), 'meteo_dati' => json_encode(['ore' => $m['ore'], 'fonte' => $m['fonte']]), 'meteo_il' => gmdate('Y-m-d H:i:s'), 'meteo_errore' => '']);
     // scheda meteo tra i documenti (sostituisce la precedente)
     foreach (db()->query("SELECT id, file FROM allegati WHERE tipo = 'str_prest' AND ref_id = $id AND nome LIKE 'Meteo\\_%.svg'") as $a) { @unlink(cartella_allegati() . '/' . $a['file']); db()->prepare('DELETE FROM allegati WHERE id = ?')->execute([$a['id']]); }
     $svg = str_meteo_svg($m, 'Meteo ' . date('d/m/Y', strtotime($p['data'])) . ' · cantiere ' . $p['kcod'] . ' · ' . mb_substr($p['kdesc'], 0, 60));

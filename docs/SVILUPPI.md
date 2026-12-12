@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v352 — 12/12/2026 — Prestazione comune a stradale e officina (schema 212)
+
+- lib/prestazioni.php `pr_352`: colonne stradali spostate da `str_prestazioni` a `str_prest_strade` con la definizione presa da SHOW CREATE TABLE, chiavi esterne (stessa regola) e CHECK ricreati, copia con controllo dei conteggi e di ogni colonna (`<=>`), poi DROP; `str_prestazioni.genere` con CHECK; `pr_strada()`.
+- lib/riorganizza.php: `DOC_GENERI['prestazione']['est']`, `gen_scrivi` divide i campi tra prestazione ed estensione (`gen_colonne_est`, `gen_est_scrivi`, riga creata con il documento), `riorg_vista_genere` con LEFT JOIN dell'estensione.
+- api.php: autostrada, progressive, SIV e meteo scritti con `pr_strada`.
+- lib/integrita.php: «Prestazioni d'officina con dati stradali», «Prestazioni stradali senza i dati stradali».
+- Provato in locale: vista identica prima e dopo (tutte le colonne, tutte le righe), creazione, modifica con controllo di versione, SIV, autostrada e progressive, furgone, meteo (errore di rete registrato), ore nel registro, elenco, eliminazione (estensione tolta con la prestazione).
+
 ### v351 — 12/12/2026 — Titolo di possesso in un solo posto (schema 211)
 
 - lib/officina.php `off_351`: `conv_proprieta` (testo, titolo letto dal testo con `OFF_TESTO_TITOLO`, titolo di Project al momento, congruenza, REN, revisione, manutenzioni, note), aggiornamento dei mezzi, `manutenzioni_utilizzatore` sui titoli dai testi, DROP di `mezzi.proprieta`; `conv_gas_titolo` e DROP di `mezzi_gasolio.titolo_possesso`; DROP di `off_mezzi.garanzia_fino` se vuota. `off_frase`, `OFF_SQL_TITOLO`. `off_mezzo`: garanzia dalla scadenza dei documenti di tipo `garanzia`; `off_titolo_salva` con `manutenzioni`.

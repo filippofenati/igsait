@@ -239,7 +239,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 208) man_tabelle($pdo, $T);   // v342: manutenzione del programma, utenti coinvolti, sessioni del gestionale
     if ($v < 209) totp_tabelle($pdo, $T);   // v349: secondo fattore con app di autenticazione, codici di emergenza
     if ($v < 210) off_tabelle($pdo, $T);
-    if ($v < 211) off_351($pdo, $T);   // v351: titolo di possesso solo da Project (tolti mezzi.proprieta e mezzi_gasolio.titolo_possesso, copiati in conv_*), REN noleggi, revisione sospesa, manutenzioni sul titolo, garanzia dal documento   // v350: officina, fase 1 (officine interne ed esterne, proprietario sul titolo di possesso, garanzie, letture di km e ore)
+    if ($v < 211) off_351($pdo, $T);
+    if ($v < 212) pr_352($pdo, $T);   // v352: prestazione comune a stradale e officina (genere), dati propri dello stradale in str_prest_strade   // v351: titolo di possesso solo da Project (tolti mezzi.proprieta e mezzi_gasolio.titolo_possesso, copiati in conv_*), REN noleggi, revisione sospesa, manutenzioni sul titolo, garanzia dal documento   // v350: officina, fase 1 (officine interne ed esterne, proprietario sul titolo di possesso, garanzie, letture di km e ore)
     if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino
@@ -283,6 +284,7 @@ const DOC_GENERI = [
         'base' => ['azienda_id' => 'azienda_id', 'divisione_id' => 'divisione_id', 'anno' => 'anno', 'numero' => 'numero', 'stato' => 'stato', 'oggetto' => 'oggetto', 'cantiere_id' => 'cantiere_id',
                    'area_id' => 'area_id', 'creato' => 'creato', 'aggiornato' => 'aggiornato']],
     'prestazione' => ['tab' => 'str_prestazioni', 'codice' => 'PRE', 'nome' => 'Documento prestazione', 'div' => 'strade', 'data' => 'data', 'ora' => false, 'predef' => ['stato' => 'registrata'],
+        'est' => ['str_prest_strade', 'prestazione_id'],   // v352: dati propri dello stradale (meteo, autostrada e progressive, SIV, furgone) in una tabella collegata
         'base' => ['azienda_id' => 'azienda_id', 'anno' => 'anno', 'numero' => 'numero', 'cantiere_id' => 'cantiere_id', 'caposquadra_id' => 'caposquadra_id', 'note' => 'note',
                    'creato' => 'creato', 'creato_da' => 'creato_da', 'aggiornato' => 'aggiornato', 'aggiornato_da' => 'aggiornato_da']],
     // programmazione della squadra (v115): il numero della squadra nel giorno resta nella sua tabella; anno e numero del documento si leggono come doc_anno e doc_numero
@@ -326,11 +328,13 @@ function gen_scrivi(string $genere, int $id, array $campi, string $chi): int
     }
     foreach (['aggiornato', 'creato'] as $k) if (array_key_exists($k, $B) && $B[$k] === null) unset($B[$k]);
     if (isset($G['base']['aggiornato_da'])) $B['aggiornato_da'] = $B['aggiornato_da'] ?? $chi;
+    $X = []; if (isset($G['est']) && tabella_esiste($G['est'][0])) { $cx = gen_colonne_est($G['est'][0]); foreach ($E as $k => $v) if (isset($cx[$k])) { $X[$k] = $v; unset($E[$k]); } }   // v352
     if ($id) {
         $tid = (int)db()->query("SELECT testa_id FROM $tab WHERE id = $id")->fetchColumn(); if (!$tid) throw new RuntimeException("Documento $genere $id senza testata.");
         $B += ['aggiornato_da' => $chi];
         db()->prepare('UPDATE md_teste SET ' . implode('', array_map(fn($k) => "$k = ?, ", array_keys($B))) . (isset($B['aggiornato']) ? '' : 'aggiornato = UTC_TIMESTAMP(), ') . 'id = id WHERE id = ?')->execute(array_merge(array_values($B), [$tid]));
         if ($E) db()->prepare("UPDATE $tab SET " . implode(', ', array_map(fn($k) => "$k = ?", array_keys($E))) . ' WHERE id = ?')->execute(array_merge(array_values($E), [$id]));
+        if ($X) gen_est_scrivi($G['est'], $id, $X);
         return $id;
     }
     if (isset($G['az'])) { $k = (int)($B[$G['base'][$G['az']] ?? $G['az']] ?? $E[$G['az']] ?? 0); $az = (int)db()->query('SELECT azienda_id FROM cantieri WHERE id = ' . $k)->fetchColumn(); unset($E['azienda_id']); }
@@ -346,7 +350,23 @@ function gen_scrivi(string $genere, int $id, array $campi, string $chi): int
     db()->prepare('INSERT INTO md_teste (' . implode(', ', array_merge(array_keys($B), array_keys($agg))) . ') VALUES (' . implode(', ', array_merge(array_fill(0, count($B), '?'), array_values($agg))) . ')')->execute(array_values($B));
     $tid = (int)db()->lastInsertId(); $E['testa_id'] = $tid;
     db()->prepare("INSERT INTO $tab (" . implode(', ', array_keys($E)) . ') VALUES (' . implode(', ', array_fill(0, count($E), '?')) . ')')->execute(array_values($E));
-    return (int)db()->lastInsertId();
+    $nid = (int)db()->lastInsertId();
+    if (isset($G['est']) && tabella_esiste($G['est'][0])) gen_est_scrivi($G['est'], $nid, $X);   // l'estensione nasce con il documento
+    return $nid;
+}
+/** Colonne della tabella collegata di un genere (senza la chiave). */
+function gen_colonne_est(string $t): array
+{
+    static $c = [];
+    return $c[$t] ??= array_flip(array_diff(db()->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = " . db()->quote($t))->fetchAll(PDO::FETCH_COLUMN), ['prestazione_id']));
+}
+/** Scrive (o crea) la riga della tabella collegata. */
+function gen_est_scrivi(array $est, int $id, array $X): void
+{
+    [$t, $k] = $est;
+    $cols = array_keys($X);
+    db()->prepare("INSERT INTO $t ($k" . ($cols ? ', ' . implode(', ', $cols) : '') . ') VALUES (?' . str_repeat(', ?', count($cols)) . ')'
+        . ($cols ? ' ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(fn($c) => "$c = VALUES($c)", $cols)) : " ON DUPLICATE KEY UPDATE $k = $k"))->execute(array_merge([$id], array_values($X)));
 }
 /** Porta le colonne della testata di una tabella di genere in md_teste (stessi valori), lasciando nella tabella i dati propri e testa_id. */
 function riorg_genere(PDO $pdo, string $genere): void
@@ -394,7 +414,13 @@ function riorg_vista_genere(PDO $pdo, string $genere): void
     if (!isset($G['base']['azienda_id'])) $sel[] = 'h.azienda_id AS azienda_id';
     foreach (['anno', 'numero'] as $c) if (!isset($G['base'][$c])) $sel[] = "h.$c AS " . ($G['alias'][$c] ?? $c);
     if (!isset($G['base']['divisione_id'])) $sel[] = 'h.divisione_id AS divisione_id';
-    $pdo->exec("CREATE OR REPLACE VIEW v_$tab AS SELECT " . implode(', ', $sel) . " FROM $tab x JOIN md_teste h ON h.id = x.testa_id");
+    $join = '';
+    if (isset($G['est']) && tabella_esiste($G['est'][0])) {   // v352: colonne della tabella collegata (stesse colonne di prima per chi legge la vista)
+        [$et, $ek] = $G['est'];
+        foreach ($pdo->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = " . $pdo->quote($et) . " ORDER BY ORDINAL_POSITION")->fetchAll(PDO::FETCH_COLUMN) as $c) if ($c !== $ek) $sel[] = "e.$c";
+        $join = " LEFT JOIN $et e ON e.$ek = x.id";
+    }
+    $pdo->exec("CREATE OR REPLACE VIEW v_$tab AS SELECT " . implode(', ', $sel) . " FROM $tab x JOIN md_teste h ON h.id = x.testa_id$join");
 }
 function riorg_3a(PDO $pdo): void
 {

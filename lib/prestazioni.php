@@ -330,3 +330,48 @@ function pr_sposta_annulla(array $u, int $sid): array
     registra('pr_sposta_annulla', "spostamento $sid annullato");
     return ['ok' => true, 'avvisi' => $avv];
 }
+
+/**
+ * v352 (schema 212): la prestazione diventa comune a stradale e officina. In str_prestazioni restano i dati di ogni prestazione
+ * (testata, descrizione, versione) e il genere («strada» o «officina»); i dati propri dello stradale (autostrada e progressive, punti, meteo, SIV, furgone)
+ * passano in str_prest_strade, una riga per prestazione stradale. Le righe (persone, mezzi, materiali) restano agganciate alla prestazione: servono a entrambe.
+ * Le colonne si spostano con la loro definizione (presa dalla struttura), i dati si copiano e i conteggi si verificano prima di togliere le colonne.
+ */
+function pr_352(PDO $pdo, string $T): void
+{
+    if (!tabella_esiste('str_prest_strade')) {
+        $tieni = ['id', 'testa_id', 'descrizione', 'versione', 'genere'];
+        $crea = $pdo->query('SHOW CREATE TABLE str_prestazioni')->fetchColumn(1);
+        $sposta = []; $def = [];
+        foreach (explode("\n", $crea) as $l) if (preg_match('/^\s+`(\w+)`\s+(.+?),?$/', $l, $m) && !in_array($m[1], $tieni, true)) { $sposta[] = $m[1]; $def[] = "`{$m[1]}` {$m[2]}"; }
+        if ($sposta) {
+            $fk = []; foreach ($pdo->query("SELECT k.CONSTRAINT_NAME n, k.COLUMN_NAME c, k.REFERENCED_TABLE_NAME t, k.REFERENCED_COLUMN_NAME rc, r.DELETE_RULE d FROM information_schema.KEY_COLUMN_USAGE k
+                JOIN information_schema.REFERENTIAL_CONSTRAINTS r ON r.CONSTRAINT_SCHEMA = k.TABLE_SCHEMA AND r.CONSTRAINT_NAME = k.CONSTRAINT_NAME AND r.TABLE_NAME = k.TABLE_NAME
+                WHERE k.TABLE_SCHEMA = DATABASE() AND k.TABLE_NAME = 'str_prestazioni' AND k.REFERENCED_TABLE_NAME IS NOT NULL") as $r) if (in_array($r['c'], $sposta, true)) $fk[] = $r;
+            $ck = []; foreach ($pdo->query("SELECT CONSTRAINT_NAME n, CHECK_CLAUSE c FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'str_prestazioni'") as $r)
+                foreach ($sposta as $c) if (preg_match('/`?\b' . $c . '\b`?/', $r['c'])) { $ck[$r['n']] = $r['c']; break; }
+            $pdo->exec('CREATE TABLE str_prest_strade (prestazione_id INT NOT NULL PRIMARY KEY, ' . implode(', ', $def)
+                . implode('', array_map(fn($r) => ", CONSTRAINT fk_pst_{$r['c']} FOREIGN KEY ({$r['c']}) REFERENCES {$r['t']}({$r['rc']}) ON DELETE " . ($r['d'] === 'SET NULL' ? 'SET NULL' : ($r['d'] === 'CASCADE' ? 'CASCADE' : 'RESTRICT')), $fk))
+                . implode('', array_map(fn($n, $c) => ", CONSTRAINT {$n}_pst CHECK ($c)", array_keys($ck), $ck))
+                . ", CONSTRAINT fk_pst_prest FOREIGN KEY (prestazione_id) REFERENCES str_prestazioni(id) ON DELETE CASCADE) $T");
+            $cs = implode(', ', array_map(fn($c) => "`$c`", $sposta));
+            $pdo->exec("INSERT INTO str_prest_strade (prestazione_id, $cs) SELECT id, $cs FROM str_prestazioni");
+            $a = (int)$pdo->query('SELECT COUNT(*) FROM str_prestazioni')->fetchColumn(); $b = (int)$pdo->query('SELECT COUNT(*) FROM str_prest_strade')->fetchColumn();
+            if ($a !== $b) throw new RuntimeException("Prestazioni: copiate $b righe su $a, le colonne non si tolgono.");
+            foreach ($sposta as $c) {   // controllo colonna per colonna: stessi valori
+                $d = (int)$pdo->query("SELECT COUNT(*) FROM str_prestazioni p JOIN str_prest_strade s ON s.prestazione_id = p.id WHERE NOT (p.`$c` <=> s.`$c`)")->fetchColumn();
+                if ($d) throw new RuntimeException("Prestazioni: $d valori diversi nella colonna $c dopo la copia.");
+            }
+            foreach ($fk as $r) $pdo->exec("ALTER TABLE str_prestazioni DROP FOREIGN KEY `{$r['n']}`");
+            foreach (array_keys($ck) as $n) $pdo->exec("ALTER TABLE str_prestazioni DROP CONSTRAINT `$n`");
+            foreach ($pdo->query("SELECT DISTINCT INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'str_prestazioni' AND COLUMN_NAME IN ('" . implode("','", $sposta) . "') AND INDEX_NAME <> 'PRIMARY'")->fetchAll(PDO::FETCH_COLUMN) as $k)
+                $pdo->exec("ALTER TABLE str_prestazioni DROP INDEX `$k`");
+            $pdo->exec('ALTER TABLE str_prestazioni DROP COLUMN ' . implode(', DROP COLUMN ', array_map(fn($c) => "`$c`", $sposta)));
+        }
+    }
+    if (!colonna_esiste('str_prestazioni', 'genere'))
+        $pdo->exec("ALTER TABLE str_prestazioni ADD COLUMN genere VARCHAR(10) NOT NULL DEFAULT 'strada' AFTER testa_id, ADD CONSTRAINT ck_prest_genere CHECK (genere IN ('strada', 'officina'))");
+    riorg_vista_genere($pdo, 'prestazione');
+}
+/** Scrive i dati propri dello stradale di una prestazione (crea la riga se manca). */
+function pr_strada(int $id, array $kv): void { if ($kv) gen_est_scrivi(DOC_GENERI['prestazione']['est'], $id, $kv); }
