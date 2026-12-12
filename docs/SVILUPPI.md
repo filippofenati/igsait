@@ -6,7 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
-### v349 — 12/12/2026 — Secondo fattore con app di autenticazione (schema 209)
+### v350 — 12/12/2026 — Officina, fase 1 (schema 210)
+
+- lib/officina.php (nuovo): `off_tabelle` (schema 210: `off_officine`, `off_mezzi`, `off_letture`, `mezzi_classi.proprietario_azienda_id/_fornitore_id/_per_mezzo`, `uk_mag_idaz`, `uk_mezzi_idaz`, officine interne e magazzini sulle aree «OFFICINA RAVENNA/ALFONSINE», voce di menu, ruoli `capo_officina` e `meccanico`); `off_proprietario`; `off_sequenza_errore` (letture crescenti, ripartenza dalla lettura «sostituzione», niente due letture alla stessa ora); API `off_dati`, `off_officina_salva`, `off_officina_elimina`, `off_titolo_salva`, `off_mezzo`, `off_mezzo_salva`, `off_lettura_salva` (blocco del mezzo con `FOR UPDATE`), `off_lettura_annulla`.
+- Vincoli: officina interna = magazzino senza coordinate proprie, esterna = fornitore (CHECK `ck_off_rif`); chiavi composte (id, azienda) per magazzino, fornitore e mezzo; nessuna cascata.
+- lib/core.php: funzione `str_officina`, permessi proposti (titolare M, acquisti/magazzino/capo cantiere L, capo officina M, meccanico L), `VERSIONE_WEB` v350. lib/parametri.php: `off_raggio`. lib/funzdiv.php, lib/vincoli.php (`creato_da` ed etichette), lib/riorganizza.php.
+- lib/integrita.php: controlli «Officina» (proprietario sul mezzo senza titolo «per mezzo», garanzia presso officina interna o di altra azienda, proprietario di altra azienda, officina interna con magazzino senza area); `usi_record` salta le tabelle che non esistono (str_bt).
+- assets/app.js, index.html: pagina `strofficine` (`offApri`, `offRender`, `offEdRender`), sezione Officina nella scheda del mezzo (`offMezzoCarica`, `offMezzoRender`).
+- Provato in locale: posizioni, officina esterna, proprietario sui titoli, garanzia, letture (più bassa, in mezzo, sostituzione senza note, futuro, stessa ora), annullamenti, eliminazioni bloccate, controlli di integrità.
+
 
 - lib/totp.php: TOTP RFC 6238 (HMAC-SHA1, 30 s, 6 cifre, finestra ±1 passo, passo usato salvato contro il riuso), segreto in `utenti.totp_segreto` cifrato con `posta_cifra`, `totp_attivo_dal`, `totp_passo`; `utenti_codici_emergenza` (hash SHA-256, uso singolo); impostazione `totp_obbligo` (no/admin/tutti); `totp_richiesto`, `totp_iscrizione_avvia/conferma`, `totp_accesso`.
 - api.php: `login` (chi ha l'app abbinata riceve `otp` tipo `app`; chi deve abbinarla non salta per il dispositivo ricordato), `verifica_otp` (dopo il codice via email avvia l'abbinamento), `verifica_totp`, `totp_attiva` (codici di emergenza nella risposta di `completa_login`, nuovo parametro `$extra`), `totp_azzera`, `totp_cfg`; elenco utenti con `totp`, `totpObbligo`. Manutenzione: i nuovi passi dell'accesso sono esenti e rifiutano chi non è amministratore durante il blocco.

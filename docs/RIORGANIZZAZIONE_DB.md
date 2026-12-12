@@ -75,6 +75,7 @@ Si uniforma **la base dati**, non le funzioni né le visibilità: i funzionament
 - Servizio-1 (v342, schema 208): manutenzione del programma (`man_finestre`, `man_coinvolti`) e sessioni del gestionale per gli utenti connessi (`sessioni_web`). ✔
 
 - Servizio-2 (v349, schema 209): secondo fattore con app di autenticazione (`utenti.totp_segreto`, `totp_attivo_dal`, `totp_passo`; `utenti_codici_emergenza`). ✔
+- Officina-1 (v350, schema 210): `off_officine` (interne legate al magazzino, esterne al fornitore, raggio; CHECK sulle combinazioni), `off_mezzi` (garanzia, proprietario per leasing e noleggio), `off_letture` (km e ore, annullamento con motivo), `mezzi_classi.proprietario_*` (proprietario sul titolo di possesso), chiavi uniche (id, azienda) su `str_magazzini` e `mezzi`; magazzini «Officina Ravenna» e «Officina Alfonsine» sulle aree esistenti; ruoli capo officina e meccanico. ✔
 
 ## Fase 1 — anagrafiche
 

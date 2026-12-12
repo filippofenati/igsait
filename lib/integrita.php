@@ -147,6 +147,7 @@ const USI_RECORD = [
     'mezzi' => [['v_str_prest_righe', 'mezzo_id = ?', 'riga di documento prestazione', 'righe di documenti prestazione'], ['str_prog_risorse', "genere = 'mezzo' AND ref_id = ?", 'squadra programmata', 'squadre programmate'], ['mezzi', 'padre_id = ?', 'attrezzatura montata (gru)', 'attrezzature montate (gru)'], ['str_bt', 'mezzo_id = ?', 'BT', 'BT'], ['documenti_mezzi', 'mezzo_id = ?', 'documento del mezzo', 'documenti del mezzo']],
     'attrezzature' => [['v_str_prest_righe', 'attrezzatura_id = ?', 'riga di documento prestazione', 'righe di documenti prestazione'], ['str_prog_risorse', "genere = 'attrezzatura' AND ref_id = ?", 'squadra programmata', 'squadre programmate'], ['documenti_mezzi', 'attrezzatura_id = ?', "documento dell'attrezzatura", "documenti dell'attrezzatura"]],
     'str_voci' => [['listino_righe', 'articolo_id = ?', 'riga di listino', 'righe di listino'], ['str_contabilita', 'voce_id = ?', 'riga di contabilità', 'righe di contabilità']],
+    'off_officine' => [['off_mezzi', 'garanzia_officina_id = ?', 'mezzo con la garanzia presso questa officina', 'mezzi con la garanzia presso questa officina']],   // v350
     'str_odl' => [['cantieri_strade', 'odl_id = ?', 'cantiere', 'cantieri'], ['allegati_link', "oggetto = 'str_odl' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
 ];
 
@@ -155,6 +156,7 @@ function usi_record(string $tab, int $id): array
 {
     $out = []; $visti = [];
     foreach (USI_RECORD[$tab] ?? [] as [$t, $cond, $s, $p]) {
+        if (!tabella_esiste($t)) continue;   // v350: tabelle tolte o rinominate (str_bt non esiste più: l'eliminazione di un mezzo dava errore)
         $st = db()->prepare("SELECT COUNT(*) FROM `$t` WHERE $cond");
         $st->execute(array_fill(0, substr_count($cond, '?'), $id));
         $n = (int)$st->fetchColumn();
@@ -311,5 +313,16 @@ function controlli_integrita(bool $dettagli = true): array
     $add('Date incoerenti', 'Canoni dello stesso cantiere e contratto con periodi sovrapposti', $q("SELECT a.id, k.nome, a.inizio i1, a.fine f1, b.inizio i2, b.fine f2 FROM canoni a JOIN canoni b ON b.cantiere_id = a.cantiere_id AND b.id > a.id AND IFNULL(b.contratto_id, 0) = IFNULL(a.contratto_id, 0)
         AND IFNULL(b.descrizione, '') = IFNULL(a.descrizione, '') JOIN v_cantieri_facility k ON k.id = a.cantiere_id
         WHERE (a.fine IS NULL OR b.inizio IS NULL OR b.inizio <= a.fine) AND (b.fine IS NULL OR a.inizio IS NULL OR a.inizio <= b.fine)"), fn($r) => "{$r['nome']}: canoni #{$r['id']} e successivo con la stessa descrizione");
+
+    // v350: officina (regole tra tabelle che il database non può verificare da solo)
+    if (tabella_esiste('off_officine')) {
+        $add('Officina', 'Proprietario indicato sul mezzo ma il titolo di possesso non lo prevede', $q("SELECT o.mezzo_id id, m.azienda_id, m.codice FROM off_mezzi o JOIN mezzi m ON m.id = o.mezzo_id
+            LEFT JOIN mezzi_amm x ON x.mezzo_id = o.mezzo_id LEFT JOIN mezzi_classi c ON c.id = x.possesso_id WHERE o.proprietario_fornitore_id IS NOT NULL AND COALESCE(c.proprietario_per_mezzo, 0) = 0"), fn($r) => $r['codice'] . $nAz($r));
+        $add('Officina', 'Garanzia presso un\'officina interna o di un\'altra azienda', $q("SELECT o.mezzo_id id, m.azienda_id, m.codice FROM off_mezzi o JOIN mezzi m ON m.id = o.mezzo_id JOIN off_officine f ON f.id = o.garanzia_officina_id
+            WHERE f.tipo <> 'esterna' OR f.azienda_id <> m.azienda_id"), fn($r) => $r['codice'] . $nAz($r));
+        $add('Officina', 'Proprietario del mezzo di un\'altra azienda', $q("SELECT o.mezzo_id id, m.azienda_id, m.codice FROM off_mezzi o JOIN mezzi m ON m.id = o.mezzo_id JOIN fornitori f ON f.id = o.proprietario_fornitore_id
+            WHERE f.azienda_id <> m.azienda_id"), fn($r) => $r['codice'] . $nAz($r));
+        $add('Officina', 'Officine interne con il magazzino senza area (sede)', $q("SELECT o.id, o.azienda_id, o.nome FROM off_officine o JOIN str_magazzini g ON g.id = o.magazzino_id WHERE g.area_id IS NULL"), fn($r) => $r['nome'] . $nAz($r));
+    }
     return $out;
 }

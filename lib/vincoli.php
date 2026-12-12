@@ -162,7 +162,7 @@ function vincoli_applica(PDO $pdo, string $T): void
 
 /* ---------------- database → programma ---------------- */
 /** Etichette delle tabelle per i messaggi (dove sono usati i record). */
-const TAB_ETICHETTE = ['cv_conti' => 'conversioni (Project, Odoo)', 'cv_iva' => 'conversioni (Project, Odoo)', 'cv_pagamenti' => 'conversioni (Project, Odoo)', 'cv_banche' => 'conversioni (Project, Odoo)', 'cv_clienti' => 'conversioni (Project, Odoo)', 'cv_fornitori' => 'conversioni (Project, Odoo)',
+const TAB_ETICHETTE = ['off_officine' => 'officine (garanzia)', 'off_mezzi' => 'dati d\'officina dei mezzi (garanzia, proprietario)', 'off_letture' => 'letture di km e ore', 'cv_conti' => 'conversioni (Project, Odoo)', 'cv_iva' => 'conversioni (Project, Odoo)', 'cv_pagamenti' => 'conversioni (Project, Odoo)', 'cv_banche' => 'conversioni (Project, Odoo)', 'cv_clienti' => 'conversioni (Project, Odoo)', 'cv_fornitori' => 'conversioni (Project, Odoo)',
     
     'docaz_testi' => 'testi della documentazione aziendale', 'docaz_revisioni' => 'revisioni della documentazione aziendale',
     'fi_test' => 'test mensili sulla sicurezza', 'azioni_correttive' => 'azioni correttive (formazione, accessori di sollevamento, visite in cantiere)', 'vs_visite' => 'visite di sicurezza in cantiere', 'vs_righe' => 'voci verificate nelle visite in cantiere', 'vs_voci' => 'voci della checklist delle visite', 'fi_refresh' => 'refresh formativi', 'fi_refresh_part' => 'esiti dei refresh formativi', 'fi_domande' => 'domande della formazione modificate o aggiunte',
@@ -226,7 +226,7 @@ const DB_CREAZIONE = ['allegati', 'app_dispositivi', 'articoli', 'articoli_class
     'tipi_segnalazione', 'utenti', 'org_esterni', 'org_schemi', 'org_nodi', 'nomine_tipi', 'nomine'];   // dalla v125 anche organigramma e nomine
 /** Tabelle che avevano già creato_da (prima della v123): anche qui l'autore lo aggiunge il programma se l'istruzione non lo indica. */
 const DB_CREATO_DA_PRIMA = ['contratti_modelli', 'documenti', 'gas_dichiarazioni', 'gas_misure', 'gas_movimenti', 'md_teste', 'movimenti_analitici', 'preventivi_modelli',
-    'prj_corse', 'prj_import_excel', 'rate_fatturazione', 'str_hr_lettere', 'str_movimenti', 'str_prog_versioni', 'str_segn_doc'];
+    'prj_corse', 'prj_import_excel', 'rate_fatturazione', 'str_hr_lettere', 'str_movimenti', 'str_prog_versioni', 'str_segn_doc', 'off_officine', 'off_mezzi', 'off_letture'];   // v350: officina
 /**
  * Chi crea il record: ogni INSERT … VALUES su queste tabelle che non indica creato_da lo riceve dal programma (IgsaPDO in core.php),
  * con il valore della variabile di sessione @igsa_utente (l'utente collegato, «app:…» dall'app, «sistema» altrimenti).

@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 209;
+const SCHEMA_VERSIONE = 210;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v349';
+const VERSIONE_WEB = 'v350';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -357,6 +357,7 @@ const FUNZIONI_STRADE = [
     'str_ferie'       => ['Ferie e permessi: vedere le richieste di tutti (L) e gestirle come ufficio personale, con i parametri delle scadenze (M); ognuno chiede le proprie anche senza questo permesso. Chi autorizza si imposta nei flussi autorizzativi', 'sezione'],
     'str_dip_sensibili' => ['Personale: vedere i dati sensibili (visite mediche, categorie protette e altri documenti segnati come sensibili)', 'azione'],
     'str_mezzi_doc'   => ['Mezzi e attrezzature: documenti (libretto, bollo, revisione, assicurazione…), scadenze, modelli e manuali nella scheda', 'sezione'],
+    'str_officina'    => ['Officina: officine interne ed esterne (posizione e raggio), proprietario dei mezzi dal titolo di possesso, garanzie, letture di km e ore', 'sezione'],
     'str_gasolio'     => ['Gasolio: registro delle cisterne, rifornimenti, controllo dei consumi, accise, consuntivi Dogane e comunicazioni', 'sezione'],
     'str_eventi_mezzi' => ['Calendario: vedere e programmare gli eventi dei mezzi (revisioni, verifiche, manutenzioni)', 'sezione'],
     'str_eventi'      => ['Personale: calendario di corsi, visite ed eventi, avvisi ai dipendenti, costi di formazione e visite e richiesta di pagamento', 'sezione'],
@@ -422,16 +423,19 @@ const FUNZIONI_STRADE = [
 const APP_PERMESSI_BASE = ['caposquadra' => ['app_timbratura', 'app_programmazione', 'app_prestazione', 'app_sicurezza', 'app_anomalie', 'app_documenti', 'app_ferie', 'app_formazione'],
     'operaio' => ['app_timbratura', 'app_programmazione', 'app_anomalie', 'app_documenti', 'app_ferie', 'app_formazione']];
 const PERMESSI_DEFAULT_STRADE = [
-    'titolare'      => ['mag_chiusura' => 'M', 'app_magazzino' => 'M', 'app_inventario' => 'M', 'sgi_nc' => 'M', 'amm_nc' => 'M', 'acq_ricevimento' => 'M', 'acq_tracciabilita' => 'M', 'str_riserve' => 'M', 'str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_segnaletica' => 'M', 'str_documenti' => 'M', 'str_doc_config' => 'M', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_formazione' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M', 'app_condividi' => 'M', 'str_ferie' => 'M', 'app_ferie' => 'M'],
-    'acquisti'      => ['acq_ricevimento' => 'M', 'acq_tracciabilita' => 'M', 'str_gasolio' => 'L', 'str_mezzi_doc' => 'M', 'str_documenti' => 'M', 'str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
-    'capo_cantiere' => ['str_gasolio' => 'L', 'str_mezzi_doc' => 'L', 'str_eventi_mezzi' => 'L', 'str_segnaletica' => 'L', 'str_documenti' => 'L', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'L', 'str_selezione' => 'M', 'str_magazzino' => 'L', 'str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
+    'titolare'      => ['str_officina' => 'M', 'mag_chiusura' => 'M', 'app_magazzino' => 'M', 'app_inventario' => 'M', 'sgi_nc' => 'M', 'amm_nc' => 'M', 'acq_ricevimento' => 'M', 'acq_tracciabilita' => 'M', 'str_riserve' => 'M', 'str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_segnaletica' => 'M', 'str_documenti' => 'M', 'str_doc_config' => 'M', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'M', 'str_personale' => 'M', 'str_dip_sensibili' => 'M', 'str_eventi' => 'M', 'str_formazione' => 'M', 'str_pagamenti' => 'M', 'str_selezione' => 'M', 'str_hr' => 'M', 'str_hr_autorizza' => 'M', 'str_magazzino' => 'M', 'str_controlroom' => 'M', 'str_presenze' => 'M', 'str_costi' => 'M', 'str_tariffe' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'M', 'str_contratti' => 'M', 'str_cantieri' => 'M', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M', 'app_condividi' => 'M', 'str_ferie' => 'M', 'app_ferie' => 'M'],
+    'acquisti'      => ['str_officina' => 'L', 'acq_ricevimento' => 'M', 'acq_tracciabilita' => 'M', 'str_gasolio' => 'L', 'str_mezzi_doc' => 'M', 'str_documenti' => 'M', 'str_costi' => 'L', 'str_tariffe' => 'L', 'str_prestazioni' => 'L', 'str_anagrafiche' => 'M', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'M', 'rda' => 'M', 'rda_prezzi' => 'M', 'documenti' => 'M'],
+    'capo_cantiere' => ['str_officina' => 'L', 'str_gasolio' => 'L', 'str_mezzi_doc' => 'L', 'str_eventi_mezzi' => 'L', 'str_segnaletica' => 'L', 'str_documenti' => 'L', 'str_programma' => 'M', 'str_anomalie' => 'M', 'str_sicurezza' => 'L', 'str_selezione' => 'M', 'str_magazzino' => 'L', 'str_personale' => 'L', 'str_costi' => 'M', 'str_tariffe' => 'L', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'L', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
     // caposquadra: dal telefono vede la programmazione della sua squadra, timbra, compila il documento prestazione, vede i documenti allegati e segnala anomalie dei mezzi
     'caposquadra'   => ['str_prestazioni' => 'M', 'str_anomalie' => 'L', 'app_timbratura' => 'M', 'app_programmazione' => 'M', 'app_prestazione' => 'M', 'app_sicurezza' => 'M', 'app_anomalie' => 'M', 'app_documenti' => 'M', 'app_mezzi' => 'M', 'app_ferie' => 'M', 'app_formazione' => 'M'],
     // operaio: timbra, vede la squadra del giorno e i documenti allegati, segnala anomalie dei mezzi
     'operaio'       => ['str_anomalie' => 'L', 'app_timbratura' => 'M', 'app_programmazione' => 'M', 'app_anomalie' => 'M', 'app_documenti' => 'M', 'app_mezzi' => 'M', 'app_ferie' => 'M', 'app_formazione' => 'M'],
     'sicurezza'     => ['sgi_nc' => 'M'],   // v304: lo SGI riceve gli avvisi delle NC contestate
     'amministrazione' => ['amm_nc' => 'M', 'mag_chiusura' => 'M'],
-    'magazzino'     => ['app_magazzino' => 'M', 'app_inventario' => 'M', 'acq_tracciabilita' => 'L', 'str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_documenti' => 'M', 'str_anomalie' => 'M', 'str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
+    'magazzino'     => ['str_officina' => 'L', 'app_magazzino' => 'M', 'app_inventario' => 'M', 'acq_tracciabilita' => 'L', 'str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_documenti' => 'M', 'str_anomalie' => 'M', 'str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
+    // v350: officina (il meccanico entra dall'app come l'operaio; le funzioni dell'app per l'officina arrivano con la fase 2)
+    'capo_officina' => ['str_officina' => 'M', 'str_mezzi_doc' => 'L', 'str_eventi_mezzi' => 'M', 'str_anomalie' => 'M', 'str_gasolio' => 'L', 'str_magazzino' => 'L'],
+    'meccanico'     => ['str_officina' => 'L', 'str_anomalie' => 'L', 'app_timbratura' => 'M', 'app_anomalie' => 'M', 'app_documenti' => 'M', 'app_mezzi' => 'M'],
 ];
 /** Funzioni (con i permessi) di un tipo di divisione. */
 function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }
@@ -2309,7 +2313,9 @@ require_once __DIR__ . '/flusso.php';   // v269: flusso esecutivo dei contratti 
 require_once __DIR__ . '/archivio.php';   // v263: indice della cartella 150_Cantieri (file sul server dell'ufficio)
 require_once __DIR__ . '/odoolink.php';   // v318: collegamento operativo con Odoo (pro forma, scadenze, pagamenti, quadrature)
 require_once __DIR__ . '/manutenzione.php';
-require_once __DIR__ . '/totp.php';   // v349: secondo fattore con app di autenticazione   // v342: manutenzione del programma e utenti connessi
+require_once __DIR__ . '/totp.php';
+require_once __DIR__ . '/officina.php';   // v350: modulo officine (fase 1: officine, proprietari, garanzie, letture km e ore)
+   // v349: secondo fattore con app di autenticazione   // v342: manutenzione del programma e utenti connessi
 require_once __DIR__ . '/odoomig.php';   // v258: migrazione della contabilità a Odoo (prova)
 require_once __DIR__ . '/stogiornate.php';
 require_once __DIR__ . '/contia.php';

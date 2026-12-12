@@ -301,10 +301,34 @@ Ho riletto tutta la proposta. Ogni numero, elenco o scelta che può cambiare div
 
 **Resta nel codice, di proposito:**
 
-- le regole di integrità del database (un solo proprietario, cantiere obbligatorio solo per lo stradale, nulla di collegato si cancella): se fossero parametri si potrebbero spegnere;
+- le regole di integrità del database (un solo proprietario, cantiere obbligatorio solo per lo stradale, nulla di collegato si cancella): se fossero parametri si potrebbero spegnere; come sai questo è un dogma assoluto l'integrità del dato. quando saremo andati in produzione bisogna prevedere un regola che nemmeno tu possa bypassare ma ne parlemo più avanti.
 - il significato delle fasi, cioè quale documento porta a quale fase; i nomi, l'ordine e quali passi sono obbligatori sono invece nei flussi;
 - i calcoli (distanza tra due punti, costo medio, media del tempario);
 - l'adattatore per ogni tipo di portale: un sito di tipo nuovo richiede un piccolo adattatore, come già detto;
 - la regola di sicurezza «il gestionale non invia mai ordini ai portali dei fornitori»: non diventa un interruttore.
 
 I valori di partenza scritti in questa proposta (300 m, 7 giorni, 20 km e così via) sono solo il primo valore dei parametri.
+
+**Risposte del 12/12 (posizione e scadenze):** raggio 300 m; prova su strada ammessa fino a **5 km**; nel documento di consegna firma **l'autista che consegna**; mezzi senza GPS «non verificabili»; tabella dei solleciti approvata. Via libera alla Fase 1.
+
+## Fase 1 rilasciata (v350, 12/12)
+
+**Decisioni prese prima di sviluppare:**
+
+- **Sedi:** l'officina resta nella divisione Strade e usa le aree che c'erano già, OFFICINA RAVENNA e OFFICINA ALFONSINE (13 meccanici e 22 mezzi le avevano già). Nessuna nuova divisione.
+- **Proprietario:** sta sul titolo di possesso di Project. Solo per leasing e noleggio si indica sul singolo mezzo.
+- **Tipi di mezzo delle lavorazioni:** le categorie di Project.
+- **Magazzini:** due magazzini nuovi, Officina Ravenna e Officina Alfonsine, ognuno con la sua area.
+
+**Che cosa c'è nel gestionale:**
+
+- pagina Officina con le sedi interne ed esterne;
+- posizione e raggio di ogni sede, scritti una sola volta (per le interne, sul magazzino);
+- proprietario sui titoli di possesso;
+- sezione Officina nella scheda del mezzo: proprietario, garanzia e letture di km e ore che non si cancellano;
+- ruoli Capo officina e Meccanico;
+- controlli di integrità dell'officina.
+
+Da completare: le coordinate delle due officine interne.
+
+**Già nel gestionale, da sistemare dopo, con il tuo OK:** il titolo di possesso è scritto in tre posti. C'è quello strutturato di Project, il testo libero «Proprietà» nella scheda del mezzo (419 mezzi) e il testo del registro gasolio per le accise. La proposta è tenere solo il primo e mostrare gli altri come note.

@@ -26,6 +26,7 @@ const PARAMETRI = [
     'val_soglia_b' => ['Classe B da (punti)', 'int', 70, 'Punteggio minimo per la classe B; sotto è C.', 'Valutazione dei fornitori', 0, 100],
     'soste_attive' => ['Soste dei mezzi nel controllo ore', 'bool', 0, 'Nella control room, per ogni persona: dove si sono fermati i mezzi (dal GPS) e se vicino ci sono esercizi commerciali (OpenStreetMap). È un\'indicazione, non una prova. Prima di attivarla verifica con il consulente del lavoro o il DPO: accordo o autorizzazione (art. 4 Statuto dei lavoratori) e informativa ai lavoratori.', 'Controllo ore', 0, 1],
     'soste_minuti' => ['Durata minima della sosta (minuti)', 'int', 10, 'Una fermata fra due viaggi conta come sosta se dura almeno così.', 'Controllo ore', 1, 240],
+    'off_raggio' => ['Raggio di tolleranza delle officine (metri)', 'int', 300, 'Valore proposto per le officine nuove: un mezzo entro questa distanza dall\'officina si considera lì. Ogni officina ha poi il suo raggio.', 'Officina', 20, 20000],
     'soste_raggio' => ['Esercizi commerciali entro (metri)', 'int', 200, 'Distanza massima dell\'esercizio dal punto della sosta.', 'Controllo ore', 20, 1000],
 ];
 const SOSTE_TAG = ['amenity' => ['bar' => 'bar', 'cafe' => 'caffè', 'restaurant' => 'ristorante', 'fast_food' => 'fast food', 'pub' => 'pub', 'fuel' => 'distributore'],

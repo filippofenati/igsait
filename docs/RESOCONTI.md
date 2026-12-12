@@ -2,7 +2,18 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
-## v349 — 12/12/2026 — Accesso con codice da app di autenticazione
+## v350 — 12/12/2026 — Officina, fase 1: sedi, proprietari, garanzie, letture di km e ore
+
+- Nuova pagina **Mezzi e logistica › Officina: sedi e proprietari dei mezzi** (funzione «Officina» della divisione Strade).
+- **Officine interne**: Officina Ravenna e Officina Alfonsine, sulle aree che c'erano già (OFFICINA RAVENNA, OFFICINA ALFONSINE), ognuna con il suo magazzino ricambi nuovo. Indirizzo e posizione si scrivono una volta sola, sul magazzino: vanno ancora indicati (latitudine e longitudine incollate da Google Maps).
+- **Officine esterne**: sede di un fornitore, con indirizzo e posizione propri.
+- Ogni officina ha il **raggio di tolleranza** (proposto 300 m, parametro «Officina» nei Parametri generali): servirà a verificare dal GPS se il mezzo è davvero in officina.
+- **Proprietario dei mezzi**: si indica sul titolo di possesso di Project (P-01 Proprietà IGSA, P-02 Affitto ramo GSA…), una volta per tutti i mezzi con quel titolo. Per leasing e noleggio si sceglie «sul singolo mezzo» e il fornitore si indica nella scheda del mezzo.
+- **Scheda del mezzo, sezione Officina**: proprietario (con da dove viene), garanzia fino a data, km od ore, officina autorizzata.
+- **Letture di km e ore**: data, ora, km e ore. Devono crescere nel tempo: una lettura più bassa viene rifiutata, salvo «contatore sostituito» con il motivo. Le letture non si cancellano: si annullano con il motivo, e non si può annullare una lettura senza la quale la sequenza non torna. Accanto, il dato GPS di Record solo come confronto.
+- **Ruoli nuovi** nella divisione Strade: Capo officina e Meccanico, con i permessi proposti (da rivedere in Utenti e accessi).
+- Nuovi controlli di integrità «Officina». Corretto anche l'errore che impediva di eliminare un mezzo (controllava una tabella che non esiste più).
+
 
 - In **Utenti e accessi** (amministratore generale) si sceglie chi deve entrare con il codice di un'app di autenticazione (Google Authenticator, Microsoft Authenticator, gratuite) al posto del codice via email: nessuno, amministratori, tutti gli utenti del gestionale. **L'app del telefono «IGSA lavoro» non cambia.**
 - Chi deve usarlo e non l'ha ancora: al prossimo accesso, dopo password e codice via email, abbina l'app inquadrando un codice QR e riceve **10 codici di emergenza** (ognuno vale una volta, mostrati solo allora, da stampare o copiare).

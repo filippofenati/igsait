@@ -4,9 +4,9 @@ Copia su GitHub dei documenti di analisi scritti con Filippo in Claude Docs. Il 
 
 | File | Documento | Revisione del documento | Copiato il |
 | --- | --- | --- | --- |
-| [OFFICINE_PROPOSTA_DEFINITIVA.md](OFFICINE_PROPOSTA_DEFINITIVA.md) | Modulo officine: proposta definitiva | 418 | 12/12/2026 |
+| [OFFICINE_PROPOSTA_DEFINITIVA.md](OFFICINE_PROPOSTA_DEFINITIVA.md) | Modulo officine: proposta definitiva | 495 | 12/12/2026 |
 | [OFFICINE_PRIMA_PROPOSTA_E_NOTE.md](OFFICINE_PRIMA_PROPOSTA_E_NOTE.md) | Modulo officine: prima proposta con le note di Filippo | 850 | 12/12/2026 |
-| [OFFICINE_LAVORAZIONI_STANDARD.md](OFFICINE_LAVORAZIONI_STANDARD.md) | Modulo officine: lavorazioni standard (da correggere) | 1 | 12/12/2026 |
+| [OFFICINE_LAVORAZIONI_STANDARD.md](OFFICINE_LAVORAZIONI_STANDARD.md) | Modulo officine: lavorazioni standard (da correggere) | 2 | 12/12/2026 |
 | [REQUISITI_USO_PROFESSIONALE.md](REQUISITI_USO_PROFESSIONALE.md) | Gestionale IGSA: requisiti per l'uso professionale e priorità | 6 | 12/12/2026 |
 | [ODOO_RELAZIONE_CONSULENTI.md](ODOO_RELAZIONE_CONSULENTI.md) | Collegamento gestionale IGSA – Odoo: relazione per i consulenti | 307 | 12/12/2026 |
 | [GARE_CONTRATTI_SAL_RISERVE.md](GARE_CONTRATTI_SAL_RISERVE.md) | Gare, contratti d'appalto, SAL e riserve: proposta per il gestionale | 750 | 12/12/2026 |

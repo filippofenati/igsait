@@ -2,7 +2,7 @@
 
 Ogni lavorazione ha un codice fisso: è la base del tempario ricostruito, del confronto con i preventivi esterni e degli indicatori. Le ore standard all'inizio sono vuote e si riempiono con le ore vere degli interventi; si possono anche scrivere a mano.
 
-Tipi di mezzo: **A** autocarri e trattori stradali, **F** furgoni e auto, **M** macchine operatrici (escavatori, pale, terne), **R** rimorchi e semirimorchi, **T** attrezzature montate (gru, piattaforme, frecce luminose, spazzatrici).
+**Tipi di mezzo (decisione del 12/12):** si usano le **categorie dei mezzi di Project** che sono già nel gestionale (Autocarri 35 QL, Escavatori, Rimorchi e semirimorchi…), non una classificazione nuova. Le lettere della colonna qui sotto sono solo un appunto per la prima stesura: **A** autocarri e trattori stradali, **F** furgoni e auto, **M** macchine operatrici, **R** rimorchi e semirimorchi, **T** attrezzature montate. Quando le lavorazioni entrano nel gestionale (fase 2), ogni lavorazione si collega alle categorie Project che le corrispondono.
 
 Correggi direttamente nella tabella: aggiungi, togli, rinomina o cambia i tipi di mezzo.
 
