@@ -30,9 +30,21 @@ function aw_codici(string $d): array
 }
 function aw_norm(string $s): string { return preg_replace('/[^A-Z0-9]/', '', mb_strtoupper($s)); }
 function aw_parole(string $s): array { $s = mb_strtoupper(preg_replace('/\bCOD(ICE)?\.?\s*[A-Z0-9.\/-]+/i', ' ', $s)); preg_match_all('/\p{L}{4,}/u', $s, $m); return array_values(array_unique($m[0])); }
-/** Prossimi articoli da cercare: con il codice nella descrizione, attivi, mai cercati. */
-function aw_prossimi(int $az, int $n): array
+/** v363: i 100 articoli più movimentati nell'anno (righe dei documenti d'acquisto di Project e del gestionale): articoli attivi che vanno in magazzino
+ *  e in inventario, non servizi né voci contabili. [id, codice, descrizione, righe, cercato] */
+function aw_movimentati(int $az, int $anno, int $n = 100): array
 {
+    $d1 = "$anno-01-01"; $d2 = ($anno + 1) . '-01-01';
+    return db()->query("SELECT a.id, a.codice, a.descrizione, x.n righe, EXISTS (SELECT 1 FROM art_web w WHERE w.articolo_id = a.id) cercato FROM (
+            SELECT articolo_id, SUM(n) n FROM (SELECT p.articolo_id, COUNT(*) n FROM forn_prezzi_project p WHERE p.data >= '$d1' AND p.data < '$d2' GROUP BY p.articolo_id
+                UNION ALL SELECT r.articolo_id, COUNT(*) FROM md_righe r JOIN md_teste h ON h.id = r.testa_id WHERE h.azienda_id = $az AND h.data >= '$d1' AND h.data < '$d2' AND h.stato <> 'annullato' AND r.articolo_id IS NOT NULL GROUP BY r.articolo_id) u
+            GROUP BY articolo_id) x JOIN articoli a ON a.id = x.articolo_id LEFT JOIN articoli_tipi t ON t.id = a.tipo_id
+        WHERE a.azienda_id = $az AND a.attivo = 1 AND a.movimenta = 1 AND a.inventario = 1 AND COALESCE(t.codice, '') NOT IN ('SER', 'ALT') ORDER BY x.n DESC, a.codice LIMIT " . max(1, min(500, $n)))->fetchAll();
+}
+/** Prossimi articoli da cercare: con il codice nella descrizione (o tra i più movimentati dell'anno), attivi, mai cercati. */
+function aw_prossimi(int $az, int $n, string $gruppo = 'codice'): array
+{
+    if ($gruppo === 'mov') return array_slice(array_values(array_filter(aw_movimentati($az, (int)gmdate('Y')), fn($x) => !(int)$x['cercato'])), 0, $n);
     return db()->query("SELECT a.id, a.codice, a.descrizione FROM articoli a WHERE a.azienda_id = $az AND a.attivo = 1 AND a.descrizione LIKE '%COD%'
         AND NOT EXISTS (SELECT 1 FROM art_web w WHERE w.articolo_id = a.id) ORDER BY a.id LIMIT " . max(1, min(50, $n)))->fetchAll();
 }
@@ -68,13 +80,12 @@ function aw_cerca(array $u, int $az, int $art): array
                 mb_substr($x['controlli'] ?? '', 0, 255), mb_substr($x['motivo'] ?? '', 0, 500), $x['chiamata'] ?? null, $x['costo'] ?? null, $x['indizio'] ?? null, mb_substr($u['username'], 0, 60)]);
         return ['esito' => $esito] + $x;
     };
-    if (!$cod) return $reg('non_trovato', ['motivo' => 'Nessun codice del costruttore nella descrizione']);
     $sys = "Sei un esperto di ricambi per mezzi pesanti, macchine operatrici e materiali da cantiere. Trova in rete la pagina del prodotto indicato dal codice del costruttore.
 Rispondi SOLO con un oggetto JSON: {\"trovato\": true|false, \"marca\": \"…\", \"codice\": \"codice del produttore esattamente come scritto nella pagina\", \"descrizione\": \"descrizione del prodotto nella pagina\",
 \"pagina\": \"indirizzo della pagina del prodotto (scheda del produttore o di un catalogo ricambi), presa dai risultati della ricerca\", \"foto\": \"indirizzo della foto del prodotto presente in quella pagina, o vuoto\",
 \"certezza\": \"certa\"|\"probabile\", \"motivo\": \"perché è quel prodotto, in una frase\"}.
 Certa solo se la pagina riporta lo stesso codice e un prodotto dello stesso tipo della descrizione. Se non trovi la pagina del prodotto, trovato=false. Non scrivere indirizzi che non hai visto nei risultati.";
-    $dati = "Articolo: {$a['descrizione']}\nCodice o codici del costruttore: " . implode(', ', $cod);
+    $dati = "Articolo: {$a['descrizione']}\n" . ($cod ? 'Codice o codici del costruttore: ' . implode(', ', $cod) : 'Codice del costruttore: non indicato (cerca il prodotto dalla descrizione, con la marca o il modello se ci sono; certezza «certa» solo se la descrizione identifica un solo prodotto)');
     $r = ia_chiama($u, $az, 'art_web', 'art ' . $a['codice'], $sys, [['type' => 'text', 'text' => $dati]], true, 1500);
     $base = ['chiamata' => $r['uso']['id'], 'costo' => $r['uso']['costo']];
     $j = ia_json($r['testo']);
@@ -83,10 +94,10 @@ Certa solo se la pagina riporta lo stesso codice e un prodotto dello stesso tipo
     // controlli del programma
     $C = []; $ok = true;
     $fonti = array_column($r['fonti'], 'url'); $inFonti = in_array($x['pagina'], $fonti, true); $C[] = 'pagina tra i risultati: ' . ($inFonti ? 'sì' : 'no'); $ok = $ok && $inFonti;
-    $codUguale = in_array(aw_norm($x['codice']), array_map('aw_norm', $cod), true) || (bool)array_filter($cod, fn($c) => str_ends_with(aw_norm($x['codice']), aw_norm($c)) && strlen(aw_norm($c)) >= 6);
+    $codUguale = $cod && in_array(aw_norm($x['codice']), array_map('aw_norm', $cod), true) || (bool)array_filter($cod, fn($c) => str_ends_with(aw_norm($x['codice']), aw_norm($c)) && strlen(aw_norm($c)) >= 6);
     $C[] = 'codice uguale a quello della descrizione: ' . ($codUguale ? 'sì' : 'no'); $ok = $ok && $codUguale;
     $pg = $x['pagina'] !== '' ? aw_scarica($x['pagina'], 3 * 1024 * 1024) : null; $html = $pg ? $pg['corpo'] : '';
-    $nelPag = $html !== '' && (bool)array_filter($cod, fn($c) => str_contains(aw_norm(strip_tags($html)), aw_norm($c)));
+    $nelPag = $html !== '' && $cod && (bool)array_filter($cod, fn($c) => str_contains(aw_norm(strip_tags($html)), aw_norm($c)));
     $C[] = 'pagina letta: ' . ($pg ? 'sì' : 'no') . ', codice nella pagina: ' . ($nelPag ? 'sì' : 'no'); $ok = $ok && $nelPag;
     $comuni = array_values(array_intersect(aw_parole($a['descrizione']), aw_parole($x['descrizione'] . ' ' . (preg_match('/<title>(.*?)<\/title>/is', $html, $t) ? html_entity_decode($t[1]) : ''))));
     $C[] = 'parole in comune: ' . ($comuni ? implode(', ', array_slice($comuni, 0, 4)) : 'nessuna'); $ok = $ok && (bool)$comuni;
@@ -97,7 +108,8 @@ Certa solo se la pagina riporta lo stesso codice e un prodotto dello stesso tipo
         if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) { @unlink($tmp); $tmp = null; } }
     $C[] = 'foto dalla pagina: ' . ($tmp ? 'sì' : 'no'); $ok = $ok && (bool)$tmp;
     $x['controlli'] = implode('; ', $C);
-    if (!$nelPag && !$codUguale) { if ($tmp) @unlink($tmp); return $reg('non_trovato', $x + ['motivo' => 'Pagina senza il codice cercato: ' . $x['motivo']]); }
+    if ($cod && !$nelPag && !$codUguale) { if ($tmp) @unlink($tmp); return $reg('non_trovato', $x + ['motivo' => 'Pagina senza il codice cercato: ' . $x['motivo']]); }
+    if (!$cod && (!$tmp || !$comuni)) { if ($tmp) @unlink($tmp); return $reg('non_trovato', $x + ['motivo' => 'Senza codice del costruttore: ' . (!$tmp ? 'nessuna foto nella pagina' : 'descrizioni senza parole in comune') . '. ' . $x['motivo']]); }
     if (!$codUguale && !$tmp) return $reg('probabile', $x + ['motivo' => 'Pagina con il codice ma senza foto e con un codice scritto diversamente: da guardare a mano. ' . $x['motivo']]);
     // indizio con la foto e il codice: validato se certo, altrimenti in coda all'ufficio tecnico
     $iid = ind_crea($az, ['articoloId' => $art, 'fonte' => 'articolo', 'stato' => 'da_validare', 'testo' => '', 'codice' => $codUguale ? $x['codice'] : '', 'formato' => 'produttore',
@@ -115,13 +127,14 @@ function aw_api(string $a): void
     case 'aw_dati':
         $S = $pdo->query("SELECT esito, COUNT(*) n, COALESCE(SUM(costo), 0) c FROM art_web WHERE azienda_id = $az GROUP BY esito")->fetchAll();
         json_out(['riepilogo' => array_map(fn($s) => ['esito' => $s['esito'], 'n' => (int)$s['n'], 'costo' => round((float)$s['c'], 2)], $S), 'esiti' => AW_ESITI,
+            'mov' => array_map(fn($m) => ['codice' => $m['codice'], 'descrizione' => $m['descrizione'], 'righe' => (int)$m['righe'], 'cercato' => (int)$m['cercato']], aw_movimentati($az, (int)gmdate('Y'))), 'anno' => (int)gmdate('Y'),
             'daCercare' => (int)$pdo->query("SELECT COUNT(*) FROM articoli a WHERE a.azienda_id = $az AND a.attivo = 1 AND a.descrizione LIKE '%COD%' AND NOT EXISTS (SELECT 1 FROM art_web w WHERE w.articolo_id = a.id)")->fetchColumn(),
             'ultimi' => array_map(fn($w) => ['id' => (int)$w['id'], 'articolo' => $w['ac'] . ' · ' . $w['ad'], 'esito' => $w['esito'], 'marca' => $w['marca'], 'codice' => $w['codice'], 'pagina' => $w['pagina_url'], 'controlli' => $w['controlli'],
                 'motivo' => $w['motivo'], 'costo' => $w['costo'] !== null ? (float)$w['costo'] : null, 'foto' => $w['fid'] ? (int)$w['fid'] : null, 'quando' => $w['creato']],
                 $pdo->query("SELECT w.*, a.codice ac, a.descrizione ad, (SELECT al.id FROM allegati al WHERE al.tipo = 'art_indizio' AND al.ref_id = w.indizio_id LIMIT 1) fid FROM art_web w JOIN articoli a ON a.id = w.articolo_id WHERE w.azienda_id = $az ORDER BY w.id DESC LIMIT 200")->fetchAll()),
             'attivo' => ia_attivo('art_web') ? 1 : 0]);
     case 'aw_cerca':   // un articolo alla volta (il pulsante ripete fino al numero scelto)
-        $n = aw_prossimi($az, 1); if (!$n) json_out(['fine' => 1]);
+        $n = aw_prossimi($az, 1, (string)(input()['gruppo'] ?? 'codice')); if (!$n) json_out(['fine' => 1]);
         json_out(['articolo' => $n[0]['codice'] . ' · ' . $n[0]['descrizione']] + aw_cerca($u, $az, (int)$n[0]['id']));
     }
     errore('Azione sconosciuta.');

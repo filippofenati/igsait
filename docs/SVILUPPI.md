@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v363 — 12/12/2026 — Ricerca in rete sui più movimentati
+
+- lib/artweb.php:
+  - `aw_movimentati` (righe dell'anno di `forn_prezzi_project` e `md_righe`, articoli con `movimenta` e `inventario`, esclusi i tipi SER e ALT);
+  - `aw_prossimi` con il gruppo;
+  - `aw_cerca` anche senza codice (al massimo «probabile»).
+- assets/app.js: scelta del gruppo ed elenco dei 100.
+
 ### v362 — 12/12/2026 — Ricerca in rete degli articoli (schema 221)
 
 - lib/artweb.php (nuovo):

@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v363 — 12/12/2026 — Ricerca in rete: i 100 articoli più movimentati del 2026
+
+- Nel riquadro «🌐 Ricerca in rete degli articoli» si sceglie il gruppo. Di partenza è «i 100 più movimentati nel 2026»; l'altro gruppo resta quello degli articoli con il codice del costruttore.
+- **Come si contano:** righe dei documenti d'acquisto del 2026 (Project e gestionale), solo articoli attivi di magazzino e d'inventario, esclusi servizi e voci contabili.
+- L'elenco dei 100 si vede nel riquadro, con le righe del 2026 e il segno degli articoli già cercati.
+- **Articoli senza codice del costruttore:** la ricerca parte dalla descrizione, con marca e modello se ci sono. L'esito non è mai «certo»: va in coda da validare solo se la pagina ha una foto e le descrizioni hanno parole in comune.
+
 ## v362 — 12/12/2026 — Ricerca in rete degli articoli (prova su 100)
 
 - In **Magazzino › Indizi sugli articoli** c'è il nuovo riquadro «🌐 Ricerca in rete degli articoli». Si sceglie quanti articoli cercare (proposta: 100) e si preme «Avvia», «Ferma» per interrompere.
