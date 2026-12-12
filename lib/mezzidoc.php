@@ -133,7 +133,7 @@ function mz_scadenze_mezzo(int $docId): void
 function mz_mezzo_json(array $m): array
 {
     return ['id' => (int)$m['id'], 'codice' => $m['codice'], 'targa' => $m['targa'] ?? '', 'descrizione' => $m['descrizione'], 'tipo' => $m['tipo'] ?? '', 'uso' => $m['uso'] ?? '', 'marcaModello' => $m['marca_modello'] ?? '',
-        'matricola' => $m['matricola'] ?? '', 'matricolaInt' => $m['matricola_int'] ?? '', 'telaio' => $m['telaio'] ?? '', 'annoImm' => $m['anno_imm'] === null ? null : (int)$m['anno_imm'], 'stato' => $m['stato'] ?? '', 'proprieta' => $m['proprieta'] ?? '',
+        'matricola' => $m['matricola'] ?? '', 'matricolaInt' => $m['matricola_int'] ?? '', 'telaio' => $m['telaio'] ?? '', 'annoImm' => $m['anno_imm'] === null ? null : (int)$m['anno_imm'], 'stato' => $m['stato'] ?? '', 'proprieta' => $m['possesso'] ?? '', 'revisioneSospesa' => (int)($m['revisione_sospesa'] ?? 0) ? (string)$m['revisione_sospesa_motivo'] : null,
         'scad' => array_map(fn($k) => $m[$k] ?? '', array_combine(array_keys(MZ_CAMPI_SCAD), array_keys(MZ_CAMPI_SCAD))), 'modelloId' => (int)($m['modello_id'] ?? 0)];
 }
 function mz_attr_json(array $m): array

@@ -2,6 +2,17 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v351 — 12/12/2026 — Titolo di possesso in un solo posto
+
+- Il titolo di possesso dei mezzi è solo quello di Project. Tolti il testo libero «Proprietà» della scheda del mezzo (419 mezzi) e il titolo scritto a mano nel registro gasolio: il registro, le accise e la scheda documenti mostrano quello di Project. I testi di prima restano salvati a parte, nulla è perso.
+- Le altre informazioni che erano dentro quel testo sono diventate dati:
+  - **Iscritto al REN noleggi**: campo sì/no nella scheda del mezzo (16 mezzi);
+  - **Revisione sospesa** con il motivo (17 mezzi, per esempio «Rotto, non revisioniamo fino a che non viene riparato»): la revisione scaduta non compare più come urgente né tra le scadenze da programmare, e si vede «revisione sospesa». Il motivo è obbligatorio; togliendo la sospensione si svuota;
+  - **Manutenzioni a carico di IGSA**: sul titolo di possesso (P-06 e P-07, sublocazioni GSA e Intergeos), nella pagina Officina;
+  - il resto (2 mezzi) è nelle note del mezzo, con «Dalla vecchia «Proprietà»:».
+- **4 mezzi** hanno in Project un titolo diverso da quello che diceva il testo: sono nei controlli di integrità (area Officina) finché non si correggono in Project: 453 DY 580 BN, 546 XA 896 ZD, 823 AEP486, 822 AGD481.
+- **Garanzia**: la data «fino al» è la scadenza del documento Garanzia del mezzo (non più un campo a parte); nella sezione Officina restano km, ore e officina autorizzata.
+
 ## v350 — 12/12/2026 — Officina, fase 1: sedi, proprietari, garanzie, letture di km e ore
 
 - Nuova pagina **Mezzi e logistica › Officina: sedi e proprietari dei mezzi** (funzione «Officina» della divisione Strade).

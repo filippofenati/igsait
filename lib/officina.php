@@ -44,7 +44,7 @@ function off_tabelle(PDO $pdo, string $T): void
             ADD CONSTRAINT ck_mcl_prop CHECK ((tipo = \'possesso\' OR (proprietario_azienda_id IS NULL AND proprietario_fornitore_id IS NULL AND proprietario_per_mezzo = 0))
                 AND ((proprietario_azienda_id IS NOT NULL) + (proprietario_fornitore_id IS NOT NULL) + proprietario_per_mezzo) <= 1)');
     }
-    $pdo->exec("CREATE TABLE IF NOT EXISTS off_mezzi (mezzo_id INT NOT NULL PRIMARY KEY, garanzia_fino DATE NULL, garanzia_km INT NULL, garanzia_ore INT NULL, garanzia_officina_id INT NULL,
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_mezzi (mezzo_id INT NOT NULL PRIMARY KEY, garanzia_km INT NULL, garanzia_ore INT NULL, garanzia_officina_id INT NULL,
         proprietario_fornitore_id INT NULL, note VARCHAR(500) NOT NULL DEFAULT '', creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, creato_da VARCHAR(60) NOT NULL DEFAULT '',
         aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
         CONSTRAINT fk_offm_mz FOREIGN KEY (mezzo_id) REFERENCES mezzi(id),
@@ -158,14 +158,14 @@ function off_api(string $a): void
     case 'off_dati':
         $u = str_richiedi('str_officina');
         $mag = $pdo->query("SELECT m.id, m.nome, a.nome area, (SELECT o.id FROM off_officine o WHERE o.magazzino_id = m.id) off FROM str_magazzini m LEFT JOIN aree a ON a.id = m.area_id WHERE m.azienda_id = $az AND m.attivo = 1 ORDER BY m.nome")->fetchAll();
-        $cl = $pdo->query("SELECT c.id, c.codice, c.descrizione, c.attivo, c.proprietario_azienda_id, c.proprietario_fornitore_id, c.proprietario_per_mezzo,
+        $cl = $pdo->query("SELECT c.id, c.codice, c.descrizione, c.attivo, c.proprietario_azienda_id, c.proprietario_fornitore_id, c.proprietario_per_mezzo, c.manutenzioni_utilizzatore,
             (SELECT COUNT(*) FROM mezzi_amm x JOIN mezzi m ON m.id = x.mezzo_id WHERE x.possesso_id = c.id AND m.attivo = 1) n
             FROM mezzi_classi c WHERE c.azienda_id = $az AND c.tipo = 'possesso' ORDER BY c.codice")->fetchAll();
         json_out(['officine' => off_officine_elenco($az),
             'magazzini' => array_map(fn($m) => ['id' => (int)$m['id'], 'nome' => $m['nome'], 'area' => $m['area'] ?? '', 'officinaId' => $m['off'] ? (int)$m['off'] : null], $mag),
             'fornitori' => array_map(fn($f) => ['id' => (int)$f['id'], 'nome' => $f['ragione_sociale'], 'citta' => $f['citta']], $pdo->query("SELECT id, ragione_sociale, citta FROM fornitori WHERE azienda_id = $az AND attivo = 1 ORDER BY ragione_sociale")->fetchAll()),
             'aziende' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['nome']], $pdo->query('SELECT id, nome FROM aziende ORDER BY id')->fetchAll()),
-            'titoli' => array_map(fn($c) => ['id' => (int)$c['id'], 'codice' => $c['codice'], 'descrizione' => $c['descrizione'], 'attivo' => (int)$c['attivo'], 'mezzi' => (int)$c['n'],
+            'titoli' => array_map(fn($c) => ['id' => (int)$c['id'], 'codice' => $c['codice'], 'descrizione' => $c['descrizione'], 'attivo' => (int)$c['attivo'], 'mezzi' => (int)$c['n'], 'manutenzioni' => (int)$c['manutenzioni_utilizzatore'],
                 'proprietario' => (int)$c['proprietario_per_mezzo'] ? 'mezzo' : ($c['proprietario_azienda_id'] ? 'a' . $c['proprietario_azienda_id'] : ($c['proprietario_fornitore_id'] ? 'f' . $c['proprietario_fornitore_id'] : ''))], $cl),
             'raggio' => (int)param_strade($az, 'off_raggio'), 'modifica' => puo($u, 'str_officina', 'M') ? 1 : 0]);
 
@@ -208,6 +208,9 @@ function off_api(string $a): void
     case 'off_titolo_salva':
         $u = str_richiedi('str_officina', 'M'); $in = input(); $id = (int)($in['id'] ?? 0);
         $q = $pdo->prepare("SELECT * FROM mezzi_classi WHERE id = ? AND azienda_id = ? AND tipo = 'possesso'"); $q->execute([$id, $az]); $c = $q->fetch() ?: errore('Titolo di possesso non trovato.', 404);
+        if (array_key_exists('manutenzioni', $in)) {   // v351: manutenzioni a carico di chi usa il mezzo (IGSA), dato del titolo
+            $pdo->prepare('UPDATE mezzi_classi SET manutenzioni_utilizzatore = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([empty($in['manutenzioni']) ? 0 : 1, $u['username'], $id]);
+            registra('off_titolo_salva', $c['codice'] . ' manutenzioni ' . (empty($in['manutenzioni']) ? 'no' : 'sì')); json_out(['ok' => true]); }
         $p = (string)($in['proprietario'] ?? ''); $pa = null; $pf = null; $pm = 0;
         if ($p === 'mezzo') $pm = 1;
         elseif (preg_match('/^a(\d+)$/', $p, $m)) { $pa = (int)$m[1]; if (!$pdo->query("SELECT 1 FROM aziende WHERE id = $pa")->fetchColumn()) errore('Azienda non valida.'); }
@@ -226,6 +229,7 @@ function off_api(string $a): void
             LEFT JOIN aziende a ON a.id = c.proprietario_azienda_id LEFT JOIN fornitori f ON f.id = c.proprietario_fornitore_id WHERE x.mezzo_id = $id")->fetch() ?: null;
         $om = $pdo->query("SELECT o.*, f.ragione_sociale pforn, g.nome goff FROM off_mezzi o LEFT JOIN fornitori f ON f.id = o.proprietario_fornitore_id LEFT JOIN off_officine g ON g.id = o.garanzia_officina_id WHERE o.mezzo_id = $id")->fetch() ?: null;
         [$prop, $fonte] = off_proprietario($cl, $om);
+        $gdoc = $pdo->query("SELECT MAX(d.scadenza) s, COUNT(*) n FROM documenti_mezzi x JOIN mezzi_doc_tipi t ON t.id = x.tipo_id JOIN documenti d ON d.id = x.documento_id WHERE x.mezzo_id = $id AND t.codice = 'garanzia'")->fetch();
         $L = array_map(fn($r) => ['id' => (int)$r['id'], 'lettoIl' => $r['letto_il'], 'quando' => off_quando($r['letto_il']), 'km' => $r['km'] !== null ? (float)$r['km'] : null, 'ore' => $r['ore'] !== null ? (float)$r['ore'] : null,
             'fonte' => OFF_FONTI_LETTURA[$r['fonte']] ?? $r['fonte'], 'manuale' => $r['fonte'] === 'manuale' ? 1 : 0, 'sostituzione' => (int)$r['sostituzione'], 'note' => $r['note'], 'da' => $r['creato_da'],
             'annullata' => $r['annullata_il'] ? ['quando' => off_quando($r['annullata_il']), 'da' => $r['annullata_da'], 'motivo' => $r['motivo_annullo']] : null],
@@ -233,7 +237,7 @@ function off_api(string $a): void
         $gps = tabella_esiste('rec_mezzi') ? $pdo->query("SELECT km_totali, ore_totali, fix_gps FROM rec_mezzi WHERE mezzo_id = $id ORDER BY fix_gps DESC LIMIT 1")->fetch() : null;
         json_out(['possesso' => $cl ? $cl['codice'] . ' ' . $cl['descrizione'] : '', 'perMezzo' => $cl ? (int)$cl['proprietario_per_mezzo'] : 0, 'proprietario' => $prop, 'fonteProprietario' => $fonte,
             'proprietarioFornitoreId' => $om && $om['proprietario_fornitore_id'] ? (int)$om['proprietario_fornitore_id'] : null,
-            'garanzia' => ['fino' => $om['garanzia_fino'] ?? null, 'km' => isset($om['garanzia_km']) ? (int)$om['garanzia_km'] : null, 'ore' => isset($om['garanzia_ore']) ? (int)$om['garanzia_ore'] : null,
+            'garanzia' => ['fino' => $gdoc['s'] ?: null, 'documenti' => (int)$gdoc['n'], 'km' => isset($om['garanzia_km']) ? (int)$om['garanzia_km'] : null, 'ore' => isset($om['garanzia_ore']) ? (int)$om['garanzia_ore'] : null,
                 'officinaId' => $om && $om['garanzia_officina_id'] ? (int)$om['garanzia_officina_id'] : null, 'officina' => $om['goff'] ?? '', 'note' => $om['note'] ?? ''],
             'letture' => $L, 'gps' => $gps && $gps['fix_gps'] ? ['km' => $gps['km_totali'] !== null ? (float)$gps['km_totali'] : null, 'ore' => $gps['ore_totali'] !== null ? (float)$gps['ore_totali'] : null, 'quando' => off_quando($gps['fix_gps'])] : null,
             'officineEsterne' => array_values(array_map(fn($o) => ['id' => $o['id'], 'nome' => $o['nome'] . ($o['attivo'] ? '' : ' (non attiva)')], array_filter(off_officine_elenco($az), fn($o) => $o['tipo'] === 'esterna'))),
@@ -242,7 +246,6 @@ function off_api(string $a): void
 
     case 'off_mezzo_salva':
         $u = str_richiedi('str_officina', 'M'); $in = input(); $id = (int)($in['mezzoId'] ?? 0); della_azienda('mezzi', $id, 'Mezzo');
-        $fino = data_iso($in['garanziaFino'] ?? '', 'Garanzia fino al');
         $num = function ($k, $n) use ($in) { $s = trim((string)($in[$k] ?? '')); if ($s === '') return null; $s = str_replace('.', '', $s); if (!ctype_digit($s) || strlen($s) > 9) errore("$n non valido (numero intero)."); return (int)$s; };
         $gkm = $num('garanziaKm', 'Garanzia fino a km'); $gore = $num('garanziaOre', 'Garanzia fino a ore');
         $go = (int)($in['garanziaOfficinaId'] ?? 0) ?: null;
@@ -252,10 +255,10 @@ function off_api(string $a): void
             if (!(int)$pdo->query("SELECT c.proprietario_per_mezzo FROM mezzi_amm x JOIN mezzi_classi c ON c.id = x.possesso_id WHERE x.mezzo_id = $id")->fetchColumn())
                 errore('Il proprietario si indica sul mezzo solo se il suo titolo di possesso dice «sul singolo mezzo» (leasing, noleggio): altrimenti vale quello del titolo.'); }
         $note = testo($in['note'] ?? '', 500, false, 'Note');
-        if ($fino === null && $gkm === null && $gore === null && !$go && !$pf && $note === '') $pdo->prepare('DELETE FROM off_mezzi WHERE mezzo_id = ?')->execute([$id]);   // riga vuota: nessun dato da tenere
-        else $pdo->prepare('INSERT INTO off_mezzi (mezzo_id, garanzia_fino, garanzia_km, garanzia_ore, garanzia_officina_id, proprietario_fornitore_id, note, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
-            ON DUPLICATE KEY UPDATE garanzia_fino = VALUES(garanzia_fino), garanzia_km = VALUES(garanzia_km), garanzia_ore = VALUES(garanzia_ore), garanzia_officina_id = VALUES(garanzia_officina_id),
-            proprietario_fornitore_id = VALUES(proprietario_fornitore_id), note = VALUES(note), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)')->execute([$id, $fino, $gkm, $gore, $go, $pf, $note, $u['username']]);
+        if ($gkm === null && $gore === null && !$go && !$pf && $note === '') $pdo->prepare('DELETE FROM off_mezzi WHERE mezzo_id = ?')->execute([$id]);   // riga vuota: nessun dato da tenere
+        else $pdo->prepare('INSERT INTO off_mezzi (mezzo_id, garanzia_km, garanzia_ore, garanzia_officina_id, proprietario_fornitore_id, note, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
+            ON DUPLICATE KEY UPDATE garanzia_km = VALUES(garanzia_km), garanzia_ore = VALUES(garanzia_ore), garanzia_officina_id = VALUES(garanzia_officina_id),
+            proprietario_fornitore_id = VALUES(proprietario_fornitore_id), note = VALUES(note), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)')->execute([$id, $gkm, $gore, $go, $pf, $note, $u['username']]);
         registra('off_mezzo_salva', (string)$id); json_out(['ok' => true]);
 
     case 'off_lettura_salva':
@@ -292,3 +295,75 @@ function off_api(string $a): void
     }
     errore('Azione sconosciuta.');
 }
+
+/* ---------- v351: titolo di possesso in un solo posto ----------
+ * Il titolo è quello di Project (mezzi_amm.possesso_id). Il vecchio testo libero «Proprietà» (mezzi.proprieta) e il testo del registro gasolio
+ * (mezzi_gasolio.titolo_possesso) si tolgono: prima si copiano in conv_proprieta / conv_gas_titolo (nulla si perde) e le altre informazioni che contenevano
+ * diventano dati: «iscritto al REN noleggi» (mezzi.ren_noleggi), «non revisioniamo» (mezzi.revisione_sospesa con il motivo),
+ * «le manutenzioni sono a carico di IGSA» (mezzi_classi.manutenzioni_utilizzatore, sul titolo); il resto va nelle note del mezzo.
+ * Il titolo che il testo indicava si confronta con quello di Project: le differenze restano nei controlli di integrità finché non si correggono in Project.
+ * La garanzia «fino al» è la scadenza del documento Garanzia del mezzo: off_mezzi.garanzia_fino si toglie (era un secondo posto per la stessa data). */
+const OFF_TESTO_TITOLO = [   // solo per leggere il vecchio testo (una volta): frase del titolo → codice del titolo di Project
+    "/^propriet[aà]'?\s+igsa(\s+srl)?/iu" => 'P-01', "/^contratto affitto ramo d'azienda gsa/iu" => 'P-02', "/^contratto affitto ramo d'azienda intergeos/iu" => 'P-03',
+    '/^usufrutto da gsa a igsa/iu' => 'P-04', '/^usufrutto da intergeos a igsa/iu' => 'P-05', '/^sublocato da gsa/iu' => 'P-06', '/^sublocato da intergeos/iu' => 'P-07',
+    "/^propriet[aà]'?\s+intergeos/iu" => 'P-10', '/^locatario igsa(\s+srl)?/iu' => 'P-12', '/^subentro leasing da (gsa|intergeos) a igsa(\s+srl)?/iu' => 'P-12'];
+
+/** Schema 211. */
+function off_351(PDO $pdo, string $T): void
+{
+    if (!colonna_esiste('mezzi', 'revisione_sospesa'))
+        $pdo->exec("ALTER TABLE mezzi ADD COLUMN ren_noleggi TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN revisione_sospesa TINYINT(1) NOT NULL DEFAULT 0, ADD COLUMN revisione_sospesa_motivo VARCHAR(255) NOT NULL DEFAULT '',
+            ADD CONSTRAINT ck_b_mezzi_ren_noleggi CHECK (ren_noleggi IN (0, 1)), ADD CONSTRAINT ck_b_mezzi_revisione_sospesa CHECK (revisione_sospesa IN (0, 1)),
+            ADD CONSTRAINT ck_mz_rev_sosp CHECK ((revisione_sospesa = 1 AND revisione_sospesa_motivo <> '') OR (revisione_sospesa = 0 AND revisione_sospesa_motivo = ''))");
+    if (!colonna_esiste('mezzi_classi', 'manutenzioni_utilizzatore'))
+        $pdo->exec("ALTER TABLE mezzi_classi ADD COLUMN manutenzioni_utilizzatore TINYINT(1) NOT NULL DEFAULT 0, ADD CONSTRAINT ck_b_mezzi_classi_manutenzioni_utilizzatore CHECK (manutenzioni_utilizzatore IN (0, 1)),
+            ADD CONSTRAINT ck_mcl_manut CHECK (tipo = 'possesso' OR manutenzioni_utilizzatore = 0)");
+    if (colonna_esiste('mezzi', 'proprieta')) {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS conv_proprieta (mezzo_id INT NOT NULL PRIMARY KEY, testo VARCHAR(200) NOT NULL, titolo_testo VARCHAR(12) NOT NULL DEFAULT '', possesso_id INT NULL,
+            congruente TINYINT(1) NULL, ren TINYINT(1) NOT NULL DEFAULT 0, revisione VARCHAR(255) NOT NULL DEFAULT '', manutenzioni TINYINT(1) NOT NULL DEFAULT 0, nelle_note VARCHAR(255) NOT NULL DEFAULT '',
+            migrato_il DATETIME NOT NULL, CONSTRAINT fk_cpr_mz FOREIGN KEY (mezzo_id) REFERENCES mezzi(id), CONSTRAINT fk_cpr_pos FOREIGN KEY (possesso_id) REFERENCES mezzi_classi(id)) $T");
+        $cod = []; foreach ($pdo->query("SELECT id, azienda_id, codice FROM mezzi_classi WHERE tipo = 'possesso'") as $c) $cod[(int)$c['id']] = $c['codice'];
+        $ins = $pdo->prepare('INSERT IGNORE INTO conv_proprieta (mezzo_id, testo, titolo_testo, possesso_id, congruente, ren, revisione, manutenzioni, nelle_note, migrato_il) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())');
+        $upd = $pdo->prepare("UPDATE mezzi SET ren_noleggi = ?, revisione_sospesa = ?, revisione_sospesa_motivo = ?, note = ? WHERE id = ?");
+        $manut = []; $luoghi = ['alfonsine' => 'Alfonsine'];   // l'unico nome di luogo nei testi da convertire (vedi conv_proprieta)
+        foreach ($pdo->query("SELECT m.id, m.proprieta, m.note, x.possesso_id FROM mezzi m LEFT JOIN mezzi_amm x ON x.mezzo_id = m.id WHERE m.proprieta <> ''")->fetchAll() as $m) {
+            $t = trim($m['proprieta']); $tit = ''; $resto = $t;
+            foreach (OFF_TESTO_TITOLO as $re => $c) if (preg_match($re, $t, $mm)) { $tit = $c; $resto = trim(mb_substr($t, mb_strlen($mm[0]))); break; }
+            $ren = 0; $man = 0; $alt = [];
+            foreach (preg_split('/\s+-\s+|^\s*[,-]\s*|,\s+(?=le manutenzioni)/iu', $resto) as $s) {
+                $s = trim(ltrim(trim($s), '*,')); if ($s === '') continue;
+                if (preg_match('/ren\s+noleggi/iu', $s)) { $ren = 1; continue; }
+                if (preg_match('/manutenzioni sono a carico di igsa/iu', $s)) { $man = 1; continue; }
+                $alt[] = $s;
+            }
+            $altri = $alt ? off_frase(implode(' - ', $alt), $luoghi) : '';
+            $rev = $altri !== '' && preg_match('/revision/iu', $altri) ? mb_substr($altri, 0, 255) : '';
+            $nota = $tit === '' ? $t : ($rev === '' ? $altri : '');   // testo non riconosciuto: tutto nelle note
+            $pos = $m['possesso_id'] !== null ? (int)$m['possesso_id'] : null;
+            $cong = $tit === '' || $pos === null ? null : (int)(($cod[$pos] ?? '') === $tit);
+            $ins->execute([(int)$m['id'], $t, $tit, $pos, $cong, $ren, $rev, $man, mb_substr($nota, 0, 255)]);
+            $note = $m['note']; if ($nota !== '') $note = trim(trim((string)$note) . (trim((string)$note) !== '' ? "\n" : '') . 'Dalla vecchia «Proprietà»: ' . $nota);
+            $upd->execute([$ren, $rev !== '' ? 1 : 0, $rev, $note, (int)$m['id']]);
+            if ($man && $pos) $manut[$pos] = 1;
+        }
+        foreach (array_keys($manut) as $p) $pdo->exec("UPDATE mezzi_classi SET manutenzioni_utilizzatore = 1 WHERE id = $p");
+        $pdo->exec('ALTER TABLE mezzi DROP COLUMN proprieta');
+    }
+    if (tabella_esiste('mezzi_gasolio') && colonna_esiste('mezzi_gasolio', 'titolo_possesso')) {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS conv_gas_titolo (mezzo_id INT NOT NULL PRIMARY KEY, testo VARCHAR(160) NOT NULL, migrato_il DATETIME NOT NULL, CONSTRAINT fk_cgt_mz FOREIGN KEY (mezzo_id) REFERENCES mezzi(id)) $T");
+        $pdo->exec("INSERT IGNORE INTO conv_gas_titolo (mezzo_id, testo, migrato_il) SELECT mezzo_id, titolo_possesso, UTC_TIMESTAMP() FROM mezzi_gasolio WHERE titolo_possesso <> ''");
+        $pdo->exec('ALTER TABLE mezzi_gasolio DROP COLUMN titolo_possesso');
+    }
+    if (tabella_esiste('off_mezzi') && colonna_esiste('off_mezzi', 'garanzia_fino') && !(int)$pdo->query('SELECT COUNT(*) FROM off_mezzi WHERE garanzia_fino IS NOT NULL')->fetchColumn())
+        $pdo->exec('ALTER TABLE off_mezzi DROP COLUMN garanzia_fino');   // se qualcuno l'avesse già scritta, la colonna resta e la segnalano i controlli di integrità
+}
+/** Testo scritto tutto maiuscolo → frase (maiuscola all'inizio di ogni frase, nomi di luogo delle aree con la maiuscola). */
+function off_frase(string $t, array $luoghi): string
+{
+    if (preg_match('/\p{Ll}/u', $t) && !preg_match('/\b\p{Lu}{4,}\b/u', $t)) return $t;   // già scritto bene
+    $t = mb_strtolower($t);
+    $t = preg_replace_callback('/(^|[.!?]\s+)(\p{Ll})/u', fn($m) => $m[1] . mb_strtoupper($m[2]), $t);
+    return preg_replace_callback('/\p{L}+/u', fn($m) => $luoghi[$m[0]] ?? $m[0], $t);
+}
+/** Titolo di possesso (da Project) di un mezzo, per le schede e le stampe. */
+const OFF_SQL_TITOLO = "(SELECT c.descrizione FROM mezzi_amm xa JOIN mezzi_classi c ON c.id = xa.possesso_id WHERE xa.mezzo_id = %s)";

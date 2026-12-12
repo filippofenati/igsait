@@ -6,6 +6,14 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v351 — 12/12/2026 — Titolo di possesso in un solo posto (schema 211)
+
+- lib/officina.php `off_351`: `conv_proprieta` (testo, titolo letto dal testo con `OFF_TESTO_TITOLO`, titolo di Project al momento, congruenza, REN, revisione, manutenzioni, note), aggiornamento dei mezzi, `manutenzioni_utilizzatore` sui titoli dai testi, DROP di `mezzi.proprieta`; `conv_gas_titolo` e DROP di `mezzi_gasolio.titolo_possesso`; DROP di `off_mezzi.garanzia_fino` se vuota. `off_frase`, `OFF_SQL_TITOLO`. `off_mezzo`: garanzia dalla scadenza dei documenti di tipo `garanzia`; `off_titolo_salva` con `manutenzioni`.
+- lib/squadre.php: campi `ren_noleggi`, `revisione_sospesa`, `revisione_sospesa_motivo` (tipo `c`: sì/no), tolto `proprieta`. api.php `str_risorsa_salva`: motivo obbligatorio con la sospensione. `gas_dati`, `gas_mezzo_salva`, lib/gasolio.php `gas_accise`: titolo da Project. lib/mezzidoc.php e `str_mz_dati`/`str_mz`: `proprieta` = titolo di Project, `revisioneSospesa`. `str_eventi_scadenze_mz` e lib/docaz_proc.php: revisione sospesa esclusa.
+- lib/integrita.php: «Mezzi con il titolo di possesso di Project diverso da quello del vecchio testo», «Garanzia fino al nei dati d'officina».
+- assets/app.js: campo sì/no, «rev sospesa» nell'elenco, nella scheda documenti e nel riepilogo; titolo in sola lettura nel registro gasolio; casella «Manutenzioni a carico di IGSA» sui titoli.
+- Provato in locale: conversione dei 419 testi, motivo obbligatorio, accise e registro gasolio, scadenze, controlli di integrità. In produzione: integrità 110 (106 + i 4 mezzi da verificare in Project).
+
 ### v350 — 12/12/2026 — Officina, fase 1 (schema 210)
 
 - lib/officina.php (nuovo): `off_tabelle` (schema 210: `off_officine`, `off_mezzi`, `off_letture`, `mezzi_classi.proprietario_azienda_id/_fornitore_id/_per_mezzo`, `uk_mag_idaz`, `uk_mezzi_idaz`, officine interne e magazzini sulle aree «OFFICINA RAVENNA/ALFONSINE», voce di menu, ruoli `capo_officina` e `meccanico`); `off_proprietario`; `off_sequenza_errore` (letture crescenti, ripartenza dalla lettura «sostituzione», niente due letture alla stessa ora); API `off_dati`, `off_officina_salva`, `off_officina_elimina`, `off_titolo_salva`, `off_mezzo`, `off_mezzo_salva`, `off_lettura_salva` (blocco del mezzo con `FOR UPDATE`), `off_lettura_annulla`.

@@ -5448,7 +5448,7 @@ case 'gas_dati':
     $mz = array_map(fn($m) => ['id' => (int)$m['id'], 'codice' => $m['codice'], 'targa' => $m['targa'], 'descrizione' => $m['descrizione'], 'categoria' => $m['categoria_project'], 'euro' => $m['euro'], 'attivo' => (int)$m['attivo'],
         'gas' => $m['g'] ? ['serbatoio' => $m['serbatoio'] !== null ? (float)$m['serbatoio'] : null, 'unita' => $m['unita'], 'consumoRif' => $m['consumo_rif'] !== null ? (float)$m['consumo_rif'] : null, 'accise' => (int)$m['accise'],
             'titolo' => $m['titolo_possesso'], 'dal' => $m['possesso_dal'] ?? '', 'al' => $m['possesso_al'] ?? ''] : null],
-        $pdo->query("SELECT x.id, x.codice, x.targa, x.descrizione, x.categoria_project, x.euro, x.attivo, g.mezzo_id g, g.serbatoio, g.unita, g.consumo_rif, g.accise, g.titolo_possesso, g.possesso_dal, g.possesso_al FROM mezzi x LEFT JOIN mezzi_gasolio g ON g.mezzo_id = x.id WHERE x.azienda_id = $az ORDER BY x.codice")->fetchAll());
+        $pdo->query("SELECT x.id, x.codice, x.targa, x.descrizione, x.categoria_project, x.euro, x.attivo, g.mezzo_id g, g.serbatoio, g.unita, g.consumo_rif, g.accise, COALESCE(" . sprintf(OFF_SQL_TITOLO, 'x.id') . ", '') titolo_possesso, g.possesso_dal, g.possesso_al FROM mezzi x LEFT JOIN mezzi_gasolio g ON g.mezzo_id = x.id WHERE x.azienda_id = $az ORDER BY x.codice")->fetchAll());
     $bd = array_map(fn($b) => ['id' => (int)$b['id'], 'badge' => $b['badge'], 'nome' => $b['nome'], 'dipendenteId' => $b['dipendente_id'] ? (int)$b['dipendente_id'] : null, 'dipendente' => $b['dn'], 'attivo' => (int)$b['attivo']],
         $pdo->query("SELECT b.*, CONCAT(d.cognome, ' ', d.nome) dn FROM gas_badge b LEFT JOIN dipendenti d ON d.id = b.dipendente_id WHERE b.azienda_id = $az ORDER BY b.nome")->fetchAll());
     $al = $pdo->query("SELECT a.id, a.testo, a.mezzo_id, a.attrezzatura_id FROM gas_alias a WHERE a.azienda_id = $az AND a.tipo = 'mezzo' ORDER BY a.testo")->fetchAll();
@@ -5536,9 +5536,9 @@ case 'gas_badge_salva':
 case 'gas_mezzo_salva':
     $u = str_richiedi('str_gasolio', 'M'); $in = input(); $mz = (int)($in['mezzoId'] ?? 0); della_azienda('mezzi', $mz, 'Mezzo');
     $num = fn($k) => ($v = trim(str_replace(',', '.', (string)($in[$k] ?? '')))) === '' ? null : (float)$v;
-    db()->prepare('INSERT INTO mezzi_gasolio (mezzo_id, serbatoio, unita, consumo_rif, accise, titolo_possesso, possesso_dal, possesso_al, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
-        ON DUPLICATE KEY UPDATE serbatoio = VALUES(serbatoio), unita = VALUES(unita), consumo_rif = VALUES(consumo_rif), accise = VALUES(accise), titolo_possesso = VALUES(titolo_possesso), possesso_dal = VALUES(possesso_dal), possesso_al = VALUES(possesso_al), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)')
-        ->execute([$mz, $num('serbatoio'), ($in['unita'] ?? '') === 'ore' ? 'ore' : 'km', $num('consumoRif'), empty($in['accise']) ? 0 : 1, testo($in['titolo'] ?? '', 160, false, 'Titolo di possesso'), data_o_null($in['dal'] ?? ''), data_o_null($in['al'] ?? ''), $u['username']]);
+    db()->prepare('INSERT INTO mezzi_gasolio (mezzo_id, serbatoio, unita, consumo_rif, accise, possesso_dal, possesso_al, aggiornato, aggiornato_da) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?)
+        ON DUPLICATE KEY UPDATE serbatoio = VALUES(serbatoio), unita = VALUES(unita), consumo_rif = VALUES(consumo_rif), accise = VALUES(accise), possesso_dal = VALUES(possesso_dal), possesso_al = VALUES(possesso_al), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)')
+        ->execute([$mz, $num('serbatoio'), ($in['unita'] ?? '') === 'ore' ? 'ore' : 'km', $num('consumoRif'), empty($in['accise']) ? 0 : 1, data_o_null($in['dal'] ?? ''), data_o_null($in['al'] ?? ''), $u['username']]);
     json_out(['ok' => true]);
 
 case 'gas_alias_salva':
@@ -5685,6 +5685,10 @@ case 'str_risorsa_salva':
     $area = (int)($in['areaId'] ?? 0) ?: null; if ($area && !db()->query("SELECT 1 FROM aree a JOIN divisioni d ON d.id = a.divisione_id WHERE a.id = $area AND d.azienda_id = " . AZ())->fetchColumn()) errore('Area non valida.'); $c['area_id'] = $area;
     foreach (sq_campi($g) as $k => $def) if (array_key_exists($k, (array)($in['campi'] ?? []))) $c[$k] = sq_valore($def, $in['campi'][$k]);
     if ($mz) {
+        if (array_key_exists('revisione_sospesa', $c)) {   // v351: revisione sospesa solo con il motivo; tolta la sospensione, il motivo si svuota
+            if ($c['revisione_sospesa'] && trim((string)($c['revisione_sospesa_motivo'] ?? '')) === '') errore('Revisione sospesa: scrivi il motivo.');
+            if (!$c['revisione_sospesa']) $c['revisione_sospesa_motivo'] = '';
+        }
         $c['furgone'] = empty($in['furgone']) ? 0 : 1; $cs = (int)($in['caposquadraId'] ?? 0) ?: null; if ($cs) della_azienda('dipendenti', $cs, 'Caposquadra'); $c['caposquadra_id'] = $cs;
         $pa = (int)($in['padreId'] ?? 0) ?: null; if ($pa) { if ($pa === $id) errore('Un mezzo non può essere montato su se stesso.'); della_azienda('mezzi', $pa, 'Mezzo su cui è montato'); } $c['padre_id'] = $pa;
         $por = []; foreach ((array)($in['portate'] ?? []) as $x) { $r = (float)str_replace(',', '.', (string)($x[0] ?? '')); $kg = (float)str_replace(',', '.', (string)($x[1] ?? '')); if ($r > 0 && $kg > 0) $por[] = [$r, $kg]; }
@@ -6127,7 +6131,7 @@ case 'str_mz_dati':
     $og = ($_GET['ogg'] ?? 'm') === 'a' ? 'a' : 'm'; $tutti = !empty($_GET['tutti']);
     $tipi = array_map('mz_tipo_json', db()->query("SELECT * FROM mezzi_doc_tipi WHERE azienda_id = $az ORDER BY ordine, nome")->fetchAll());
     $R = [];
-    if ($og === 'm') foreach (db()->query("SELECT * FROM mezzi WHERE azienda_id = $az" . ($tutti ? '' : " AND stato <> 'non_in_forza'") . ' ORDER BY codice') as $m) $R[(int)$m['id']] = mz_mezzo_json($m) + ['docs' => []];
+    if ($og === 'm') foreach (db()->query("SELECT mezzi.*, " . sprintf(OFF_SQL_TITOLO, 'mezzi.id') . " possesso FROM mezzi WHERE azienda_id = $az" . ($tutti ? '' : " AND stato <> 'non_in_forza'") . ' ORDER BY codice') as $m) $R[(int)$m['id']] = mz_mezzo_json($m) + ['docs' => []];
     else foreach (db()->query("SELECT * FROM attrezzature x WHERE azienda_id = $az AND NOT EXISTS (SELECT 1 FROM sol_accessori s WHERE s.attrezzatura_id = x.id)" . ($tutti ? '' : " AND stato <> 'non_in_forza'") . ' ORDER BY codice') as $m) $R[(int)$m['id']] = mz_attr_json($m) + ['docs' => []];
     $col = $og === 'm' ? 'mezzo_id' : 'attrezzatura_id';
     if ($R) foreach (db()->query("SELECT x.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'str_mezzodoc' AND a.ref_id = x.id) n_all FROM v_mz_doc x WHERE x.azienda_id = $az AND x.$col IS NOT NULL ORDER BY COALESCE(x.data, x.scadenza), x.id") as $x)
@@ -6138,7 +6142,7 @@ case 'str_mz':
     // scheda documenti del mezzo (o dell'attrezzatura): documenti con lo storico delle date, manuali del modello
     $u = str_richiedi('str_mezzi_doc', 'L'); $az = AZ();
     $og = ($_GET['ogg'] ?? 'm') === 'a' ? 'a' : 'm'; $id = (int)($_GET['id'] ?? 0);
-    $m = db()->query('SELECT * FROM ' . ($og === 'm' ? 'mezzi' : 'attrezzature') . " WHERE id = $id AND azienda_id = $az")->fetch(); if (!$m) errore('Mezzo non trovato.', 404);
+    $m = db()->query('SELECT *' . ($og === 'm' ? ', ' . sprintf(OFF_SQL_TITOLO, 'mezzi.id') . ' possesso' : '') . ' FROM ' . ($og === 'm' ? 'mezzi' : 'attrezzature') . " WHERE id = $id AND azienda_id = $az")->fetch(); if (!$m) errore('Mezzo non trovato.', 404);
     $col = $og === 'm' ? 'mezzo_id' : 'attrezzatura_id';
     $docs = array_map('mz_doc_json', db()->query("SELECT x.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'str_mezzodoc' AND a.ref_id = x.id) n_all FROM v_mz_doc x JOIN mezzi_doc_tipi t ON t.id = x.tipo_id WHERE x.$col = $id ORDER BY t.ordine, COALESCE(x.data, x.scadenza) DESC, x.id DESC")->fetchAll());
     if ($docs) { $RR = []; foreach (db()->query('SELECT * FROM str_dip_doc_rinnovi WHERE doc_id IN (' . implode(',', array_column($docs, 'id')) . ') ORDER BY COALESCE(scadenza, data) DESC, id DESC') as $r)
@@ -6262,7 +6266,8 @@ case 'str_eventi_scadenze_mz':
     $tipo = (int)($_GET['tipo'] ?? 0); $gg = max(0, min(365, (int)($_GET['giorni'] ?? 60))); $manc = !empty($_GET['mancanti']);
     if (!db()->query("SELECT 1 FROM mezzi_doc_tipi WHERE id = $tipo AND azienda_id = $az")->fetch()) errore('Tipo non valido.');
     $lim = date('Y-m-d', strtotime(ev_oggi() . " +$gg days")); $L = [];
-    foreach (['m' => ['mezzi', 'mezzo_id', "m.stato <> 'non_in_forza'"], 'a' => ['attrezzature', 'attrezzatura_id', "m.stato <> 'non_in_forza' AND m.attivo = 1 AND NOT EXISTS (SELECT 1 FROM sol_accessori s WHERE s.attrezzatura_id = m.id)"]] as $pre => [$tab, $col, $vivo]) {
+    $sosp = db()->query("SELECT codice FROM mezzi_doc_tipi WHERE id = $tipo")->fetchColumn() === 'revisione' && colonna_esiste('mezzi', 'revisione_sospesa') ? ' AND m.revisione_sospesa = 0' : '';   // v351: revisione sospesa, non si propone
+    foreach (['m' => ['mezzi', 'mezzo_id', "m.stato <> 'non_in_forza'" . $sosp], 'a' => ['attrezzature', 'attrezzatura_id', "m.stato <> 'non_in_forza' AND m.attivo = 1 AND NOT EXISTS (SELECT 1 FROM sol_accessori s WHERE s.attrezzatura_id = m.id)"]] as $pre => [$tab, $col, $vivo]) {
         $st = db()->prepare("SELECT m.id, (SELECT MAX(x.scadenza) FROM v_mz_doc x WHERE x.$col = m.id AND x.tipo_id = ? AND x.data IS NOT NULL) scad, (SELECT COUNT(*) FROM v_mz_doc x WHERE x.$col = m.id AND x.tipo_id = ? AND (x.data IS NOT NULL OR x.scadenza IS NOT NULL)) n,
             (SELECT MIN(x.prevista) FROM v_mz_doc x WHERE x.$col = m.id AND x.tipo_id = ? AND x.prevista >= ?) prev FROM $tab m WHERE m.azienda_id = ? AND $vivo");
         $st->execute([$tipo, $tipo, $tipo, ev_oggi(), $az]);

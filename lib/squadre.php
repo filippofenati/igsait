@@ -37,7 +37,8 @@ const SQ_CAMPI_MEZZO = [
     'albo_rifiuti' => ['Albo rifiuti', 't', 200, 'Scadenze'], 'scad_bollo' => ['Scadenza bollo', 'd', null, 'Scadenze'], 'scad_revisione' => ['Scadenza revisione', 'd', null, 'Scadenze'],
     'scad_assicurazione' => ['Scadenza assicurazione', 'd', null, 'Scadenze'], 'scad_tachigrafo' => ['Scadenza tachigrafo', 'd', null, 'Scadenze'], 'scad_leasing' => ['Scadenza leasing', 'd', null, 'Scadenze'],
     'note_scadenze' => ['Note sulle scadenze', 't', 500, 'Scadenze'],
-    'collegamento' => ['Collegamento (cartella libretti)', 't', 500, 'Utili'], 'proprieta' => ['Proprietà', 't', 200, 'Utili'], 'valore_stimato' => ['Valore stimato €', 'n', null, 'Utili'],
+    'revisione_sospesa' => ['Revisione sospesa (non si revisiona)', 'c', null, 'Scadenze'], 'revisione_sospesa_motivo' => ['Motivo della revisione sospesa', 't', 255, 'Scadenze'],   // v351
+    'collegamento' => ['Collegamento (cartella libretti)', 't', 500, 'Utili'], 'ren_noleggi' => ['Iscritto al REN noleggi', 'c', null, 'Utili'], 'valore_stimato' => ['Valore stimato €', 'n', null, 'Utili'],
     'anno_acquisto' => ['Anno di acquisto', 'i', null, 'Utili'], 'data_acquisto' => ['Data di acquisto', 'd', null, 'Utili'], 'valore_acquisto' => ['Valore di acquisto €', 'n', null, 'Utili'],
     'quota_amm' => ['Quota di ammortamento annua €', 'n', null, 'Utili'], 'valore_comodato' => ['Valore comodato / usufrutto / sublocazione annuo €', 'n', null, 'Utili'],
     'codice_project' => ['Codice Project', 't', 20, 'Project'], 'categoria_project' => ['Categoria Project', 't', 10, 'Project'], 'costo_project' => ['Costo Project', 'n', null, 'Project'],
@@ -189,6 +190,7 @@ function sq_valore(array $def, $v)
     [$lab, $tp, $len] = $def;
     if ($tp === 'd') return data_iso((string)($v ?? ''), $lab) ?: null;
     if ($tp === 'n') return numero_o_null($v, $lab, 999999999);
+    if ($tp === 'c') return in_array(mb_strtolower(trim((string)($v ?? ''))), ['1', 'si', 'sì', 's', 'x', 'true'], true) ? 1 : 0;   // v351: sì / no (senza «non indicato»)
     if ($tp === 'b') { $v = trim((string)($v ?? '')); return $v === '' ? null : (in_array(mb_strtolower($v), ['1', 'si', 'sì', 's', 'x', 'true'], true) ? 1 : 0); }   // v286: sì / no / non indicato
     if ($tp === 'i') { $v = trim((string)($v ?? '')); if ($v === '') return null; if (!preg_match('/^\d{1,4}$/', $v)) errore("$lab: numero non valido."); return (int)$v; }
     return mb_substr(trim((string)($v ?? '')), 0, (int)$len);

@@ -238,7 +238,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 207) om_207($pdo);   // v341: decisioni della migrazione senza numeri interni di Odoo
     if ($v < 208) man_tabelle($pdo, $T);   // v342: manutenzione del programma, utenti coinvolti, sessioni del gestionale
     if ($v < 209) totp_tabelle($pdo, $T);   // v349: secondo fattore con app di autenticazione, codici di emergenza
-    if ($v < 210) off_tabelle($pdo, $T);   // v350: officina, fase 1 (officine interne ed esterne, proprietario sul titolo di possesso, garanzie, letture di km e ore)
+    if ($v < 210) off_tabelle($pdo, $T);
+    if ($v < 211) off_351($pdo, $T);   // v351: titolo di possesso solo da Project (tolti mezzi.proprieta e mezzi_gasolio.titolo_possesso, copiati in conv_*), REN noleggi, revisione sospesa, manutenzioni sul titolo, garanzia dal documento   // v350: officina, fase 1 (officine interne ed esterne, proprietario sul titolo di possesso, garanzie, letture di km e ore)
     if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino

@@ -5092,14 +5092,15 @@ async function srsApri(){try{S.srs=await api("str_risorse")}catch(err){strErr(er
 const SRS_SCAD={scad_bollo:"bollo",scad_revisione:"revisione",scad_assicurazione:"assicurazione",scad_tachigrafo:"tachigrafo"};
 function srsArea(id){const a=(S.srs.aree||[]).find(x=>x.id===id);return a?a.nome:""}
 /* scadenze: rosso scaduto, giallo entro 30 giorni */
-function srsScadHtml(x){const o=oggiIso(),tra=iso(fromIso(o)+30);return Object.entries(SRS_SCAD).filter(([k])=>x.campi[k]).map(([k,l])=>{const d=x.campi[k];return `<span class="pill ${d<o?"bad":d<=tra?"warn":"rule"}" title="${l}">${l.slice(0,3)} ${itDate(d)}</span>`}).join("")}
+const srsSosp=(x,k)=>k==="scad_revisione"&&String(x.campi.revisione_sospesa)==="1";   // v351: revisione sospesa (non si revisiona)
+function srsScadHtml(x){const o=oggiIso(),tra=iso(fromIso(o)+30);return Object.entries(SRS_SCAD).filter(([k])=>x.campi[k]).map(([k,l])=>{const d=x.campi[k];if(srsSosp(x,k))return `<span class="pill" title="revisione sospesa: ${esc(x.campi.revisione_sospesa_motivo||"")}">rev sospesa</span>`;return `<span class="pill ${d<o?"bad":d<=tra?"warn":"rule"}" title="${l}">${l.slice(0,3)} ${itDate(d)}</span>`}).join("")}
 function renderSrs(){
   const R=S.srs,M=R.modifica,g=S.srsG||"mezzo",L=g==="mezzo"?R.mezzi:R.attrezzature,ed=S.srsEd,F=S.srsF=S.srsF||{stato:"in_forza"},q=(F.q||"").toLowerCase();
   if(ed){renderSrsEd();return}
   if(S.srsConf&&S.mz&&S.mz.tipi){renderMzConf();return}
   const doc=S.srsDoc&&puoV("str_mezzi_doc");
   const tipi=[...new Set(L.map(x=>x.tipo).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-  const ok=x=>(!F.stato||x.stato===F.stato)&&(!F.area||x.areaId===+F.area||x.aree.includes(+F.area))&&(!F.tipo||x.tipo===F.tipo)&&(!F.scad||Object.keys(SRS_SCAD).some(k=>x.campi&&x.campi[k]&&x.campi[k]<=iso(fromIso(oggiIso())+30)))
+  const ok=x=>(!F.stato||x.stato===F.stato)&&(!F.area||x.areaId===+F.area||x.aree.includes(+F.area))&&(!F.tipo||x.tipo===F.tipo)&&(!F.scad||Object.keys(SRS_SCAD).some(k=>x.campi&&x.campi[k]&&!srsSosp(x,k)&&x.campi[k]<=iso(fromIso(oggiIso())+30)))
     &&(!q||`${x.codice} ${x.descrizione} ${x.targa||""} ${x.matricola||""} ${x.tipo} ${x.campi.marca_modello||""} ${x.campi.cespite||""} ${x.campi.codice_project||""} ${x.ubicazione}`.toLowerCase().includes(q));
   // albero: le gru (montate) sotto il mezzo
   const figli=new Map();if(g==="mezzo")L.forEach(x=>{if(x.padreId){if(!figli.has(x.padreId))figli.set(x.padreId,[]);figli.get(x.padreId).push(x)}});
@@ -5127,7 +5128,7 @@ function srsApriScheda(g,id,tipo){const x=(g==="mezzo"?S.srs.mezzi:S.srs.attrezz
   const c=clone(x);c.portate=c.portate||[];S.srsG=g;S.srsEd=c;S.offMz=null;S.mzVaiTipo=tipo||null;renderSrs();scrollTo(0,0)}
 function renderSrsEd(){
   const R=S.srs,M=R.modifica,g=S.srsG||"mezzo",ed=S.srsEd,C=R.campi[g],dis=M?"":"disabled",v=k=>ed.campi[k]==null?"":String(ed.campi[k]);
-  const campo=(k)=>{const c=C[k];const val=v(k);if(c.tipo==="b")return `<label>${esc(c.etichetta)}<select data-src="${k}" data-nosearch="1" ${dis}><option value="" ${val===""?"selected":""}>non indicato</option><option value="1" ${val==="1"?"selected":""}>sì</option><option value="0" ${val==="0"?"selected":""}>no</option></select></label>`;if(c.tipo==="x")return `<label class="wide">${esc(c.etichetta)}<textarea data-src="${k}" rows="2" ${dis}>${esc(val)}</textarea></label>`;
+  const campo=(k)=>{const c=C[k];const val=v(k);if(c.tipo==="c")return `<label>${esc(c.etichetta)}<select data-src="${k}" data-nosearch="1" ${dis}><option value="0" ${val!=="1"?"selected":""}>no</option><option value="1" ${val==="1"?"selected":""}>sì</option></select></label>`;if(c.tipo==="b")return `<label>${esc(c.etichetta)}<select data-src="${k}" data-nosearch="1" ${dis}><option value="" ${val===""?"selected":""}>non indicato</option><option value="1" ${val==="1"?"selected":""}>sì</option><option value="0" ${val==="0"?"selected":""}>no</option></select></label>`;if(c.tipo==="x")return `<label class="wide">${esc(c.etichetta)}<textarea data-src="${k}" rows="2" ${dis}>${esc(val)}</textarea></label>`;
     return `<label>${esc(c.etichetta)}<input data-src="${k}" ${c.tipo==="d"?'type="date"':c.tipo==="n"||c.tipo==="i"?'inputmode="decimal"':""} value="${esc(c.tipo==="n"&&val!==""?val.replace(".",","):val)}" ${dis}></label>`};
   const gruppi=[...new Set(Object.values(C).map(c=>c.gruppo))].filter(x=>g==="mezzo"||x!=="Gru");
   const isGru=g==="mezzo"&&(ed.padreId||/gru/i.test(ed.tipo||""));
@@ -9598,6 +9599,7 @@ const MZ_STATI=["valido","da fare","in rinnovo","appuntamento","sospeso","non va
 function mzTipo(id){return S.mz.tipi.find(t=>t.id===id)||{id,nome:"?",gruppo:"",campi:[],rinnovo:"nuovo"}}
 function mzScadenza(t){return t.rinnovo==="aggiorna"||!!t.campoMezzo}
 function mzCella(r,t){const L=r.docs.filter(x=>x.tipoId===t.id);if(!L.length)return {txt:"",cls:""};const x=pdAttuale(L);
+  if(t.codice==="revisione"&&r.revisioneSospesa)return {txt:"sospesa",cls:"",title:`Revisione sospesa: ${r.revisioneSospesa}`};   // v351
   return {txt:x.stato==="da fare"?(x.prevista?"→"+dBreve(x.prevista):"da fare"):(dBreve(x.scadenza)||dBreve(x.data)||"✓"),cls:pdStatoDoc(x),
     title:`${t.nome}: ${[x.data?"data "+itDate(x.data):"",x.scadenza?"scadenza "+itDate(x.scadenza):"",x.prevista?"prevista "+itDate(x.prevista):"",x.stato].filter(Boolean).join(" · ")}${L.length>1?`\n${L.length} documenti`:""}`}}
 function mzNome(r){return [r.codice,r.targa,r.descrizione].filter(Boolean).join(" · ")}
@@ -9669,8 +9671,8 @@ function renderMzDocs(){const el=$("srsMz");if(!el||!S.mzEd)return;const P=S.mz,
         ${!L.length&&!nuovo?`<p class="note" style="margin:2px 0">Nessun documento.</p>`:""}</div></details>`};
   const sez=g=>{const T=tipi.filter(t=>t.gruppo===g),n=T.reduce((a,t)=>a+D.docs.filter(x=>x.tipoId===t.id).length,0),scad=T.filter(t=>mzScadenza(t)&&mzCella(D,t).cls==="bad").length;
     return `<details open style="margin-top:6px;border-left:3px solid var(--line);padding-left:6px"><summary style="cursor:pointer;font-size:15px;font-weight:700;padding:4px 0">${esc(g)} <span class="note" style="font-weight:400">${T.length} tipi · ${n} documenti${scad?` · <span style="color:#b42318">${scad} scadut${scad===1?"o":"i"}</span>`:""}</span></summary>${T.map(tipoNodo).join("")}</details>`};
-  const info=[["Tipo",D.tipo],["Uso",D.uso],["Marca e modello",D.marcaModello],["Matricola",D.matricola],["Matricola interna",D.matricolaInt],["Telaio",D.telaio],["Anno immatricolazione",D.annoImm],["Proprietà",D.proprieta],["Stato",(D.stato||"").replace(/_/g," ")]].filter(x=>x[1]);
-  const scad=Object.entries(D.scad||{}).filter(([,v])=>v).map(([k,v])=>{const g=giorniA(v);return `<span class="pill ${g<0?"bad":g<=60?"warn":"ok"}">${esc(P.campiScadenza[k]||k)} ${itDate(v)}</span>`}).join(" ");
+  const info=[["Tipo",D.tipo],["Uso",D.uso],["Marca e modello",D.marcaModello],["Matricola",D.matricola],["Matricola interna",D.matricolaInt],["Telaio",D.telaio],["Anno immatricolazione",D.annoImm],["Titolo di possesso",D.proprieta],["Revisione sospesa",D.revisioneSospesa],["Stato",(D.stato||"").replace(/_/g," ")]].filter(x=>x[1]);
+  const scad=Object.entries(D.scad||{}).filter(([,v])=>v).map(([k,v])=>{const g=giorniA(v);if(k==="scad_revisione"&&D.revisioneSospesa)return `<span class="pill" title="${esc(D.revisioneSospesa)}">Revisione sospesa (${itDate(v)})</span>`;return `<span class="pill ${g<0?"bad":g<=60?"warn":"ok"}">${esc(P.campiScadenza[k]||k)} ${itDate(v)}</span>`}).join(" ");   // v351: revisione sospesa
   const mod=mzModello(D.modelloId);
   el.innerHTML=`<h3 style="margin:14px 0 4px">📄 Documenti, scadenze e manuali</h3><div class="frm" style="padding-top:4px">
     ${scad?`<div class="wide"><b style="font-size:13px">Scadenze nella scheda del mezzo</b> <span class="note">(si aggiornano dai documenti collegati)</span><div style="margin-top:4px">${scad}</div></div>`:""}
@@ -9901,9 +9903,10 @@ function offRender(){const O=S.off,D=O.d,M=D.modifica;if(!D)return;
      <td>${esc(o.indirizzo)}</td><td>${pos(o)}</td><td class="num">${o.raggio}</td><td>${o.attivo?"":`<span class="pill bad">non attiva</span>`}</td></tr>`).join("")||`<tr><td colspan="7" class="empty">Nessuna officina.</td></tr>`}</tbody></table></div>
    <h3 style="margin-top:18px">Titoli di possesso e proprietario</h3>
    <p class="note">«Sul singolo mezzo» per leasing e noleggio: il fornitore proprietario si indica nella scheda di ogni mezzo (sezione Officina).</p>
-   <div style="overflow:auto"><table class="list"><thead><tr><th>Codice</th><th>Titolo di possesso</th><th class="num">Mezzi attivi</th><th>Proprietario</th></tr></thead><tbody>
+   <div style="overflow:auto"><table class="list"><thead><tr><th>Codice</th><th>Titolo di possesso</th><th class="num">Mezzi attivi</th><th>Proprietario</th><th>Manutenzioni a carico di IGSA</th></tr></thead><tbody>
    ${D.titoli.map(t=>`<tr><td>${esc(t.codice)}</td><td>${esc(t.descrizione)}${t.attivo?"":` <span class="pill">non attivo</span>`}</td><td class="num">${t.mezzi||""}</td>
-     <td>${M?`<select data-offtit="${t.id}" data-nosearch="1">${tOpt(t)}</select><span data-offtitf="${t.id}"></span>`:esc(t.proprietario===""?"—":t.proprietario==="mezzo"?"sul singolo mezzo":t.proprietario[0]==="a"?(D.aziende.find(a=>"a"+a.id===t.proprietario)||{}).nome:forn(+t.proprietario.slice(1)))}</td></tr>`).join("")}</tbody></table></div></div>`;
+     <td>${M?`<select data-offtit="${t.id}" data-nosearch="1">${tOpt(t)}</select><span data-offtitf="${t.id}"></span>`:esc(t.proprietario===""?"—":t.proprietario==="mezzo"?"sul singolo mezzo":t.proprietario[0]==="a"?(D.aziende.find(a=>"a"+a.id===t.proprietario)||{}).nome:forn(+t.proprietario.slice(1)))}</td>
+     <td><input type="checkbox" data-offman="${t.id}" ${t.manutenzioni?"checked":""} ${M?"":"disabled"} title="Le manutenzioni dei mezzi con questo titolo sono a carico di IGSA"></td></tr>`).join("")}</tbody></table></div></div>`;
 }
 function offEdRender(){const O=S.off,D=O.d,E=O.ed,M=D.modifica,dis=M?"":"disabled",int=E.tipo==="interna";
   const mags=D.magazzini.filter(m=>!m.officinaId||m.officinaId===E.id);
@@ -9930,6 +9933,7 @@ $("offBox").addEventListener("change",async e=>{const t=e.target,O=S.off;
   if(t.dataset.offtit){const id=+t.dataset.offtit,box=document.querySelector(`[data-offtitf="${id}"]`);
     if(t.value==="altro"){box.innerHTML=` <select data-offtitforn="${id}"><option value="">— scegli il fornitore —</option>${O.d.fornitori.map(f=>`<option value="${f.id}">${esc(f.nome)}</option>`).join("")}</select>`;return}
     box.innerHTML="";try{await api("off_titolo_salva",{id,proprietario:t.value});toast("Proprietario salvato");offApri()}catch(err){strErr(err);offApri()}return}
+  if(t.dataset.offman){try{await api("off_titolo_salva",{id:+t.dataset.offman,manutenzioni:t.checked?1:0});toast("Salvato")}catch(err){strErr(err);offApri()}return}
   if(t.dataset.offtitforn&&t.value){try{await api("off_titolo_salva",{id:+t.dataset.offtitforn,proprietario:"f"+t.value});toast("Proprietario salvato");offApri()}catch(err){strErr(err);offApri()}}});
 $("offBox").addEventListener("submit",async e=>{if(e.target.id!=="offForm")return;e.preventDefault();const O=S.off,E=O.ed;
   const p=$("offPos").value.trim(),c=p?offCoord(p):["",""];if(p&&!c){toast("Posizione non riconosciuta: scrivi latitudine e longitudine, per esempio 44.417250, 12.198760.",7000);return}
@@ -9945,7 +9949,7 @@ function offMezzoRender(){const box=$("srsOff");if(!box||!S.offMz)return;const Z
    <div class="frm" style="padding:0">
     <div class="wide"><b style="font-size:13px">Proprietario</b>: ${D.proprietario?esc(D.proprietario):`<span class="pill warn">non indicato</span>`} <span class="note">${esc(D.fonteProprietario)}</span>
      ${D.perMezzo?`<label style="margin-top:4px">Fornitore proprietario (leasing, noleggio)<select id="ofmProp" ${dis}><option value="">— non indicato —</option>${D.fornitori.map(f=>`<option value="${f.id}" ${f.id===D.proprietarioFornitoreId?"selected":""}>${esc(f.nome)}</option>`).join("")}</select></label>`:""}</div>
-    <label>Garanzia fino al<input type="date" id="ofmGF" value="${G.fino||""}" ${dis}></label>
+    <div><b style="font-size:13px">Garanzia fino al</b><br>${G.fino?itDate(G.fino):`<span class="note">${G.documenti?"il documento Garanzia non ha la scadenza":"nessun documento Garanzia"}</span>`} <span class="note">(dal documento Garanzia del mezzo, sotto nei documenti)</span></div>
     <label>Garanzia fino a km<input id="ofmGK" inputmode="numeric" value="${G.km??""}" ${dis}></label>
     <label>Garanzia fino a ore<input id="ofmGO" inputmode="numeric" value="${G.ore??""}" ${dis}></label>
     <label>Officina autorizzata<select id="ofmGOff" data-nosearch="1" ${dis}><option value="">—</option>${D.officineEsterne.map(o=>`<option value="${o.id}" ${o.id===G.officinaId?"selected":""}>${esc(o.nome)}</option>`).join("")}</select></label>
@@ -9967,7 +9971,7 @@ function offMezzoRender(){const box=$("srsOff");if(!box||!S.offMz)return;const Z
 }
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.closest("#srsOff")&&e.target.tagName==="INPUT")e.preventDefault()});   // la sezione è dentro il modulo del mezzo: Invio non deve salvare il mezzo
 document.addEventListener("click",async e=>{const b=e.target.closest("#srsOff button");if(!b||!S.offMz)return;const Z=S.offMz;
-  if(b.id==="ofmSalva"){try{await api("off_mezzo_salva",{mezzoId:Z.id,garanziaFino:$("ofmGF").value,garanziaKm:$("ofmGK").value,garanziaOre:$("ofmGO").value,garanziaOfficinaId:+$("ofmGOff").value||0,
+  if(b.id==="ofmSalva"){try{await api("off_mezzo_salva",{mezzoId:Z.id,garanziaKm:$("ofmGK").value,garanziaOre:$("ofmGO").value,garanziaOfficinaId:+$("ofmGOff").value||0,
       proprietarioFornitoreId:$("ofmProp")?+$("ofmProp").value||0:0,note:$("ofmNote").value});toast("Salvato");offMezzoCarica(Z.id)}catch(err){strErr(err)}return}
   if(b.id==="ofmLReg"){try{await api("off_lettura_salva",{mezzoId:Z.id,data:$("ofmLD").value,ora:$("ofmLH").value,km:$("ofmLK").value,ore:$("ofmLO").value,sostituzione:$("ofmLS").checked?1:0,note:$("ofmLN").value});
       toast("Lettura registrata");offMezzoCarica(Z.id)}catch(err){strErr(err)}return}
@@ -10120,7 +10124,7 @@ async function gasImp(){const G=S.gas,D=G.d;let sm;try{sm=await api("gas_senza_m
     ${mz.filter(m=>!q||[m.codice,m.targa,m.descrizione].join(" ").toLowerCase().includes(q)).slice(0,300).map(m=>{const g=m.gas||{unita:/^(AC|AV|MO|RS)/.test(m.categoria||"")||!m.categoria?"km":"ore"};return `<tr data-gasmz="${m.id}"><td><b>${esc(m.targa||m.codice)}</b> <span class="note">${esc(m.descrizione)}</span></td><td>${esc(m.categoria||"")}</td><td>${esc(m.euro||"")}</td>
       <td><input data-gk="serbatoio" value="${g.serbatoio??""}" inputmode="decimal" style="width:70px" data-libero="1" ${ro}></td><td><select data-gk="unita" data-libero="1" ${ro}><option value="km" ${g.unita==="km"?"selected":""}>km</option><option value="ore" ${g.unita==="ore"?"selected":""}>ore</option></select></td>
       <td><input data-gk="consumoRif" value="${g.consumoRif!=null?String(g.consumoRif).replace(".",","):""}" inputmode="decimal" style="width:70px" data-libero="1" ${ro}></td><td><input type="checkbox" data-gk="accise" ${g.accise?"checked":""} data-libero="1" ${ro}></td>
-      <td><input data-gk="titolo" value="${esc(g.titolo||"")}" style="width:200px" data-libero="1" ${ro}></td><td><input type="date" data-gk="dal" value="${g.dal||""}" data-libero="1" ${ro}></td><td><input type="date" data-gk="al" value="${g.al||""}" data-libero="1" ${ro}></td>
+      <td title="Titolo di possesso di Project: si cambia in Project">${esc(g.titolo||"—")}</td><td><input type="date" data-gk="dal" value="${g.dal||""}" data-libero="1" ${ro}></td><td><input type="date" data-gk="al" value="${g.al||""}" data-libero="1" ${ro}></td>
       <td>${gasM()?`<button class="btn small" type="button" data-gasmzsalva="${m.id}">Salva</button>`:""}</td></tr>`}).join("")}</tbody></table></div>
     <h3>Testi del software non abbinati a un mezzo</h3><p class="note">Abbinandoli, le erogazioni già importate passano al mezzo o all'attrezzatura (e i prossimi file si abbinano da soli). Taniche e mezzi a noleggio si possono lasciare così.</p>
     ${gasM()&&sm.righe.length?`<div class="rowflex" style="justify-content:flex-start;gap:8px;align-items:flex-end;flex-wrap:wrap;position:sticky;top:0;background:var(--card,#fff);padding:6px 0;z-index:2">
@@ -10320,7 +10324,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button,tr.
   if(ds.gasademcalc){G.A.anno=+$("gaAnno").value;if($("gaPer"))G.A.periodo=+$("gaPer").value;if($("gaCis"))G.A.cisterna=$("gaCis").value;gasAdem();return}
   if(ds.gasademxls){gasAdemXls();return}
   if(ds.gasademinv){const A=G.A;try{await api("gas_dich_salva",{tipo:A.tipo,anno:A.anno,periodo:A.tipo==="accise"?A.periodo:0,cisterna:A.tipo==="dogane"?+A.cisterna:0,stato:"inviata",inviata:$("gaInv").value,protocollo:$("gaProt").value,note:$("gaNote").value,dati:G.adem.dati});toast("Invio registrato");gasAdem()}catch(err){strErr(err)}return}
-  if(ds.gasmzsalva){const tr=b.closest("tr"),v=k=>tr.querySelector(`[data-gk="${k}"]`);try{await api("gas_mezzo_salva",{mezzoId:+ds.gasmzsalva,serbatoio:v("serbatoio").value,unita:v("unita").value,consumoRif:v("consumoRif").value,accise:v("accise").checked?1:0,titolo:v("titolo").value,dal:v("dal").value,al:v("al").value});toast("Mezzo salvato");G.d=await api("gas_dati")}catch(err){strErr(err)}return}
+  if(ds.gasmzsalva){const tr=b.closest("tr"),v=k=>tr.querySelector(`[data-gk="${k}"]`);try{await api("gas_mezzo_salva",{mezzoId:+ds.gasmzsalva,serbatoio:v("serbatoio").value,unita:v("unita").value,consumoRif:v("consumoRif").value,accise:v("accise").checked?1:0,dal:v("dal").value,al:v("al").value});toast("Mezzo salvato");G.d=await api("gas_dati")}catch(err){strErr(err)}return}
   if(ds.gasaliassel!==undefined){$("gaxT").value=ds.gasaliassel;$("gaxT").scrollIntoView({behavior:"smooth",block:"center"});return}
   if(ds.gasalias){const t=G.sm[+$("gaxT").value].testo;if(!$("gaxM").value&&!$("gaxA").value){toast("Scegli il mezzo o l'attrezzatura.");return}try{const r=await api("gas_alias_salva",{testo:t,mezzoId:$("gaxM").value,attrezzaturaId:$("gaxA").value});toast(`Abbinate ${r.abbinati} erogazioni`);gasImp()}catch(err){strErr(err)}return}
   if(ds.gasbdsel){const bd=D.badge.find(x=>x.id===+ds.gasbdsel);G.bdSel=bd.id;$("gabBox").hidden=false;$("gabNome").textContent=bd.nome+" ("+bd.badge+")";$("gabD").value=bd.dipendenteId||"";$("gabBox").scrollIntoView({behavior:"smooth",block:"center"});return}

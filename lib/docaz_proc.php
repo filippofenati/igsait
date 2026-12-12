@@ -563,7 +563,7 @@ function docaz_ind_mezzi(int $az): array
 {
     return [['Anomalie aperte o in lavorazione', docaz_fmt(docaz_n("SELECT COUNT(*) FROM str_anomalie WHERE azienda_id = $az AND stato <> 'risolta'"))], ['di cui con mezzo fermo', docaz_fmt(docaz_n("SELECT COUNT(*) FROM str_anomalie WHERE azienda_id = $az AND stato <> 'risolta' AND fermo = 1"))],
         ['Tempo medio di risoluzione (ultimi 12 mesi)', docaz_fmt(docaz_n("SELECT AVG(TIMESTAMPDIFF(HOUR, creato, gestito_il)) / 24 FROM str_anomalie WHERE azienda_id = $az AND stato = 'risolta' AND gestito_il IS NOT NULL AND creato >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 12 MONTH)"), 1, ' giorni')],
-        ['Mezzi in forza con revisione o assicurazione scaduta', docaz_fmt(docaz_n("SELECT COUNT(*) FROM mezzi WHERE azienda_id = $az AND stato = 'in_forza' AND (scad_revisione < CURDATE() OR scad_assicurazione < CURDATE())"))]];
+        ['Mezzi in forza con revisione o assicurazione scaduta', docaz_fmt(docaz_n("SELECT COUNT(*) FROM mezzi WHERE azienda_id = $az AND stato = 'in_forza' AND ((scad_revisione < CURDATE() AND revisione_sospesa = 0) OR scad_assicurazione < CURDATE())"))]];
 }
 function docaz_ind_hr(int $az): array
 {

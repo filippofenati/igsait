@@ -322,6 +322,11 @@ function controlli_integrita(bool $dettagli = true): array
             WHERE f.tipo <> 'esterna' OR f.azienda_id <> m.azienda_id"), fn($r) => $r['codice'] . $nAz($r));
         $add('Officina', 'Proprietario del mezzo di un\'altra azienda', $q("SELECT o.mezzo_id id, m.azienda_id, m.codice FROM off_mezzi o JOIN mezzi m ON m.id = o.mezzo_id JOIN fornitori f ON f.id = o.proprietario_fornitore_id
             WHERE f.azienda_id <> m.azienda_id"), fn($r) => $r['codice'] . $nAz($r));
+        if (tabella_esiste('conv_proprieta'))   // v351: il vecchio testo «Proprietà» diceva un altro titolo; si corregge in Project (il titolo di Project è l'unico)
+            $add('Officina', 'Mezzi con il titolo di possesso di Project diverso da quello del vecchio testo «Proprietà» (da verificare in Project)', $q("SELECT m.id, m.azienda_id, m.codice, m.targa, p.testo, c.codice cc FROM conv_proprieta p JOIN mezzi m ON m.id = p.mezzo_id
+                JOIN mezzi_amm x ON x.mezzo_id = m.id JOIN mezzi_classi c ON c.id = x.possesso_id WHERE p.congruente = 0 AND x.possesso_id = p.possesso_id"), fn($r) => trim($r['codice'] . ' ' . $r['targa']) . ": in Project {$r['cc']}, il testo diceva «{$r['testo']}»" . $nAz($r));
+        if (colonna_esiste('off_mezzi', 'garanzia_fino'))
+            $add('Officina', 'Garanzia «fino al» scritta nei dati d\'officina invece che nel documento Garanzia del mezzo', $q("SELECT o.mezzo_id id, m.azienda_id, m.codice FROM off_mezzi o JOIN mezzi m ON m.id = o.mezzo_id WHERE o.garanzia_fino IS NOT NULL"), fn($r) => $r['codice'] . $nAz($r));
         $add('Officina', 'Officine interne con il magazzino senza area (sede)', $q("SELECT o.id, o.azienda_id, o.nome FROM off_officine o JOIN str_magazzini g ON g.id = o.magazzino_id WHERE g.area_id IS NULL"), fn($r) => $r['nome'] . $nAz($r));
     }
     return $out;

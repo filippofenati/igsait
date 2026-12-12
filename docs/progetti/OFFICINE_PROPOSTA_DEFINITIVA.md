@@ -329,6 +329,31 @@ I valori di partenza scritti in questa proposta (300 m, 7 giorni, 20 km e così 
 - ruoli Capo officina e Meccanico;
 - controlli di integrità dell'officina.
 
-Da completare: le coordinate delle due officine interne.
+Da completare: le coordinate delle due officine interne. → vai avanti faccio dopo
 
-**Già nel gestionale, da sistemare dopo, con il tuo OK:** il titolo di possesso è scritto in tre posti. C'è quello strutturato di Project, il testo libero «Proprietà» nella scheda del mezzo (419 mezzi) e il testo del registro gasolio per le accise. La proposta è tenere solo il primo e mostrare gli altri come note.
+**Già nel gestionale, da sistemare dopo, con il tuo OK:** il titolo di possesso è scritto in tre posti. C'è quello strutturato di Project, il testo libero «Proprietà» nella scheda del mezzo (419 mezzi) e il testo del registro gasolio per le accise. La proposta è tenere solo il primo e mostrare gli altri come note (gli altri devono essere collegati a quello, referenziati su quello non come note). confermo per il primo campo
+
+## Titolo di possesso in un solo posto (v351, 12/12)
+
+Le tue scelte: REN noleggi come campo sì/no, revisione sospesa con il motivo, manutenzioni a carico di IGSA sul titolo.
+
+- **Titolo di possesso:** è solo quello di Project. Il testo libero «Proprietà» e il titolo scritto nel registro gasolio sono tolti. I testi di prima sono salvati a parte, quindi nulla è perso.
+- **Dati ricavati dal testo:**
+  - REN noleggi: 16 mezzi;
+  - revisione sospesa: 17 mezzi;
+  - manutenzioni a carico di IGSA: titoli P-06 e P-07;
+  - altre informazioni: 2 mezzi, finite nelle note.
+- **Da correggere in Project:** 4 mezzi hanno un titolo diverso da quello che diceva il testo (453 DY 580 BN, 546 XA 896 ZD, 823 AEP486, 822 AGD481). Restano nei controlli di integrità finché non si correggono.
+- **Garanzia:** la data «fino al» è la scadenza del documento Garanzia del mezzo, non un secondo campo.
+
+## Dopo il rilascio delle officine: revisione di tutto il programma
+
+Alla fine delle fasi dell'officina si rivede tutto il programma, tabella per tabella. Si cercano:
+
+- campi obsoleti;
+- dati ripetuti in più posti;
+- riferimenti senza vincolo o incongruenti.
+
+Per ogni caso si propone la correzione; le anagrafiche si toccano solo con il tuo OK. L'integrità del dato viene prima di tutto.
+
+Già annotato per la revisione: le scadenze della scheda del mezzo (bollo, revisione, assicurazione, tachigrafo, leasing) sono copiate dai documenti e si aggiornano solo in avanti. Se un documento si corregge all'indietro, la scheda resta sbagliata.

@@ -76,6 +76,7 @@ Si uniforma **la base dati**, non le funzioni né le visibilità: i funzionament
 
 - Servizio-2 (v349, schema 209): secondo fattore con app di autenticazione (`utenti.totp_segreto`, `totp_attivo_dal`, `totp_passo`; `utenti_codici_emergenza`). ✔
 - Officina-1 (v350, schema 210): `off_officine` (interne legate al magazzino, esterne al fornitore, raggio; CHECK sulle combinazioni), `off_mezzi` (garanzia, proprietario per leasing e noleggio), `off_letture` (km e ore, annullamento con motivo), `mezzi_classi.proprietario_*` (proprietario sul titolo di possesso), chiavi uniche (id, azienda) su `str_magazzini` e `mezzi`; magazzini «Officina Ravenna» e «Officina Alfonsine» sulle aree esistenti; ruoli capo officina e meccanico. ✔
+- Officina-2 (v351, schema 211): titolo di possesso solo da Project (`mezzi_amm.possesso_id`): tolti `mezzi.proprieta` e `mezzi_gasolio.titolo_possesso` (copie in `conv_proprieta`, `conv_gas_titolo`); nuovi `mezzi.ren_noleggi`, `mezzi.revisione_sospesa` + `revisione_sospesa_motivo` (CHECK: motivo solo e sempre con la sospensione), `mezzi_classi.manutenzioni_utilizzatore`; tolto `off_mezzi.garanzia_fino` (la data è la scadenza del documento Garanzia). ✔
 
 ## Fase 1 — anagrafiche
 

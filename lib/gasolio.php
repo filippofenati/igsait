@@ -331,7 +331,7 @@ function gas_scadenze(int $anno): array
 function gas_accise(int $az, int $anno, int $trim): array
 {
     $pdo = db(); $mesi = [];
-    $M = $pdo->query("SELECT x.id, x.targa, x.descrizione, x.marca_modello, x.euro, g.titolo_possesso, g.possesso_dal, g.possesso_al FROM mezzi x JOIN mezzi_gasolio g ON g.mezzo_id = x.id WHERE x.azienda_id = $az AND g.accise = 1 ORDER BY x.targa")->fetchAll();
+    $M = $pdo->query("SELECT x.id, x.targa, x.descrizione, x.marca_modello, x.euro, COALESCE(" . sprintf(OFF_SQL_TITOLO, 'x.id') . ", '') titolo_possesso, g.possesso_dal, g.possesso_al FROM mezzi x JOIN mezzi_gasolio g ON g.mezzo_id = x.id WHERE x.azienda_id = $az AND g.accise = 1 ORDER BY x.targa")->fetchAll();
     for ($i = 0; $i < 3; $i++) { $mm = ($trim - 1) * 3 + 1 + $i; $da = sprintf('%04d-%02d-01', $anno, $mm); $a = date('Y-m-t', strtotime($da)); $righe = [];
         foreach ($M as $m) { $id = (int)$m['id']; $dal = max($da, (string)($m['possesso_dal'] ?? $da)); $al = $m['possesso_al'] ? min($a, $m['possesso_al']) : $a; if ($dal > $al) continue;
             $L = $pdo->query("SELECT c.nome, c.tipo, SUM(m.litri) l FROM gas_movimenti m JOIN gas_cisterne c ON c.id = m.cisterna_id WHERE m.mezzo_id = $id AND m.tipo = 'erogazione' AND m.data BETWEEN " . $pdo->quote($dal) . ' AND ' . $pdo->quote($al) . ' GROUP BY c.id ORDER BY l DESC')->fetchAll();
