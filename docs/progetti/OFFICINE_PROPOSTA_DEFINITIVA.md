@@ -436,3 +436,16 @@ Prossima è la fase 3: acquisti, officina esterna (preventivi, autorizzazione, c
 - **Da discutere:** quando il magazzino ha già un ricambio, oggi la RdA crea la lista di prelievo sul cantiere dell'officina, come per gli altri acquisti. Va deciso come il ricambio arriva all'officina esterna e come risulta montato sul mezzo.
 
 Prossimo rilascio, v357: consegna, ritiro e collaudo, con foto, firma dell'autista e controllo della posizione.
+
+**v357 (12/12): consegna, ritiro e collaudo (app 1.37.0).**
+
+- Il documento CRM ha tre tipi: consegna, ritiro e collaudo. Contiene foto guidate, dotazioni, km e ore (nelle letture), carburante e la firma dell'autista. Salva anche la posizione del telefono e l'ultima posizione del mezzo nota da Record. Si registra dall'app o dal gestionale.
+- La consegna è possibile solo con l'ordine all'officina confermato oppure con il mezzo in garanzia presso quell'officina.
+- L'ordine esterno si chiude solo dopo il ritiro e il collaudo superato (parametro). I documenti sbagliati si annullano con il motivo.
+- Foto e dotazioni richieste si modificano nella pagina del tempario.
+- Ricambi del nostro magazzino (proposta approvata): «Consegna i ricambi all'officina» crea il documento RO dal magazzino della sede al mezzo. La RdA dell'officina non crea più la lista di prelievo.
+
+Prossimi rilasci, nell'ordine:
+
+1. v358: vista della posizione dei mezzi in manutenzione, avvisi sul ritiro e solleciti a livelli.
+2. v359: portali dei fornitori (Maurelli).

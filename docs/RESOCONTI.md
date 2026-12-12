@@ -2,6 +2,23 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v357 — 12/12/2026 — Officina esterna: consegna, ritiro e collaudo; ricambi del magazzino all'officina (app 1.37.0)
+
+- **Documento «Consegna e ritiro del mezzo» (CRM)** per l'officina esterna, in tre tipi:
+  - **consegna**, possibile con l'ordine all'officina confermato oppure con il mezzo in garanzia presso quell'officina;
+  - **ritiro**;
+  - **collaudo al rientro**, con esito superato o non superato; se non superato serve la nota.
+
+  Ogni documento ha data e ora, km e ore (entrano nelle letture, con il controllo della sequenza), carburante, dotazioni a bordo, foto guidate, la firma dell'autista e la persona dell'officina. Registra anche la posizione del telefono e l'ultima posizione del mezzo nota da Record al momento della firma, come prova; in quel momento non parte nessuna chiamata verso l'esterno.
+- **Dall'app** (nuovo pulsante «🚚 Consegna e ritiro in officina»): l'autista vede i mezzi della sede da consegnare o da ritirare, scatta le foto richieste, segna le dotazioni e firma. Funziona anche senza rete. Il pulsante compare per capo officina e meccanico; si può dare ad altri ruoli in Ruoli e permessi.
+- **Dal gestionale** lo stesso documento si registra dalla scheda dell'ordine di lavoro, con le foto caricate e la firma sullo schermo.
+- **Nulla si cancella:** un documento sbagliato si annulla con il motivo, e anche la sua lettura risulta annullata. Si annulla dall'ultimo all'indietro: prima il collaudo, poi il ritiro, poi la consegna.
+- **Chiusura dell'ordine esterno:** serve il ritiro e, con il nuovo parametro «Collaudo al rientro obbligatorio» (acceso), il collaudo superato. L'ordine non si annulla se ci sono documenti di consegna o di ritiro.
+- **Fasi dell'ordine:** all'officina esterna, ritirato, collaudato, collaudo non superato.
+- **Foto e dotazioni richieste** si modificano nella pagina «Officina: tempario». Di partenza ci sono quelle del documento: quattro lati, quadro, danni; estintore, cassetta, triangolo, chiavi.
+- **Ricambi del nostro magazzino per l'officina esterna** (la proposta approvata): per la richiesta d'acquisto dell'officina esterna la verifica del magazzino non crea più la lista di prelievo. Nella scheda dell'ordine, «Consegna i ricambi all'officina» crea il documento RO: i ricambi escono dal magazzino dell'officina della sede e vanno sul mezzo, e le righe della richiesta risultano evase.
+- **5 nuovi controlli di integrità.** In produzione il totale resta 110.
+
 ## v356 — 12/12/2026 — Officina esterna: preventivi con la richiesta d'acquisto
 
 - **Preventivi delle officine esterne** con la richiesta d'acquisto (RdA) collegata all'ordine di lavoro, come deciso: nessun documento nuovo. Nella scheda dell'ordine esterno, con le lavorazioni previste, il pulsante «Chiedi i preventivi» crea la RdA. Le lavorazioni diventano righe «a corpo», i ricambi si aggiungono nella richiesta. Finché la RdA è in bozza, il pulsante riallinea le lavorazioni senza toccare i ricambi.

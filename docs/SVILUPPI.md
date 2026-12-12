@@ -6,6 +6,40 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v357 — 12/12/2026 — Consegna, ritiro e collaudo dell'officina esterna, app 1.37.0 (schema 217)
+
+- lib/officina.php `off_357`:
+  - tabelle `off_controlli` (foto | dotazione, obbligatoria, ordine, attiva), `off_passaggi` (estensione del genere `passaggio_off`, codice CRM, con le CHECK su tipo, esito, autista e carburante), `off_pass_dotazioni`, `off_pass_foto` (allegato → voce);
+  - `allegati.tipo` + `off_pass`, `off_firma`;
+  - `ck_offl_fonte` + `collaudo`;
+  - voci di partenza;
+  - permesso `app_off_consegne`.
+- Funzioni nuove in lib/officina.php:
+  - `off_controlli`, `off_passaggi_validi`, `off_in_garanzia`;
+  - `off_pass_scrivi` (regole di sequenza, foto obbligatorie, dotazioni, firma, lettura con l'ora vera, posizione del telefono, posizione del mezzo da `rec_mezzi`);
+  - `off_pass_annulla` (anche la lettura), `off_pass_elenco`;
+  - `off_ricambi_esterna`, `off_ricambi_esterna_consegna` (RO dal magazzino della sede al mezzo, `rda_id` e `origine_riga_id` verso la RdA);
+  - `off_app_pass` (uuid in `app_invii`, tipo `off_pass`).
+- Modifiche in lib/officina.php:
+  - `off_lettura_doc` con l'istante;
+  - fase da `passaggi`;
+  - chiusura e annullamento con i controlli;
+  - anagrafica `controllo`;
+  - `off_app_dati` con le consegne e le voci.
+- lib/riorganizza.php genere `passaggio_off`. api.php:
+  - rotte `off_pass_salva`, `off_pass_annulla`, `off_ricambi_esterna`;
+  - permessi degli allegati `off_pass` e `off_firma` (sola lettura con `str_officina`);
+  - niente LP per le RdA dell'officina esterna.
+- lib/app.php `app_off_pass` (POST), `app_off_dati` anche con la sola funzione consegne. lib/core.php: funzione `app_off_consegne`, `STR_ALLEGATI`. lib/parametri.php: `off_collaudo_obbligatorio`. lib/integrita.php: 5 controlli e gli usi di `off_controlli`. lib/vincoli.php, lib/funzdiv.php.
+- assets/app.js: `odlPassHtml`, `odlPassForm`, `odlPassInvia`, ricambi all'officina, voci nella pagina del tempario. app/app.js 1.37.0: `ocVista`, `ocForm`, coda `offpass`; app.css; sw.js igsa-app-30.
+- Provato in locale:
+  - carico di 10 ricambi, RdA verificata senza LP, OF, RO dei 2 ricambi (giacenza 8, righe evase);
+  - consegna senza foto rifiutata, ritiro prima della consegna rifiutato, km più bassi rifiutati;
+  - chiusura bloccata senza ritiro e senza collaudo;
+  - collaudo non superato, annullamenti in ordine, collaudo superato, chiusura;
+  - consegna dall'app (5 foto con la voce, firma, 4 dotazioni, posizione, lettura).
+- Integrità invariata (110).
+
 ### v356 — 12/12/2026 — Officina esterna con la RdA collegata all'ordine di lavoro (schema 216)
 
 - lib/officina.php:

@@ -9971,6 +9971,10 @@ function offAnagRender(){const A=S.off.an,box=$(S.off.anBox||"offAnag");if(!box|
   box.innerHTML=`<h3>Cause degli ordini di lavoro</h3><p class="note">«Fermo» propone «mezzo fermo» quando si sceglie la causa.</p>
    <table class="simple"><thead><tr><th>Codice</th><th>Nome</th><th>Fermo</th><th>Ordine</th><th>Attiva</th><th></th></tr></thead>${A.cause.map(c=>`<tbody data-oacr="${c.id}">${fCausa(c)}</tbody>`).join("")}${M?`<tbody data-oacr="0">${fCausa({attivo:1})}</tbody>`:""}</table>
    ${A.motivi?`<h3 style="margin-top:14px">Motivi degli scostamenti dal budget</h3><table class="simple"><thead><tr><th>Codice</th><th>Nome</th><th></th><th>Ordine</th><th>Attivo</th><th></th></tr></thead>${A.motivi.map(c=>`<tbody data-oamr="${c.id}">${fCausa(c).replace("data-oacsalva","data-oamsalva").replace('<td><input type="checkbox" data-oac="fermo"','<td hidden><input type="checkbox" data-oac="fermo"')}</tbody>`).join("")}${M?`<tbody data-oamr="0">${fCausa({attivo:1}).replace("data-oacsalva","data-oamsalva").replace('<td><input type="checkbox" data-oac="fermo"','<td hidden><input type="checkbox" data-oac="fermo"')}</tbody>`:""}</table>`:""}
+   ${A.controlli?`<h3 style="margin-top:14px">Foto e dotazioni di consegna e ritiro (officina esterna)</h3><p class="note">Foto guidate e dotazioni a bordo chieste all'autista quando consegna o ritira il mezzo. «Obbligatoria»: senza quella foto il documento non si registra. Una voce già usata non si cancella: si rende non attiva.</p>
+   <table class="simple"><thead><tr><th>Tipo</th><th>Codice</th><th>Nome</th><th>Obbligatoria</th><th>Ordine</th><th>Attiva</th><th></th></tr></thead>${A.controlli.concat(M?[{id:0,tipo:"foto",attivo:1}]:[]).map(c=>`<tbody data-oakr="${c.id}"><tr><td><select data-oak="tipo" data-nosearch="1" ${dis}><option value="foto" ${c.tipo==="foto"?"selected":""}>foto</option><option value="dotazione" ${c.tipo==="dotazione"?"selected":""}>dotazione</option></select></td>
+     <td><input data-oak="codice" value="${esc(c.codice||"")}" style="width:110px" ${dis}></td><td><input data-oak="nome" value="${esc(c.nome||"")}" ${dis}></td><td><input type="checkbox" data-oak="obbligatorio" ${c.obbligatorio?"checked":""} ${dis}></td>
+     <td><input data-oak="ordine" inputmode="numeric" style="width:60px" value="${c.ordine??""}" ${dis}></td><td><input type="checkbox" data-oak="attivo" ${c.attivo!==0?"checked":""} ${dis}></td><td>${M?`<button class="btn small primary" type="button" data-oaksalva="${c.id}">Salva</button>`:""}</td></tr></tbody>`).join("")}</table>`:""}
    <h3 style="margin-top:14px">Lavorazioni standard</h3><p class="note">Codice fisso per il tempario e lo storico. Ore standard: scritte a mano; accanto la media delle ore registrate negli interventi. Categorie: a quali mezzi si applica (nessuna = tutti).</p>
    <div style="overflow:auto;max-height:520px"><table class="list"><thead><tr><th>Codice</th><th>Gruppo</th><th>Lavorazione</th><th class="num">Ore standard</th><th class="num">Media reale</th><th class="num">Usata</th><th>Categorie</th><th></th></tr></thead><tbody>
    ${A.lavorazioni.map(l=>ed===l.id?offLavEd(l,A):`<tr class="${M?"click":""}" data-oaled="${l.id}"><td><b>${esc(l.codice)}</b>${l.attivo?"":` <span class="pill">non attiva</span>`}</td><td>${esc(l.gruppo)}</td><td>${esc(l.nome)}</td><td class="num">${l.oreStandard!=null?offNum(l.oreStandard):""}</td><td class="num">${l.oreMedie!=null?offNum(l.oreMedie):""}</td><td class="num">${l.usi||""}</td><td>${l.categorie.length?l.categorie.length+" categorie":"tutte"}</td><td></td></tr>`).join("")}
@@ -9986,6 +9990,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("#offBox bu
   if(b.dataset.oalno){S.off.anEd=null;offAnagRender();return}
   if(b.dataset.oacsalva!==undefined){const tb=b.closest("tbody"),v=k=>tb.querySelector(`[data-oac="${k}"]`);
     try{await api("off_anag_salva",{tipo:"causa",id:+b.dataset.oacsalva,codice:v("codice").value,nome:v("nome").value,fermo:v("fermo").checked?1:0,ordine:v("ordine").value,attivo:v("attivo").checked?1:0});toast("Causa salvata");offAnagCarica()}catch(err){strErr(err)}return}
+  if(b.dataset.oaksalva!==undefined){const tb=b.closest("tbody"),v=k=>tb.querySelector(`[data-oak="${k}"]`);
+    try{await api("off_anag_salva",{tipo:"controllo",id:+b.dataset.oaksalva,tipoControllo:v("tipo").value,codice:v("codice").value,nome:v("nome").value,obbligatorio:v("obbligatorio").checked?1:0,ordine:v("ordine").value,attivo:v("attivo").checked?1:0});toast("Voce salvata");offAnagCarica()}catch(err){strErr(err)}return}
   if(b.dataset.oamsalva!==undefined){const tb=b.closest("tbody"),v=k=>tb.querySelector(`[data-oac="${k}"]`);
     try{await api("off_anag_salva",{tipo:"motivo",id:+b.dataset.oamsalva,codice:v("codice").value,nome:v("nome").value,ordine:v("ordine").value,attivo:v("attivo").checked?1:0});toast("Motivo salvato");offAnagCarica()}catch(err){strErr(err)}return}
   if(b.dataset.oalsalva!==undefined){const tr=b.closest("tr"),v=k=>tr.querySelector(`[data-oal="${k}"]`);
@@ -10029,8 +10035,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("#srsOff bu
   if(b.dataset.ofmannno){Z.ann=null;offMezzoRender();return}
   if(b.dataset.ofmannok){try{await api("off_lettura_annulla",{id:+b.dataset.ofmannok,motivo:$("ofmAM").value});Z.ann=null;toast("Lettura annullata");offMezzoCarica(Z.id)}catch(err){strErr(err)}}});
 /* ===== v353: Officina — ordini di lavoro e interventi ===== */
-const ODL_FASI={aperto:"Aperto",preventivi:"Preventivi esterni",in_autorizzazione:"In autorizzazione",autorizzato:"Autorizzato",ordinato:"Ordinato all'officina",in_lavorazione:"In lavorazione",pronto:"Pronto per il ritiro",chiuso:"Chiuso",annullato:"Annullato"};
-const odlPill=f=>`<span class="pill ${f==="pronto"?"ok":f==="annullato"?"":f==="chiuso"?"rule":["in_lavorazione","ordinato"].includes(f)?"warn":""}">${esc(ODL_FASI[f]||f)}</span>`;
+const ODL_FASI={aperto:"Aperto",preventivi:"Preventivi esterni",in_autorizzazione:"In autorizzazione",autorizzato:"Autorizzato",ordinato:"Ordinato all'officina",consegnato:"All'officina esterna",ritirato:"Ritirato",collaudato:"Collaudato",collaudo_ko:"Collaudo non superato",in_lavorazione:"In lavorazione",pronto:"Pronto per il ritiro",chiuso:"Chiuso",annullato:"Annullato"};
+const odlPill=f=>`<span class="pill ${["pronto","collaudato"].includes(f)?"ok":f==="annullato"?"":f==="chiuso"?"rule":f==="collaudo_ko"?"bad":["in_lavorazione","ordinato","consegnato"].includes(f)?"warn":""}">${esc(ODL_FASI[f]||f)}</span>`;
 async function odlApri(){S.odl=S.odl||{F:{fase:"",sede:"",q:"",ritardo:false},vista:"elenco"};try{const[d,l]=await Promise.all([api("off_odl_dati"),api("off_odl_elenco")]);S.odl.d=d;S.odl.L=l.odl}catch(err){strErr(err);return}
   if(S.odl.apri){const id=S.odl.apri;S.odl.apri=0;return odlScheda(id)}   // v356: aperto da un'altra pagina (RdA)
   if(S.odl.vista==="scheda"&&S.odl.id)return odlScheda(S.odl.id);S.odl.vista="elenco";odlRender()}
@@ -10057,7 +10063,48 @@ function odlEsternaHtml(X,M){const A=X.acquisti||{rda:[],ordini:[]},o=X.odl,att=
    <p class="note">I preventivi passano dalla richiesta d'acquisto (RdA) collegata a questo ordine: le lavorazioni previste diventano le righe (a corpo), i ricambi si aggiungono nella richiesta. Il magazzino verifica solo i ricambi; l'ufficio acquisti scrive per ogni officina importo e ore; i titolari autorizzano vedendo il confronto con il tempario; poi l'ordine all'officina, sul mezzo.</p>
    <table class="simple"><tbody>${A.rda.map(r=>`<tr><td>Richiesta d'acquisto <a href="#rda/${r.id}"><b>RdA ${esc(r.numero)}</b></a></td><td>${esc(r.statoNome)}</td><td class="num">${r.totale!=null?strEur(r.totale):""}</td></tr>`).join("")}
     ${A.ordini.map(d=>`<tr><td>Ordine <a href="#" data-odlmd="${d.id}"><b>${esc(d.numero)}</b></a> a ${esc(d.fornitore)}</td><td>${esc(MD_STATI_N[d.stato]||d.stato)}</td><td class="num">${d.totale!=null?strEur(d.totale):""}</td></tr>`).join("")}
-    ${!A.rda.length?`<tr><td class="empty">Nessuna richiesta di preventivo. ${o.stato==="aperto"?"Indica le lavorazioni previste (Modifica) e poi «Chiedi i preventivi».":""}</td></tr>`:""}</tbody></table>`}
+    ${!A.rda.length?`<tr><td class="empty">Nessuna richiesta di preventivo. ${o.stato==="aperto"?"Indica le lavorazioni previste (Modifica) e poi «Chiedi i preventivi».":""}</td></tr>`:""}</tbody></table>${odlPassHtml(X,M)}`}
+/* v357: consegna, ritiro e collaudo; ricambi del nostro magazzino consegnati all'officina */
+const OFF_PASS_N={consegna:"Consegna all'officina",ritiro:"Ritiro dall'officina",collaudo:"Collaudo al rientro"};
+function odlPassHtml(X,M){const o=X.odl,P=X.passaggi||[],V=t=>P.find(p=>p.tipo===t&&p.stato!=="annullato"),att=["aperto","pronto"].includes(o.stato),RE=(X.ricambiEsterna||[]).filter(r=>r.disponibile-r.consegnata>0.0005);
+  const of=((X.acquisti||{}).ordini||[]).some(d=>!["bozza","annullato"].includes(d.stato));
+  const prossimo=!V("consegna")?(of||X.garanzia?"consegna":null):!V("ritiro")?"ritiro":!V("collaudo")?"collaudo":null;
+  return `<div class="rowflex" style="margin-top:14px"><h3 style="margin:0">Consegna, ritiro e collaudo</h3>${M&&att&&prossimo?`<button class="btn primary" type="button" data-odlpass="${prossimo}">Registra: ${esc(OFF_PASS_N[prossimo].toLowerCase())}</button>`:""}</div>
+   <p class="note">${X.garanzia&&!of?"Mezzo in garanzia presso questa officina: si consegna senza preventivo. ":""}Consegna e ritiro li firma l'autista (anche dall'app, con le foto guidate e la posizione). ${X.collaudoObbligatorio?"Per chiudere l'ordine servono il ritiro e il collaudo con esito positivo.":""}</p>
+   ${P.length?`<table class="simple"><thead><tr><th>Documento</th><th>Quando</th><th>Chi</th><th class="num">Km / ore</th><th>Carburante</th><th>Dotazioni</th><th>Foto e firma</th><th>Posizione</th><th></th></tr></thead><tbody>
+    ${P.map(p=>`<tr${p.stato==="annullato"?` style="opacity:.55"`:""}><td><b>${esc(p.numero)}</b> ${esc(OFF_PASS_N[p.tipo])}${p.esito?` <span class="pill ${p.esito==="ok"?"ok":"bad"}">${p.esito==="ok"?"superato":"non superato"}</span>`:""}${p.stato==="annullato"?` <span class="pill">annullato: ${esc(p.motivoAnnullo)}</span>`:""}${p.note?`<div class="note">${esc(p.note)}</div>`:""}</td>
+      <td>${itDate(p.data)} ${esc(p.ora)}<div class="note">${p.fonte==="app"?"dall'app":"dal gestionale"}</div></td><td>${esc(p.autista||p.da)}${p.personaOfficina?`<div class="note">officina: ${esc(p.personaOfficina)}</div>`:""}</td>
+      <td class="num">${p.km!=null?offNum(p.km)+" km":""}${p.ore!=null?`<div>${offNum(p.ore)} h</div>`:""}</td><td>${p.carburante!=null?p.carburante+"%":""}</td>
+      <td>${p.dotazioni.map(d=>`${d.presente?"✓":"✗"} ${esc(d.nome)}`).join("<br>")}</td>
+      <td>${p.allegati.map(a=>`<a href="${urlAll(a.id)}" target="_blank" rel="noopener">${a.tipo==="off_firma"?"✍️ firma":esc(a.voce||"foto")}</a>`).join(" · ")}</td>
+      <td class="note">${p.telefono?`telefono ${p.telefono.lat.toFixed(5)}, ${p.telefono.lon.toFixed(5)}${p.telefono.precisione?` (±${p.telefono.precisione} m)`:""}`:""}${p.mezzo?`<div>mezzo (Record) ${p.mezzo.lat.toFixed(5)}, ${p.mezzo.lon.toFixed(5)} · ${itDateTime(p.mezzo.fix)}</div>`:""}</td>
+      <td>${M&&att&&p.stato!=="annullato"?`<button class="btn small danger" type="button" data-odlpassann="${p.id}">Annulla…</button>`:""}</td></tr>`).join("")}</tbody></table>`:""}
+   <div id="odlPassBox"></div>
+   ${(X.ricambiEsterna||[]).length?`<h4 style="margin:12px 0 4px">Ricambi del nostro magazzino per l'officina</h4><p class="note">Righe della richiesta che il magazzino ha disponibili: con «Consegna i ricambi» escono dal magazzino dell'officina della sede e vanno sul mezzo (documento RO).</p>
+    <table class="simple"><tbody>${X.ricambiEsterna.map(r=>`<tr><td>${esc(r.descrizione)}</td><td class="num">${offNum(r.disponibile)} ${esc(r.um)}</td><td>${r.consegnata>=r.disponibile-0.0005?`<span class="pill ok">consegnato</span>`:r.consegnata?`consegnati ${offNum(r.consegnata)}`:""}</td></tr>`).join("")}</tbody></table>
+    ${M&&att&&RE.length?`<button class="btn small primary" type="button" id="odlRicEst" style="margin-top:6px">Consegna i ricambi all'officina</button>`:""}`:""}`}
+function odlPassForm(tipo){const O=S.odl,X=O.s,D=O.d,C=X.controlli||[],col=tipo==="collaudo",now=new Date();
+  const ora=`${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  $("odlPassBox").innerHTML=`<form id="odlPassForm" class="frm" style="border:1px solid #ddd;border-radius:8px;padding:10px;margin-top:8px"><h4 class="wide" style="margin:0">${esc(OFF_PASS_N[tipo])}</h4>
+   <label>Data<input type="date" name="data" value="${isoOggi()}" required></label><label>Ora<input type="time" name="ora" value="${ora}" required></label>
+   ${col?`<label>Esito<select name="esito" data-nosearch="1" required><option value="">— scegli —</option><option value="ok">Superato</option><option value="non_ok">Non superato</option></select></label>`
+     :`<label>Autista${ssSel("odlPassAut",D.persone,p=>[p.id,p.nome],0,["","— scegli —"],'name="autistaId" required')}</label><label>Persona dell'officina<input name="personaOfficina" maxlength="120"></label>
+      <label>Carburante (%)<input name="carburante" inputmode="numeric" placeholder="0–100"></label>`}
+   <label>Km<input name="km" inputmode="decimal"></label><label>Ore motore<input name="ore" inputmode="decimal"></label>
+   ${col?"":`<div class="wide"><b>Dotazioni a bordo</b> ${C.filter(c=>c.tipo==="dotazione").map(c=>`<span style="margin-right:14px">${esc(c.nome)}: <label class="chk" style="display:inline-flex;flex-direction:row"><input type="radio" name="dot${c.id}" value="1" required> sì</label> <label class="chk" style="display:inline-flex;flex-direction:row"><input type="radio" name="dot${c.id}" value="0"> no</label></span>`).join("")}</div>`}
+   <div class="wide"><b>Foto</b><div class="frm" style="padding:0">${C.filter(c=>c.tipo==="foto").map(c=>`<label>${esc(c.nome)}${c.obbligatorio&&!col?" *":""}<input type="file" accept="image/*" data-pf="${c.id}" multiple></label>`).join("")}<label>Altre foto<input type="file" accept="image/*" data-pf="0" multiple></label></div></div>
+   ${col?"":`<div class="wide"><b>Firma dell'autista</b><br><canvas id="odlPassFirma" width="600" height="180" style="border:1px solid #bbb;border-radius:6px;width:100%;max-width:600px;height:180px;touch-action:none;background:#fff"></canvas><br><button class="btn small" type="button" id="odlPassFirmaX">Cancella la firma</button></div>`}
+   <label class="wide">Note${col?" (obbligatorie se non superato)":""}<textarea name="note" rows="2"></textarea></label>
+   <div class="actions wide" style="justify-content:flex-start"><button class="btn primary" type="submit" data-tipo="${tipo}">Registra</button><button class="btn" type="button" id="odlPassNo">Annulla</button></div></form>`;
+  if($("odlPassFirma"))vsPad($("odlPassFirma"));$("odlPassForm").scrollIntoView({block:"center"})}
+async function odlPassInvia(f){const tipo=f.querySelector("[data-tipo]").dataset.tipo,o={odlId:S.odl.s.odl.id,tipo,dotazioni:{},fotoVoci:[]};
+  for(const el of f.elements){if(!el.name)continue;if(el.name.startsWith("dot")){if(el.checked)o.dotazioni[el.name.slice(3)]=el.value;continue}if(el.type!=="radio")o[el.name]=el.value}
+  o.autistaId=+o.autistaId||0;const fd=new FormData();
+  f.querySelectorAll("[data-pf]").forEach(i=>{for(const x of i.files){fd.append("foto[]",x);o.fotoVoci.push(+i.dataset.pf)}});
+  const c=$("odlPassFirma");if(c&&c.dataset.firmato)fd.append("firma",await new Promise(ok=>c.toBlob(ok,"image/png")),"firma.png");
+  fd.append("dati",JSON.stringify(o));const btn=f.querySelector("[type=submit]");btn.disabled=true;
+  try{const r=await fetch("api.php?a=off_pass_salva",{method:"POST",credentials:"same-origin",headers:{"X-CSRF-Token":S.csrf},body:fd});let j={};try{j=await r.json()}catch(_){}if(!r.ok)throw new Error(j.errore||("Errore "+r.status));
+    toast(`Registrato ${j.numero}`);S.odl.L=(await api("off_odl_elenco")).odl;odlScheda(S.odl.s.odl.id)}catch(err){strErr(err);btn.disabled=false}}
 const MD_STATI_N={bozza:"Bozza",confermato:"Confermato",parziale:"Evaso in parte",evaso:"Evaso",annullato:"Annullato"};
 function odlSchedaRender(){const O=S.odl,D=O.d,X=O.s,o=X.odl,M=D.modifica,att=["aperto","pronto"].includes(o.stato);
   const az=[];if(M){if(att)az.push(`<button class="btn" type="button" id="odlMod">Modifica</button>`);if(o.stato==="aperto")az.push(`<button class="btn primary" type="button" data-odlst="pronto">Pronto per il ritiro</button>`);
@@ -10177,6 +10224,11 @@ $("odlBox").addEventListener("click",async e=>{const b=e.target.closest("button,
     if(st==="chiuso"&&!(await ask(`Chiudere ${o.numero}? Il mezzo risulta riconsegnato e le anomalie collegate diventano risolte.`,"Chiudi")))return;
     try{await api("off_odl_stato",{id:o.id,stato:st});toast("Fatto");O.L=(await api("off_odl_elenco")).odl;odlScheda(o.id)}catch(err){strErr(err)}return}
   if(b.dataset.odlstok){try{await api("off_odl_stato",{id:O.s.odl.id,stato:b.dataset.odlstok,nota:$("odlStNota").value});toast("Fatto");O.L=(await api("off_odl_elenco")).odl;odlScheda(O.s.odl.id)}catch(err){strErr(err)}return}
+  if(b.dataset.odlpass){odlPassForm(b.dataset.odlpass);return}
+  if(b.id==="odlPassNo"){$("odlPassBox").innerHTML="";return}
+  if(b.id==="odlPassFirmaX"){const c=$("odlPassFirma");c.getContext("2d").clearRect(0,0,c.width,c.height);delete c.dataset.firmato;return}
+  if(b.dataset.odlpassann){const m=prompt("Motivo dell'annullamento del documento:");if(!m)return;try{await api("off_pass_annulla",{id:+b.dataset.odlpassann,motivo:m});toast("Documento annullato");odlScheda(O.s.odl.id)}catch(err){strErr(err)}return}
+  if(b.id==="odlRicEst"){if(!(await ask("Consegnare all'officina esterna i ricambi del nostro magazzino? Escono dal magazzino dell'officina della sede e vanno sul mezzo.","Consegna")))return;try{await api("off_ricambi_esterna",{id:O.s.odl.id});toast("Ricambi consegnati (documento RO)");odlScheda(O.s.odl.id)}catch(err){strErr(err)}return}
   if(b.id==="odlRda"){try{const r=await api("off_odl_rda",{id:O.s.odl.id});toast("Richiesta d'acquisto pronta: aggiungi i ricambi se servono e inseriscila");location.hash="#rda/"+r.rdaId}catch(err){strErr(err)}return}
   if(b.dataset.odlmd){e.preventDefault();S.md=S.md||{F:{stato:"aperti"},ed:null};S.md.apri={id:+b.dataset.odlmd};showView(mdVista());return}
   if(b.id==="odlIntNuovo"){odlInt(0);return}
@@ -10192,6 +10244,7 @@ $("odlBox").addEventListener("click",async e=>{const b=e.target.closest("button,
   if(b.dataset.oildel!==undefined){odlIntLeggi();O.i.lavorazioni.splice(+b.dataset.oildel,1);odlRender();return}
   if(b.id==="oiDel"){if(!(await ask(`Eliminare l'intervento ${O.i.numero}? Tolte anche le ore dalla rilevazione.`,"Elimina")))return;try{await api("off_int_elimina",{id:O.i.id});toast("Intervento eliminato");O.L=(await api("off_odl_elenco")).odl;odlScheda(O.s.odl.id)}catch(err){strErr(err)}}});
 $("odlBox").addEventListener("submit",async e=>{e.preventDefault();const O=S.odl;
+  if(e.target.id==="odlPassForm"){await odlPassInvia(e.target);return}
   if(e.target.id==="odlForm"){odlLeggi();const E=O.e;
     try{const r=await api("off_odl_salva",{id:E.id,mezzoId:E.mezzoId,officinaId:E.officinaId,causaId:E.causaId,fermo:E.fermo,data:E.data,ritiro:E.ritiro,motivoRitiro:$("odlMotRit")?$("odlMotRit").value:"",km:E.km,ore:E.ore,oggetto:E.oggetto,note:E.note,anomalie:E.anomalie,motivoEsterna:E.motivoEsterna,areaId:E.areaId,...(document.querySelector("[data-odlb]")||$("odlBAdd")?{budget:E.budget.filter(x=>x.lavorazioneId)}:{})});
       toast("Ordine di lavoro salvato");O.L=(await api("off_odl_elenco")).odl;odlScheda(r.id)}catch(err){strErr(err)}return}

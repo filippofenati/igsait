@@ -7254,7 +7254,7 @@ case 'om_dati': case 'om_cfg': case 'om_salva': case 'om_esegui': case 'om_contr
     om_api($a); break;
 case 'man_stato': case 'man_dati': case 'man_avvia': case 'man_chiudi':   // v342: manutenzione e utenti connessi
     man_api($a); break;
-case 'off_odl_dati': case 'off_odl_elenco': case 'off_odl': case 'off_odl_salva': case 'off_odl_stato': case 'off_int': case 'off_int_salva': case 'off_int_elimina': case 'off_anomalie': case 'off_ricambi': case 'off_anag': case 'off_anag_salva': case 'off_odl_rda':   // v353 (v356: off_odl_rda)
+case 'off_odl_dati': case 'off_odl_elenco': case 'off_odl': case 'off_odl_salva': case 'off_odl_stato': case 'off_int': case 'off_int_salva': case 'off_int_elimina': case 'off_anomalie': case 'off_ricambi': case 'off_anag': case 'off_anag_salva': case 'off_odl_rda': case 'off_pass_salva': case 'off_pass_annulla': case 'off_ricambi_esterna':   // v353 (v356: off_odl_rda)
     off_api2($a); break;
 case 'off_dati': case 'off_officina_salva': case 'off_officina_elimina': case 'off_titolo_salva': case 'off_mezzo': case 'off_mezzo_salva': case 'off_lettura_salva': case 'off_lettura_annulla':   // v350: officina
     off_api($a); break;
@@ -10906,6 +10906,9 @@ function allegato_extra_liv(array $u, string $tipo, int $ref): ?string
         if ($tipo === 'mz_modello') { della_azienda('mezzi_modelli', $ref, 'Modello'); return permesso($u, 'str_mezzi_doc'); }
         if ($tipo === 'str_mezzo') { della_azienda('mezzi', $ref, 'Mezzo'); return puo($u, 'str_anagrafiche') ? permesso($u, 'str_anagrafiche') : (puo($u, 'str_programma') ? 'L' : 'N'); }
         if ($tipo === 'soa_att') { della_azienda('soa_attestazioni', $ref, 'Attestazione'); return permesso($u, 'str_contratti'); }   // v276: file dell'attestazione SOA
+        if ($tipo === 'off_pass' || $tipo === 'off_firma') {   // v357: foto e firma di consegna e ritiro: si vedono con l'officina, non si cambiano a mano (il documento si annulla)
+            $o = db()->query('SELECT p.odl_id FROM off_passaggi p JOIN md_teste h ON h.id = p.testa_id WHERE p.id = ' . $ref . ' AND h.azienda_id = ' . AZ())->fetch(); if (!$o) errore('Documento non trovato.', 404);
+            off_area_ok($u, off_odl_leggi((int)$o['odl_id'])); return puo($u, 'str_officina') ? 'L' : 'N'; }
         if ($tipo === 'str_prest' && colonna_esiste('str_prestazioni', 'genere') && (string)db()->query("SELECT genere FROM str_prestazioni WHERE id = $ref")->fetchColumn() === 'officina') { off_int_leggi($u, $ref); return permesso($u, 'str_officina'); }   // v355: foto degli interventi d'officina
         if ($tipo === 'str_cantiere') str_cantiere_visibile($u, $ref); elseif ($tipo === 'str_prest') str_prestazione_visibile($u, $ref); else della_azienda(STR_TABELLE[substr($tipo, 4)], $ref, 'Elemento');
         return permesso($u, STR_ALLEGATI[$tipo]);
@@ -11034,7 +11037,7 @@ function rda_azione_esegui(array $u, string $a, array $in): array
             if ($az === 'verifica') {
                 rdm_vista($u, $r);   // v242: verificando, il magazzino ha visto anche le modifiche del richiedente
                 if ($qualcosa && !$dp) errore('Indica la data in cui il materiale disponibile è pronto.');
-                if ($qualcosa && ($d['codice'] ?? '') === 'strade') { md_inizializza((int)$r['azienda_id'], $u['username']);   // lista di prelievo nel magazzino centrale
+                if ($qualcosa && ($d['codice'] ?? '') === 'strade' && empty($r['odl_id'])) { md_inizializza((int)$r['azienda_id'], $u['username']);   // lista di prelievo nel magazzino centrale
                     $P = md_proposta((int)$r['azienda_id'], 'LP', [], (int)$r['id'], true);
                     if ($P['righe']) md_crea((int)$r['azienda_id'], 'LP', ['data' => $dp ?: pr_oggi(), 'orig_tipo' => 'magazzino', 'orig_id' => $P['origId'] ?? null, 'dest_tipo' => 'cantiere', 'dest_id' => $r['cantiere_id'], 'cantiere_id' => $r['cantiere_id'], 'rda_id' => $r['id'], 'area_id' => $r['area_id'], 'stato' => 'confermato',
                         'note' => 'Materiale disponibile per la ' . $N], array_map(fn($x) => ['articolo_id' => $x['articoloId'] ?: null, 'descrizione' => $x['descrizione'], 'um' => $x['um'], 'quantita' => $x['quantita'], 'origine_riga_id' => $x['origineRigaId'], 'cantiere_id' => $r['cantiere_id'], 'note' => $x['note']], $P['righe']), $u['username']); }

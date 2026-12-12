@@ -13,7 +13,7 @@
  */
 if (!defined('PREVISTO')) exit;
 
-const OFF_FONTI_LETTURA = ['manuale' => 'Inserita a mano', 'accettazione' => 'Accettazione', 'intervento' => 'Intervento', 'consegna' => 'Consegna a officina esterna', 'ritiro' => 'Ritiro da officina esterna'];
+const OFF_FONTI_LETTURA = ['manuale' => 'Inserita a mano', 'accettazione' => 'Accettazione', 'intervento' => 'Intervento', 'consegna' => 'Consegna a officina esterna', 'ritiro' => 'Ritiro da officina esterna', 'collaudo' => 'Collaudo al rientro'];
 const OFF_AREE_INTERNE = ['OFFICINA RAVENNA' => ['Officina Ravenna', 'Ravenna'], 'OFFICINA ALFONSINE' => ['Officina Alfonsine', 'Alfonsine']];
 
 /** Schema 210. */
@@ -515,7 +515,7 @@ function off_odl_leggi(int $id): ?array
         (SELECT COUNT(*) FROM off_interventi i WHERE i.odl_id = o.id) n_int,
         (SELECT COALESCE(SUM(r.quantita), 0) FROM off_interventi i JOIN v_str_prest_righe r ON r.prestazione_id = i.prestazione_id WHERE i.odl_id = o.id AND r.tipo = 'personale') ore_fatte" . (tabella_esiste('off_odl_lavorazioni') ? ", (SELECT SUM(b.ore_budget) FROM off_odl_lavorazioni b WHERE b.odl_id = o.id) ore_budget" : '')
         . (colonna_esiste('rda', 'odl_id') ? ", (SELECT hr.stato FROM rda r JOIN md_teste hr ON hr.id = r.testa_id WHERE r.odl_id = o.id AND hr.stato NOT IN ('annullata', 'rifiutata') ORDER BY r.id DESC LIMIT 1) rda_stato,
-            (SELECT COUNT(*) FROM rda r JOIN md_teste hf ON hf.rda_id = r.id JOIN md_tipi tf ON tf.id = hf.tipo_id WHERE r.odl_id = o.id AND tf.codice = 'OF' AND hf.stato NOT IN ('bozza', 'annullato')) n_of" : '') . "
+            (SELECT COUNT(*) FROM rda r JOIN md_teste hf ON hf.rda_id = r.id JOIN md_tipi tf ON tf.id = hf.tipo_id WHERE r.odl_id = o.id AND tf.codice = 'OF' AND hf.stato NOT IN ('bozza', 'annullato')) n_of" : '') . (tabella_esiste('off_passaggi') ? ", (SELECT GROUP_CONCAT(CONCAT(p.tipo, IF(p.esito <> '', CONCAT(':', p.esito), ''))) FROM off_passaggi p JOIN md_teste hp ON hp.id = p.testa_id WHERE p.odl_id = o.id AND hp.stato <> 'annullato') passaggi" : '') . "
         FROM off_odl o JOIN md_teste h ON h.id = o.testa_id JOIN mezzi m ON m.id = o.mezzo_id JOIN off_officine f ON f.id = o.officina_id JOIN off_cause c ON c.id = o.causa_id LEFT JOIN aree a ON a.id = h.area_id
         WHERE o.id = $id AND h.azienda_id = " . AZ())->fetch();
     return $o ?: null;
@@ -524,8 +524,13 @@ function off_odl_num(array $o): string { return sprintf('ODO %d/%04d', $o['anno'
 /** Fase che si vede: dallo stato e dagli interventi (non è un dato salvato). */
 function off_odl_fase(array $o): string
 {
-    if ($o['stato'] !== 'aperto') return $o['stato'];
+    if (!in_array($o['stato'], ['aperto', 'pronto'], true)) return $o['stato'];
+    $P = array_filter(explode(',', (string)($o['passaggi'] ?? '')));   // v357: consegna, ritiro e collaudo dell'officina esterna
+    if (in_array('collaudo:ok', $P, true)) return 'collaudato'; if (in_array('collaudo:non_ok', $P, true)) return 'collaudo_ko';
+    if (in_array('ritiro', $P, true)) return 'ritirato';
+    if ($o['stato'] === 'pronto') return 'pronto';
     if ((int)$o['n_int']) return 'in_lavorazione';
+    if (in_array('consegna', $P, true)) return 'consegnato';
     if ((int)($o['n_of'] ?? 0)) return 'ordinato';   // v356: officina esterna, dalla RdA e dall'ordine al fornitore
     $r = $o['rda_stato'] ?? null;
     return $r === null ? 'aperto' : ($r === 'in_autorizzazione' ? 'in_autorizzazione' : ($r === 'autorizzata' || $r === 'chiusa' ? 'autorizzato' : 'preventivi'));
@@ -577,7 +582,21 @@ function off_api2(string $a): void
                 $pdo->query("SELECT id, descrizione, fermo, stato, creato, odl_id FROM str_anomalie WHERE mezzo_id = {$o['mezzo_id']} AND (odl_id = $id OR (odl_id IS NULL AND stato <> 'risolta')) ORDER BY id DESC")->fetchAll()),
             'budget' => tabella_esiste('off_odl_lavorazioni') ? array_map(fn($l, $b) => ['lavorazioneId' => $l, 'budget' => $b['budget'], 'consumo' => $b['consumo'], 'oltre' => $b['oltre'], 'motivo' => $b['motivo']], array_keys(off_budget($id)), off_budget($id)) : [],
             'interventi' => array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => sprintf('INT %d/%04d', $r['anno'], $r['numero']), 'data' => $r['data'], 'ore' => (float)$r['ore'], 'lavorazioni' => (string)$r['lav'], 'note' => (string)$r['note']], $int),
-            'acquisti' => $o['off_tipo'] === 'esterna' ? off_odl_acquisti($id) : null]);
+            'acquisti' => $o['off_tipo'] === 'esterna' ? off_odl_acquisti($id) : null,
+            'passaggi' => $o['off_tipo'] === 'esterna' ? off_pass_elenco($id) : [], 'ricambiEsterna' => $o['off_tipo'] === 'esterna' && tabella_esiste('off_passaggi') ? off_ricambi_esterna($id) : [],
+            'garanzia' => $o['off_tipo'] === 'esterna' && tabella_esiste('off_mezzi') && off_in_garanzia((int)$o['mezzo_id'], (int)$o['officina_id']) ? 1 : 0,
+            'controlli' => tabella_esiste('off_controlli') ? off_controlli($az) : [], 'collaudoObbligatorio' => (int)param_strade($az, 'off_collaudo_obbligatorio')]);
+
+    case 'off_pass_salva':   // v357: consegna, ritiro o collaudo dal gestionale (multipart: dati JSON, foto[], firma)
+        $u = str_richiedi('str_officina', 'M'); $in = json_decode((string)($_POST['dati'] ?? ''), true); if (!is_array($in)) errore('Dati non validi.');
+        json_out(['ok' => true] + off_pass_scrivi($u, $in, $_FILES, 'gestionale'));
+
+    case 'off_pass_annulla':
+        $u = str_richiedi('str_officina', 'M'); $in = input(); off_pass_annulla($u, (int)($in['id'] ?? 0), testo($in['motivo'] ?? '', 255, false, 'Motivo')); json_out(['ok' => true]);
+
+    case 'off_ricambi_esterna':   // ricambi del nostro magazzino consegnati all'officina esterna (documento RO)
+        $u = str_richiedi('str_officina', 'M'); $in = input();
+        json_out(['ok' => true, 'id' => off_ricambi_esterna_consegna($u, (int)($in['id'] ?? 0), data_iso($in['data'] ?? '', 'Data') ?? pr_oggi())]);
 
     case 'off_odl_rda':   // v356: chiede i preventivi all'officina esterna (crea la RdA dalle lavorazioni previste, o la riallinea finché è in bozza)
         $u = str_richiedi('str_officina', 'M'); if (!puo($u, 'rda', 'M')) errore('Per chiedere i preventivi serve l\'accesso alle richieste d\'acquisto (Modifica).', 403);
@@ -644,6 +663,12 @@ function off_api2(string $a): void
         if ($s === 'annullato' && (int)$o['n_int']) errore('L\'ordine ha interventi: non si annulla.');
         if (in_array($s, ['annullato', 'chiuso'], true) && ($o['rda_stato'] ?? null) !== null && !in_array($o['rda_stato'], ['autorizzata', 'chiusa'], true))
             errore('La richiesta d\'acquisto dei preventivi è ancora ' . (STATI_RDA[$o['rda_stato']] ?? $o['rda_stato']) . ': prima annullala o falla autorizzare.');
+        if ($s === 'chiuso' && $o['off_tipo'] === 'esterna' && tabella_esiste('off_passaggi')) {   // v357: riconsegnato = ritirato dall'officina e, se previsto, collaudato con esito positivo
+            $P = off_passaggi_validi($id);
+            if (isset($P['consegna']) && !isset($P['ritiro'])) errore('Il mezzo risulta ancora all\'officina esterna: manca il documento di ritiro.');
+            if (isset($P['ritiro']) && param_strade(AZ(), 'off_collaudo_obbligatorio') && (($P['collaudo']['esito'] ?? '') !== 'ok')) errore('Manca il collaudo al rientro con esito positivo.');
+        }
+        if ($s === 'annullato' && tabella_esiste('off_passaggi') && off_passaggi_validi($id)) errore('L\'ordine ha documenti di consegna o ritiro: annullali prima.');
         if ($s === 'annullato' && (int)($o['n_of'] ?? 0)) errore('C\'è già un ordine confermato all\'officina esterna: l\'ordine di lavoro non si annulla.');
         if (in_array($s, ['annullato'], true) && $nota === '') errore('Scrivi il motivo dell\'annullamento.');
         if ($s === 'pronto' && tabella_esiste('off_odl_scostamenti')) {   // v354: oltre il budget serve il motivo, lavorazione per lavorazione
@@ -699,13 +724,16 @@ function off_api2(string $a): void
 
     case 'off_anag_salva':   // cause e lavorazioni (pagina Officina)
         $u = str_richiedi('str_officina', 'M'); $in = input(); $t = (string)($in['tipo'] ?? ''); $id = (int)($in['id'] ?? 0);
-        if (!in_array($t, ['causa', 'lavorazione', 'motivo'], true)) errore('Tipo non valido.');
-        $tab = ['causa' => 'off_cause', 'lavorazione' => 'off_lavorazioni', 'motivo' => 'off_motivi'][$t];
+        if (!in_array($t, ['causa', 'lavorazione', 'motivo', 'controllo'], true)) errore('Tipo non valido.');
+        $tab = ['causa' => 'off_cause', 'lavorazione' => 'off_lavorazioni', 'motivo' => 'off_motivi', 'controllo' => 'off_controlli'][$t];
         $v = ['codice' => mb_strtoupper(testo($in['codice'] ?? '', 20, true, 'Codice')), 'nome' => testo($in['nome'] ?? '', $t === 'causa' ? 120 : 200, true, 'Nome'), 'attivo' => empty($in['attivo']) ? 0 : 1];
         if ($t === 'causa') { $v['codice'] = mb_strtolower($v['codice']); $v['fermo'] = empty($in['fermo']) ? 0 : 1; $v['ordine'] = (int)($in['ordine'] ?? 0); }
         elseif ($t === 'motivo') { $v['codice'] = mb_strtolower($v['codice']); $v['ordine'] = (int)($in['ordine'] ?? 0); }
+        elseif ($t === 'controllo') { $v['codice'] = mb_strtolower($v['codice']); $v['ordine'] = (int)($in['ordine'] ?? 0); $v['obbligatorio'] = empty($in['obbligatorio']) ? 0 : 1;   // v357: foto e dotazioni di consegna e ritiro
+            $v['tipo'] = in_array($in['tipoControllo'] ?? '', ['foto', 'dotazione'], true) ? $in['tipoControllo'] : errore('Indica se è una foto o una dotazione.');
+            if ($id && (string)$pdo->query('SELECT tipo FROM off_controlli WHERE id = ' . $id)->fetchColumn() !== $v['tipo'] && $pdo->query("SELECT 1 FROM off_pass_dotazioni WHERE controllo_id = $id UNION SELECT 1 FROM off_pass_foto WHERE controllo_id = $id LIMIT 1")->fetchColumn()) errore('La voce è già usata nei documenti: non cambia tipo (creane una nuova).'); }
         else { $v['gruppo'] = testo($in['gruppo'] ?? '', 80, false, 'Gruppo'); $h = trim((string)($in['oreStandard'] ?? '')); $v['ore_standard'] = $h === '' ? null : numero_o_null(str_replace(',', '.', $h), 'Ore standard', 999); if ($v['ore_standard'] !== null && $v['ore_standard'] <= 0) errore('Ore standard: più di zero o vuote.'); }
-        $q = $pdo->prepare("SELECT id FROM $tab WHERE azienda_id = ? AND codice = ? AND id <> ?"); $q->execute([$az, $v['codice'], $id]); if ($q->fetch()) errore('Codice già usato.');
+        $q = $pdo->prepare("SELECT id FROM $tab WHERE azienda_id = ? AND codice = ? AND id <> ?" . ($t === 'controllo' ? ' AND tipo = ' . $pdo->quote($v['tipo']) : '')); $q->execute([$az, $v['codice'], $id]); if ($q->fetch()) errore('Codice già usato.');
         if ($id) { della_azienda($tab, $id, ucfirst($t)); $pdo->prepare("UPDATE $tab SET " . implode(', ', array_map(fn($k) => "$k = ?", array_keys($v))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([...array_values($v), $u['username'], $id]); }
         else { $pdo->prepare("INSERT INTO $tab (" . implode(', ', array_keys($v)) . ', azienda_id, aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($v)) . '?, UTC_TIMESTAMP(), ?)')->execute([...array_values($v), $az, $u['username']]); $id = (int)$pdo->lastInsertId(); }
         if ($t === 'lavorazione' && isset($in['categorie'])) {
@@ -724,6 +752,8 @@ function off_api2(string $a): void
                 $pdo->query("SELECT l.*, (SELECT COUNT(*) FROM off_int_lavorazioni x WHERE x.lavorazione_id = l.id) usi, (SELECT AVG(x.ore) FROM off_int_lavorazioni x WHERE x.lavorazione_id = l.id AND x.ore IS NOT NULL) media FROM off_lavorazioni l WHERE l.azienda_id = $az ORDER BY l.codice")->fetchAll()),
             'categorie' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['codice'] . ' ' . $c['descrizione']], $pdo->query("SELECT id, codice, descrizione FROM mezzi_classi WHERE azienda_id = $az AND tipo = 'categoria' AND attivo = 1 ORDER BY codice")->fetchAll()),
             'motivi' => tabella_esiste('off_motivi') ? array_map(fn($c) => ['id' => (int)$c['id'], 'codice' => $c['codice'], 'nome' => $c['nome'], 'fermo' => 0, 'ordine' => (int)$c['ordine'], 'attivo' => (int)$c['attivo']], $pdo->query("SELECT * FROM off_motivi WHERE azienda_id = $az ORDER BY ordine, nome")->fetchAll()) : [],
+            'controlli' => tabella_esiste('off_controlli') ? array_map(fn($c) => ['id' => (int)$c['id'], 'tipo' => $c['tipo'], 'codice' => $c['codice'], 'nome' => $c['nome'], 'obbligatorio' => (int)$c['obbligatorio'], 'ordine' => (int)$c['ordine'], 'attivo' => (int)$c['attivo']],
+                $pdo->query("SELECT * FROM off_controlli WHERE azienda_id = $az ORDER BY tipo, ordine, nome")->fetchAll()) : [],
             'modifica' => puo($u, 'str_officina', 'M') ? 1 : 0]);
     }
     errore('Azione sconosciuta.');
@@ -745,14 +775,14 @@ function off_int_leggi(array $u, int $id): array
         'documentoRicambi' => db()->query("SELECT CONCAT('RO ', h.anno, '/', h.numero) FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id WHERE h.prestazione_id = $id AND t.codice = 'RO' AND h.stato <> 'annullato' LIMIT 1")->fetchColumn() ?: ''];
 }
 /** Lettura di km e ore fatta in un documento: sostituisce quella già legata al documento; la sequenza del mezzo deve tornare. */
-function off_lettura_doc(int $testa, int $mz, string $data, string $fonte, $km, $ore): void
+function off_lettura_doc(int $testa, int $mz, string $data, string $fonte, $km, $ore, ?string $quandoUtc = null): void
 {
     $v = function ($s, $n, $max) { $s = str_replace(['.', ','], ['', '.'], trim((string)$s)); if ($s === '') return null; if (!is_numeric($s) || (float)$s < 0 || (float)$s > $max) errore("$n non valido."); return round((float)$s, 1); };
     $km = $v($km, 'Km', 99999999); $ore = $v($ore, 'Ore motore', 9999999);
     $pdo = db(); $pdo->query("SELECT id FROM mezzi WHERE id = $mz FOR UPDATE");
     $pdo->prepare('DELETE FROM off_letture WHERE testa_id = ?')->execute([$testa]);
     if ($km === null && $ore === null) return;
-    $quando = off_utc($data, $fonte === 'accettazione' ? '08:00' : '12:00');   // stesso giorno: prima l'accettazione, poi gli interventi
+    $quando = $quandoUtc ?? off_utc($data, $fonte === 'accettazione' ? '08:00' : '12:00');   // stesso giorno: prima l'accettazione, poi gli interventi (v357: consegna e ritiro con l'ora vera)
     $L = $pdo->query("SELECT id, letto_il, km, ore, sostituzione FROM off_letture WHERE mezzo_id = $mz AND annullata_il IS NULL")->fetchAll();
     $L[] = ['id' => null, 'letto_il' => $quando, 'km' => $km, 'ore' => $ore, 'sostituzione' => 0];
     if ($e = off_sequenza_errore($L)) errore($e);
@@ -914,7 +944,7 @@ function off_app_dati(array $d): array
     $u = off_app_utente($d); $az = AZ(); $pdo = db();
     $w = $u['area_id'] ? ' AND h.area_id = ' . (int)$u['area_id'] : '';
     $L = []; $mag = [];
-    foreach ($pdo->query("SELECT o.id FROM off_odl o JOIN md_teste h ON h.id = o.testa_id JOIN off_officine f ON f.id = o.officina_id WHERE h.azienda_id = $az AND h.stato IN ('aperto', 'pronto') AND f.tipo = 'interna'$w ORDER BY h.data, o.id")->fetchAll(PDO::FETCH_COLUMN) as $id) {
+    if (app_puo($d, 'officina')) foreach ($pdo->query("SELECT o.id FROM off_odl o JOIN md_teste h ON h.id = o.testa_id JOIN off_officine f ON f.id = o.officina_id WHERE h.azienda_id = $az AND h.stato IN ('aperto', 'pronto') AND f.tipo = 'interna'$w ORDER BY h.data, o.id")->fetchAll(PDO::FETCH_COLUMN) as $id) {
         $o = off_odl_leggi((int)$id); $j = off_odl_json($o);
         $j['budget'] = array_map(fn($l, $b) => ['lavorazioneId' => $l, 'budget' => $b['budget'], 'consumo' => $b['consumo']], array_keys(off_budget((int)$id)), off_budget((int)$id));
         $j['anomalie'] = array_map(fn($r) => ['descrizione' => $r['descrizione'], 'fermo' => (int)$r['fermo']], $pdo->query("SELECT descrizione, fermo FROM str_anomalie WHERE odl_id = " . (int)$id . " ORDER BY id")->fetchAll());
@@ -926,7 +956,19 @@ function off_app_dati(array $d): array
     $R = []; foreach (array_keys($mag) as $m) { if (!$m) continue; $G = array_filter(mag_giacenze($az, 'magazzino', $m), fn($x) => $x > 0.0005);
         $R[$m] = $G ? array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => trim($a['codice'] . ' ' . $a['descrizione']), 'um' => $a['um'], 'giacenza' => (float)$G[(int)$a['id']]], $pdo->query('SELECT id, codice, descrizione, um FROM articoli WHERE id IN (' . implode(',', array_map('intval', array_keys($G))) . ') ORDER BY codice')->fetchAll()) : []; }
     $wp = $u['area_id'] ? ' AND area_id = ' . (int)$u['area_id'] : '';
-    return ['odl' => $L, 'ricambi' => $R, 'io' => (int)$d['id'],
+    // v357: mezzi da consegnare o da ritirare alle officine esterne della sede (per l'autista)
+    $CR = [];
+    if (app_puo($d, 'off_consegne') && tabella_esiste('off_passaggi')) foreach ($pdo->query("SELECT o.id FROM off_odl o JOIN md_teste h ON h.id = o.testa_id JOIN off_officine f ON f.id = o.officina_id WHERE h.azienda_id = $az AND h.stato IN ('aperto', 'pronto') AND f.tipo = 'esterna'$w ORDER BY h.data, o.id")->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        $o = off_odl_leggi((int)$id); $P = off_passaggi_validi((int)$id);
+        $azione = !isset($P['consegna']) ? ((int)($o['n_of'] ?? 0) || off_in_garanzia((int)$o['mezzo_id'], (int)$o['officina_id']) ? 'consegna' : null) : (!isset($P['ritiro']) ? 'ritiro' : null);
+        if (!$azione) continue;
+        $f = $pdo->query("SELECT o.nome, o.indirizzo, o.latitudine, o.longitudine, o.raggio_m FROM off_officine o WHERE o.id = {$o['officina_id']}")->fetch();
+        $rec = tabella_esiste('rec_mezzi') ? $pdo->query("SELECT km_totali, ore_totali FROM rec_mezzi WHERE mezzo_id = {$o['mezzo_id']} ORDER BY fix_gps DESC LIMIT 1")->fetch() : null;
+        $CR[] = ['odlId' => (int)$id, 'numero' => off_odl_num($o), 'azione' => $azione, 'mezzo' => trim($o['mcod'] . ' ' . $o['targa']), 'mezzoDesc' => $o['mdesc'], 'oggetto' => $o['oggetto'], 'fase' => off_odl_fase($o),
+            'officina' => $f['nome'], 'indirizzo' => $f['indirizzo'], 'lat' => $f['latitudine'] !== null ? (float)$f['latitudine'] : null, 'lon' => $f['longitudine'] !== null ? (float)$f['longitudine'] : null, 'raggio' => (int)$f['raggio_m'], 'ritiro' => $o['ritiro'],
+            'kmRecord' => $rec && $rec['km_totali'] !== null ? (float)$rec['km_totali'] : null, 'oreRecord' => $rec && $rec['ore_totali'] !== null ? (float)$rec['ore_totali'] : null];
+    }
+    return ['odl' => $L, 'ricambi' => $R, 'io' => (int)$d['id'], 'consegne' => $CR, 'controlli' => tabella_esiste('off_controlli') && app_puo($d, 'off_consegne') ? off_controlli($az) : [],
         'colleghi' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['n']], $pdo->query("SELECT id, CONCAT(cognome, ' ', nome) n FROM v_dipendenti_strade WHERE azienda_id = $az AND stato = 'in_forza'$wp ORDER BY cognome, nome")->fetchAll()),
         'lavorazioni' => array_map(fn($l) => ['id' => (int)$l['id'], 'codice' => $l['codice'], 'nome' => $l['nome']], $pdo->query("SELECT id, codice, nome FROM off_lavorazioni WHERE azienda_id = $az AND attivo = 1 ORDER BY codice")->fetchAll())];
 }
@@ -1074,4 +1116,201 @@ function off_of_controlla(array $h): void
         errore("L'ordine di lavoro indica l'officina «{$o['nome']}», ma questo ordine è a «{$n}». Prima cambia l'officina nell'ordine di lavoro (la sede di {$n} che fa il lavoro), poi conferma.");
     }
     if ($h['dest_tipo'] !== 'mezzo' || (int)$h['dest_id'] !== (int)$o['mezzo_id']) errore("L'ordine all'officina esterna va sul mezzo dell'ordine di lavoro: indica come destinazione il mezzo.");
+}
+
+/* ===== v357 (schema 217): consegna, ritiro e collaudo dell'officina esterna; ricambi del nostro magazzino consegnati all'officina esterna =====
+ * Documento «Consegna e ritiro del mezzo» (CRM, genere passaggio_off, tabella off_passaggi): tipo consegna | ritiro | collaudo, data e ora, autista che firma
+ * (consegna e ritiro), persona dell'officina, km e ore (lettura del documento in off_letture), carburante, dotazioni a bordo (off_pass_dotazioni),
+ * foto guidate (allegati «off_pass» con la voce in off_pass_foto), firma (allegato «off_firma»), posizione del telefono e del mezzo da Record al momento
+ * della firma (copiate nel documento come prova di quel momento). Esito del collaudo al rientro. Foto e dotazioni richieste: off_controlli (pagina Officina).
+ * Nulla si cancella: un documento sbagliato si annulla con il motivo (la sua lettura viene annullata). */
+const OFF_PASS_TIPI = ['consegna' => "Consegna all'officina esterna", 'ritiro' => "Ritiro dall'officina esterna", 'collaudo' => 'Collaudo al rientro'];
+const OFF_CONTROLLI_BASE = [   // dal documento della proposta: quattro lati, quadro, eventuali danni; estintore, cassetta, triangolo, chiavi
+    ['foto', 'davanti', 'Davanti', 1], ['foto', 'dietro', 'Dietro', 1], ['foto', 'sinistra', 'Lato sinistro', 1], ['foto', 'destra', 'Lato destro', 1],
+    ['foto', 'quadro', 'Quadro (km e ore)', 1], ['foto', 'danni', 'Danni (se ci sono)', 0],
+    ['dotazione', 'estintore', 'Estintore', 0], ['dotazione', 'cassetta', 'Cassetta di pronto soccorso', 0], ['dotazione', 'triangolo', 'Triangolo', 0], ['dotazione', 'chiavi', 'Chiavi', 0]];
+function off_357(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_controlli (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, tipo VARCHAR(10) NOT NULL, codice VARCHAR(20) NOT NULL, nome VARCHAR(120) NOT NULL,
+        obbligatorio TINYINT(1) NOT NULL DEFAULT 0, ordine SMALLINT NOT NULL DEFAULT 0, attivo TINYINT(1) NOT NULL DEFAULT 1, creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, creato_da VARCHAR(60) NOT NULL DEFAULT '',
+        aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', UNIQUE KEY uk_offct (azienda_id, tipo, codice), CONSTRAINT fk_offct_az FOREIGN KEY (azienda_id) REFERENCES aziende(id),
+        CONSTRAINT ck_offct_tipo CHECK (tipo IN ('foto', 'dotazione')), CONSTRAINT ck_b_off_controlli_obbligatorio CHECK (obbligatorio IN (0, 1)), CONSTRAINT ck_b_off_controlli_attivo CHECK (attivo IN (0, 1))) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_passaggi (id INT AUTO_INCREMENT PRIMARY KEY, testa_id INT NOT NULL, odl_id INT NOT NULL, tipo VARCHAR(10) NOT NULL, ora TIME NULL,
+        autista_id INT NULL, persona_officina VARCHAR(120) NOT NULL DEFAULT '', carburante TINYINT NULL, esito VARCHAR(6) NOT NULL DEFAULT '', fonte VARCHAR(10) NOT NULL DEFAULT 'gestionale',
+        tel_lat DECIMAL(9,6) NULL, tel_lon DECIMAL(9,6) NULL, tel_precisione INT NULL, mz_lat DECIMAL(9,6) NULL, mz_lon DECIMAL(9,6) NULL, mz_fix DATETIME NULL, motivo_annullo VARCHAR(255) NOT NULL DEFAULT '',
+        UNIQUE KEY uk_offp_testa (testa_id), KEY k_offp_odl (odl_id, tipo),
+        CONSTRAINT fk_offp_testa FOREIGN KEY (testa_id) REFERENCES md_teste(id), CONSTRAINT fk_offp_odl FOREIGN KEY (odl_id) REFERENCES off_odl(id), CONSTRAINT fk_offp_aut FOREIGN KEY (autista_id) REFERENCES dipendenti(id),
+        CONSTRAINT ck_offp_tipo CHECK (tipo IN ('consegna', 'ritiro', 'collaudo')), CONSTRAINT ck_offp_fonte CHECK (fonte IN ('gestionale', 'app')),
+        CONSTRAINT ck_offp_esito CHECK ((tipo = 'collaudo' AND esito IN ('ok', 'non_ok')) OR (tipo <> 'collaudo' AND esito = '')),
+        CONSTRAINT ck_offp_autista CHECK (tipo = 'collaudo' OR autista_id IS NOT NULL), CONSTRAINT ck_offp_carb CHECK (carburante IS NULL OR carburante BETWEEN 0 AND 100)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_pass_dotazioni (passaggio_id INT NOT NULL, controllo_id INT NOT NULL, presente TINYINT(1) NOT NULL, PRIMARY KEY (passaggio_id, controllo_id), KEY k_offpd_c (controllo_id),
+        CONSTRAINT fk_offpd_p FOREIGN KEY (passaggio_id) REFERENCES off_passaggi(id), CONSTRAINT fk_offpd_c FOREIGN KEY (controllo_id) REFERENCES off_controlli(id), CONSTRAINT ck_b_off_pass_dotazioni_presente CHECK (presente IN (0, 1))) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_pass_foto (allegato_id INT NOT NULL PRIMARY KEY, controllo_id INT NOT NULL, KEY k_offpf_c (controllo_id),
+        CONSTRAINT fk_offpf_a FOREIGN KEY (allegato_id) REFERENCES allegati(id) ON DELETE CASCADE, CONSTRAINT fk_offpf_c FOREIGN KEY (controllo_id) REFERENCES off_controlli(id)) $T");
+    riorg_vista_genere($pdo, 'passaggio_off');
+    // lettura del collaudo al rientro (la regola delle fonti si rifà con la fonte nuova)
+    if (!str_contains((string)$pdo->query("SELECT CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'ck_offl_fonte'")->fetchColumn(), 'collaudo'))
+        $pdo->exec("ALTER TABLE off_letture DROP CONSTRAINT ck_offl_fonte, ADD CONSTRAINT ck_offl_fonte CHECK (fonte IN ('manuale', 'accettazione', 'intervento', 'consegna', 'ritiro', 'collaudo'))");
+    $e = (string)$pdo->query("SELECT column_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'allegati' AND column_name = 'tipo'")->fetchColumn();
+    if ($e && str_starts_with($e, 'enum') && !str_contains($e, "'off_pass'")) $pdo->exec('ALTER TABLE allegati MODIFY tipo ' . substr($e, 0, -1) . ",'off_pass','off_firma') NOT NULL");   // foto e firma di consegna e ritiro
+    $ins = $pdo->prepare("INSERT IGNORE INTO off_controlli (azienda_id, tipo, codice, nome, obbligatorio, ordine, aggiornato, aggiornato_da, creato_da) VALUES (?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), 'sistema (v357)', 'sistema (v357)')");
+    foreach ($pdo->query("SELECT DISTINCT azienda_id FROM divisioni WHERE codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN) as $az) foreach (OFF_CONTROLLI_BASE as $i => [$t, $c, $n, $o]) $ins->execute([$az, $t, $c, $n, $o, ($i + 1) * 10]);
+    $insP = $pdo->prepare('INSERT IGNORE INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, ?)');
+    foreach ($pdo->query("SELECT r.divisione_id, r.codice FROM ruoli_div r JOIN divisioni d ON d.id = r.divisione_id WHERE d.codice = 'strade'")->fetchAll() as $r)
+        if (isset(PERMESSI_DEFAULT_STRADE[$r['codice']]['app_off_consegne'])) $insP->execute([$r['divisione_id'], $r['codice'], 'app_off_consegne', PERMESSI_DEFAULT_STRADE[$r['codice']]['app_off_consegne']]);
+}
+/** Foto e dotazioni richieste (attive) dell'azienda. */
+function off_controlli(int $az): array
+{
+    return array_map(fn($c) => ['id' => (int)$c['id'], 'tipo' => $c['tipo'], 'codice' => $c['codice'], 'nome' => $c['nome'], 'obbligatorio' => (int)$c['obbligatorio']],
+        db()->query("SELECT * FROM off_controlli WHERE azienda_id = $az AND attivo = 1 ORDER BY tipo = 'dotazione', ordine, nome")->fetchAll());
+}
+/** Documenti di consegna, ritiro e collaudo validi di un ordine: [tipo => riga] (l'ultimo non annullato). */
+function off_passaggi_validi(int $odl): array
+{
+    if (!tabella_esiste('off_passaggi')) return [];
+    $P = []; foreach (db()->query("SELECT p.*, h.data, h.anno, h.numero, h.stato, h.creato_da FROM off_passaggi p JOIN md_teste h ON h.id = p.testa_id WHERE p.odl_id = $odl AND h.stato <> 'annullato' ORDER BY p.id") as $r) $P[$r['tipo']] = $r;
+    return $P;
+}
+/** Il mezzo è in garanzia presso l'officina (documento «garanzia» non scaduto e officina della garanzia): si consegna senza preventivo. */
+function off_in_garanzia(int $mz, int $officina): bool
+{
+    if ((int)db()->query("SELECT garanzia_officina_id FROM off_mezzi WHERE mezzo_id = $mz")->fetchColumn() !== $officina) return false;
+    $s = db()->query("SELECT MAX(d.scadenza) FROM documenti_mezzi x JOIN mezzi_doc_tipi t ON t.id = x.tipo_id JOIN documenti d ON d.id = x.documento_id WHERE x.mezzo_id = $mz AND t.codice = 'garanzia'")->fetchColumn();
+    return $s && $s >= pr_oggi();
+}
+function off_pass_num(array $p): string { return sprintf('CRM %d/%04d', $p['anno'], $p['numero']); }
+/** Registra consegna, ritiro o collaudo (gestionale o app). $F = $_FILES: foto[] con fotoVoci (id della voce per ogni foto), firma. */
+function off_pass_scrivi(array $u, array $in, array $F, string $fonte, ?int $dipApp = null): array
+{
+    $az = AZ(); $pdo = db();
+    $odl = (int)($in['odlId'] ?? 0); $o = off_odl_leggi($odl) ?? errore('Ordine di lavoro non trovato.', 404); off_area_ok($u, $o);
+    $tipo = (string)($in['tipo'] ?? ''); if (!isset(OFF_PASS_TIPI[$tipo])) errore('Tipo di documento non valido.');
+    if ($o['off_tipo'] !== 'esterna') errore('Consegna, ritiro e collaudo sono per l\'officina esterna: in officina interna vale l\'accettazione.');
+    if (!in_array($o['stato'], ['aperto', 'pronto'], true)) errore('L\'ordine di lavoro è ' . (OFF_STATI_ODL[$o['stato']] ?? $o['stato']) . '.');
+    $P = off_passaggi_validi($odl);
+    if (isset($P[$tipo])) errore('C\'è già il documento di ' . mb_strtolower(OFF_PASS_TIPI[$tipo]) . ' (' . off_pass_num($P[$tipo]) . '): se è sbagliato, annullalo prima.');
+    if ($tipo === 'consegna' && !(int)($o['n_of'] ?? 0) && !off_in_garanzia((int)$o['mezzo_id'], (int)$o['officina_id'])) errore('Prima l\'ordine all\'officina confermato (dopo il preventivo autorizzato), oppure il mezzo in garanzia presso questa officina.');
+    if ($tipo === 'ritiro' && !isset($P['consegna'])) errore('Manca il documento di consegna all\'officina.');
+    if ($tipo === 'collaudo' && !isset($P['ritiro'])) errore('Il collaudo si fa al rientro: manca il documento di ritiro.');
+    $data = data_iso($in['data'] ?? '', 'Data') ?? errore('Indica la data.'); if ($data > pr_oggi()) errore('La data non può essere futura.');
+    $ora = (string)($in['ora'] ?? ''); if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $ora)) errore('Indica l\'ora (hh:mm).');
+    if ($data < $o['data']) errore('La data non può essere prima dell\'accettazione dell\'ordine.');
+    foreach (['consegna' => [], 'ritiro' => ['consegna'], 'collaudo' => ['ritiro']][$tipo] as $prima) if (isset($P[$prima]) && $data . ' ' . $ora < $P[$prima]['data'] . ' ' . substr((string)$P[$prima]['ora'], 0, 5)) errore('La data e l\'ora vengono prima del documento di ' . $prima . '.');
+    $aut = null; $firma = !empty($F['firma']['tmp_name']) && ($F['firma']['error'] ?? 1) === UPLOAD_ERR_OK;
+    if ($tipo !== 'collaudo') {
+        $aut = $dipApp ?: ((int)($in['autistaId'] ?? 0) ?: errore('Indica l\'autista.'));
+        $q = $pdo->prepare("SELECT 1 FROM v_dipendenti_strade WHERE id = ? AND azienda_id = ?"); $q->execute([$aut, $az]); if (!$q->fetch()) errore('Autista non valido.');
+        if (!$firma) errore('Manca la firma dell\'autista.');
+    }
+    $esito = $tipo === 'collaudo' ? (in_array($in['esito'] ?? '', ['ok', 'non_ok'], true) ? $in['esito'] : errore('Indica l\'esito del collaudo.')) : '';
+    $note = testo($in['note'] ?? '', 2000, false, 'Note'); if ($esito === 'non_ok' && $note === '') errore('Collaudo non superato: scrivi cosa non va.');
+    $carb = $tipo === 'collaudo' || ($in['carburante'] ?? '') === '' ? null : (int)$in['carburante']; if ($carb !== null && ($carb < 0 || $carb > 100)) errore('Carburante tra 0 e 100%.');
+    $C = []; foreach (off_controlli($az) as $c) $C[$c['id']] = $c;
+    // foto: ogni file con la sua voce (anche quelle senza voce, come «altre»)
+    $foto = []; $fv = array_values((array)($in['fotoVoci'] ?? [])); $ff = $F['foto'] ?? null;
+    if ($ff && is_array($ff['name'] ?? null)) foreach (array_keys($ff['name']) as $i) if ($ff['error'][$i] === UPLOAD_ERR_OK) $foto[] = [$ff['tmp_name'][$i], (int)$ff['size'][$i], isset($C[(int)($fv[$i] ?? 0)]) ? (int)$fv[$i] : null];
+    if (count($foto) > 30) errore('Troppe foto (al massimo 30).');
+    if ($tipo !== 'collaudo') { $manca = array_filter($C, fn($c) => $c['tipo'] === 'foto' && $c['obbligatorio'] && !in_array($c['id'], array_column($foto, 2), true));
+        if ($manca) errore('Mancano le foto: ' . implode(', ', array_column($manca, 'nome')) . '.'); }
+    $dot = []; if ($tipo !== 'collaudo') foreach ($C as $c) if ($c['tipo'] === 'dotazione') { $v = $in['dotazioni'][$c['id']] ?? $in['dotazioni'][(string)$c['id']] ?? null; if ($v === null || $v === '') errore("Indica se a bordo c'è: {$c['nome']}."); $dot[$c['id']] = empty($v) ? 0 : 1; }
+    $tel = fn($k, $lim) => ($in[$k] ?? '') === '' || $in[$k] === null ? null : (is_numeric($in[$k]) && abs((float)$in[$k]) <= $lim ? round((float)$in[$k], 6) : null);
+    $tlat = $tel('lat', 90); $tlon = $tel('lon', 180); if ($tlat === null || $tlon === null) $tlat = $tlon = null; $tpr = $tlat !== null && is_numeric($in['precisione'] ?? null) ? (int)$in['precisione'] : null;
+    $rec = tabella_esiste('rec_mezzi') ? $pdo->query("SELECT lat, lon, fix_gps FROM rec_mezzi WHERE mezzo_id = {$o['mezzo_id']} AND lat IS NOT NULL ORDER BY fix_gps DESC LIMIT 1")->fetch() : null;   // ultima posizione nota (nessuna chiamata esterna qui)
+    $tx = !db_in_transazione(); if ($tx) $pdo->beginTransaction();
+    $id = gen_scrivi('passaggio_off', 0, ['azienda_id' => $az, 'data' => "$data $ora:00", 'area_id' => (int)$o['area_id'], 'note' => $note, 'stato' => 'registrato', 'odl_id' => $odl, 'tipo' => $tipo,
+        'autista_id' => $aut, 'persona_officina' => testo($in['personaOfficina'] ?? '', 120, false, 'Persona dell\'officina'), 'carburante' => $carb, 'esito' => $esito, 'fonte' => $fonte,
+        'tel_lat' => $tlat, 'tel_lon' => $tlon, 'tel_precisione' => $tpr, 'mz_lat' => $rec['lat'] ?? null, 'mz_lon' => $rec['lon'] ?? null, 'mz_fix' => $rec['fix_gps'] ?? null], $u['username']);
+    $p = $pdo->query("SELECT p.*, h.anno, h.numero FROM off_passaggi p JOIN md_teste h ON h.id = p.testa_id WHERE p.id = $id")->fetch();
+    $ins = $pdo->prepare('INSERT INTO off_pass_dotazioni (passaggio_id, controllo_id, presente) VALUES (?, ?, ?)'); foreach ($dot as $c => $v) $ins->execute([$id, $c, $v]);
+    off_lettura_doc((int)$p['testa_id'], (int)$o['mezzo_id'], $data, $tipo, $in['km'] ?? '', $in['ore'] ?? '', off_utc($data, $ora));
+    $div = divisione_di($az, 'strade'); $chi = mb_substr($u['username'], 0, 60); $n = 0;
+    $salva = function (string $tmp, int $size, string $tp, string $nome, int $ord) use ($pdo, $chi, $az, $div, $id): int {
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($tmp) ?: '';
+        if (!in_array($mime, ['image/jpeg', 'image/png', 'image/heic', 'image/heif', 'image/webp'], true) || $size > 15 * 1024 * 1024) errore('Le foto e la firma devono essere immagini (al massimo 15 MB).');
+        $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
+        if (!(is_uploaded_file($tmp) ? move_uploaded_file($tmp, allegato_file($file)) : rename($tmp, allegato_file($file)))) errore('File non salvato.', 500);
+        $pdo->prepare('INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')->execute([$tp, $id, $nome, $file, $mime, $size, $chi, $ord, $az, $div]);
+        return (int)$pdo->lastInsertId();
+    };
+    foreach ($foto as [$tmp, $size, $voce]) { $a = $salva($tmp, $size, 'off_pass', 'foto' . (++$n) . '.jpg', $n); if ($voce) $pdo->prepare('INSERT INTO off_pass_foto (allegato_id, controllo_id) VALUES (?, ?)')->execute([$a, $voce]); }
+    if ($firma) $salva($F['firma']['tmp_name'], (int)$F['firma']['size'], 'off_firma', 'firma_autista.png', 1);
+    $pdo->prepare('INSERT INTO off_odl_eventi (odl_id, stato, nota) VALUES (?, ?, ?)')->execute([$odl, $tipo, off_pass_num($p) . ($esito ? ' · esito ' . ($esito === 'ok' ? 'positivo' : 'negativo') : '')]);
+    if ($tx) $pdo->commit();
+    registra('off_pass', off_odl_num($o) . ' · ' . off_pass_num($p) . " $tipo ($fonte)");
+    return ['id' => $id, 'numero' => off_pass_num($p)];
+}
+/** Annulla un documento di consegna, ritiro o collaudo con il motivo (non quelli seguiti da un altro valido). */
+function off_pass_annulla(array $u, int $id, string $motivo): void
+{
+    $pdo = db(); $p = $pdo->query("SELECT p.*, h.stato, h.anno, h.numero, h.azienda_id FROM off_passaggi p JOIN md_teste h ON h.id = p.testa_id WHERE p.id = $id")->fetch();
+    if (!$p || (int)$p['azienda_id'] !== AZ()) errore('Documento non trovato.', 404); $o = off_odl_leggi((int)$p['odl_id']); off_area_ok($u, $o);
+    if ($p['stato'] === 'annullato') errore('Il documento è già annullato.'); if ($motivo === '') errore('Scrivi il motivo dell\'annullamento.');
+    if (!in_array($o['stato'], ['aperto', 'pronto'], true)) errore('L\'ordine di lavoro è chiuso: riaprilo prima.');
+    $V = off_passaggi_validi((int)$p['odl_id']); $dopo = ['consegna' => 'ritiro', 'ritiro' => 'collaudo', 'collaudo' => null][$p['tipo']];
+    if ($dopo && isset($V[$dopo])) errore('Prima annulla il documento di ' . $dopo . '.');
+    $pdo->beginTransaction();
+    $pdo->prepare("UPDATE md_teste SET stato = 'annullato', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute([$u['username'], $p['testa_id']]);
+    $pdo->prepare('UPDATE off_passaggi SET motivo_annullo = ? WHERE id = ?')->execute([$motivo, $id]);
+    $pdo->prepare('UPDATE off_letture SET annullata_il = UTC_TIMESTAMP(), annullata_da = ?, motivo_annullo = ? WHERE testa_id = ? AND annullata_il IS NULL')->execute([$u['username'], 'Documento annullato: ' . $motivo, $p['testa_id']]);
+    $pdo->prepare('INSERT INTO off_odl_eventi (odl_id, stato, nota) VALUES (?, ?, ?)')->execute([$p['odl_id'], 'annullato', off_pass_num($p) . ' annullato: ' . $motivo]);
+    $pdo->commit(); registra('off_pass_annulla', off_pass_num($p));
+}
+/** Documenti dell'ordine per la scheda (anche gli annullati), con dotazioni e allegati. */
+function off_pass_elenco(int $odl): array
+{
+    if (!tabella_esiste('off_passaggi')) return [];
+    $R = db()->query("SELECT p.*, h.data, h.anno, h.numero, h.stato, h.note, h.creato_da, CONCAT(d.cognome, ' ', d.nome) autista, l.km, l.ore lore FROM off_passaggi p JOIN md_teste h ON h.id = p.testa_id
+        LEFT JOIN dipendenti d ON d.id = p.autista_id LEFT JOIN off_letture l ON l.testa_id = p.testa_id WHERE p.odl_id = $odl ORDER BY p.id")->fetchAll();
+    return array_map(function ($p) {
+        $id = (int)$p['id'];
+        $dot = array_map(fn($x) => ['nome' => $x['nome'], 'presente' => (int)$x['presente']], db()->query("SELECT c.nome, x.presente FROM off_pass_dotazioni x JOIN off_controlli c ON c.id = x.controllo_id WHERE x.passaggio_id = $id ORDER BY c.ordine")->fetchAll());
+        $all = array_map(fn($a) => ['id' => (int)$a['id'], 'tipo' => $a['tipo'], 'voce' => (string)$a['voce']], db()->query("SELECT a.id, a.tipo, c.nome voce FROM allegati a LEFT JOIN off_pass_foto f ON f.allegato_id = a.id LEFT JOIN off_controlli c ON c.id = f.controllo_id WHERE a.tipo IN ('off_pass', 'off_firma') AND a.ref_id = $id ORDER BY a.tipo, a.ordine")->fetchAll());
+        return ['id' => $id, 'numero' => off_pass_num($p), 'tipo' => $p['tipo'], 'data' => $p['data'], 'ora' => substr((string)$p['ora'], 0, 5), 'stato' => $p['stato'], 'autista' => (string)$p['autista'], 'personaOfficina' => $p['persona_officina'],
+            'km' => $p['km'] !== null ? (float)$p['km'] : null, 'ore' => $p['lore'] !== null ? (float)$p['lore'] : null, 'carburante' => $p['carburante'] !== null ? (int)$p['carburante'] : null, 'esito' => $p['esito'], 'note' => (string)$p['note'],
+            'fonte' => $p['fonte'], 'telefono' => $p['tel_lat'] !== null ? ['lat' => (float)$p['tel_lat'], 'lon' => (float)$p['tel_lon'], 'precisione' => $p['tel_precisione'] !== null ? (int)$p['tel_precisione'] : null] : null,
+            'mezzo' => $p['mz_lat'] !== null ? ['lat' => (float)$p['mz_lat'], 'lon' => (float)$p['mz_lon'], 'fix' => $p['mz_fix']] : null, 'motivoAnnullo' => $p['motivo_annullo'], 'da' => $p['creato_da'], 'dotazioni' => $dot, 'allegati' => $all];
+    }, $R);
+}
+/** Ricambi del nostro magazzino per l'officina esterna: righe della RdA disponibili in magazzino e non ancora consegnate. */
+function off_ricambi_esterna(int $odl): array
+{
+    if (!colonna_esiste('rda', 'odl_id')) return [];
+    return array_map(fn($x) => ['rigaId' => (int)$x['id'], 'articoloId' => (int)$x['articolo_id'], 'descrizione' => $x['descrizione'], 'um' => $x['um'], 'disponibile' => (float)$x['qta_disp'], 'consegnata' => (float)$x['cons'], 'rdaId' => (int)$x['rda_id']],
+        db()->query("SELECT x.id, x.articolo_id, x.descrizione, x.um, x.qta_disp, r.id rda_id, (SELECT COALESCE(SUM(y.quantita), 0) FROM md_righe y JOIN md_teste hy ON hy.id = y.testa_id JOIN md_tipi ty ON ty.id = hy.tipo_id WHERE y.origine_riga_id = x.id AND ty.codice = 'RO' AND hy.stato <> 'annullato') cons
+            FROM rda r JOIN md_teste h ON h.id = r.testa_id JOIN md_righe x ON x.testa_id = r.testa_id LEFT JOIN off_rda_righe l ON l.riga_id = x.id
+            WHERE r.odl_id = $odl AND h.stato NOT IN ('annullata', 'rifiutata', 'bozza') AND l.riga_id IS NULL AND x.articolo_id IS NOT NULL AND x.qta_disp > 0 ORDER BY x.ordine, x.id")->fetchAll());
+}
+/** Consegna all'officina esterna dei ricambi del nostro magazzino: documento RO dal magazzino della sede al mezzo (evade le righe della RdA). */
+function off_ricambi_esterna_consegna(array $u, int $odl, string $data): int
+{
+    $az = AZ(); $o = off_odl_leggi($odl) ?? errore('Ordine di lavoro non trovato.', 404); off_area_ok($u, $o);
+    if ($o['off_tipo'] !== 'esterna' || !in_array($o['stato'], ['aperto', 'pronto'], true)) errore('Solo per un ordine di lavoro esterno aperto.');
+    $mag = (int)db()->query("SELECT o.magazzino_id FROM off_officine o JOIN str_magazzini g ON g.id = o.magazzino_id WHERE o.azienda_id = $az AND o.tipo = 'interna' AND g.area_id = " . (int)$o['area_id'] . ' ORDER BY o.id LIMIT 1')->fetchColumn() ?: errore('La sede dell\'ordine non ha il magazzino dell\'officina.');
+    $cant = (int)db()->query("SELECT o.cantiere_id FROM off_officine o WHERE o.magazzino_id = $mag")->fetchColumn() ?: null;
+    $cdc = db()->query("SELECT centro_costo_id FROM mezzi_amm WHERE mezzo_id = {$o['mezzo_id']}")->fetchColumn() ?: null;
+    $L = array_filter(off_ricambi_esterna($odl), fn($x) => $x['disponibile'] - $x['consegnata'] > 0.0005); if (!$L) errore('Non ci sono ricambi del nostro magazzino da consegnare.');
+    $R = array_map(fn($x) => ['articolo_id' => $x['articoloId'], 'descrizione' => $x['descrizione'], 'um' => $x['um'], 'quantita' => round($x['disponibile'] - $x['consegnata'], 3), 'origine_riga_id' => $x['rigaId'], 'cantiere_id' => $cant, 'centro_costo_id' => $cdc ? (int)$cdc : null, 'note' => 'Officina esterna'], $L);
+    md_inizializza($az, $u['username']);
+    $pdo = db(); $tx = !db_in_transazione(); if ($tx) $pdo->beginTransaction();
+    $id = md_crea($az, 'RO', ['data' => $data, 'orig_tipo' => 'magazzino', 'orig_id' => $mag, 'dest_tipo' => 'mezzo', 'dest_id' => (int)$o['mezzo_id'], 'cantiere_id' => $cant, 'area_id' => (int)$o['area_id'], 'rda_id' => $L[array_key_first($L)]['rdaId'],
+        'stato' => 'evaso', 'note' => off_odl_num($o) . " · ricambi del nostro magazzino consegnati all'officina esterna {$o['off_nome']}"], array_values($R), $u['username']);
+    $pdo->prepare('INSERT INTO off_odl_eventi (odl_id, stato, nota) VALUES (?, ?, ?)')->execute([$odl, 'ricambi', 'Ricambi del magazzino consegnati all\'officina (RO)']);
+    if ($tx) $pdo->commit();
+    registra('off_ricambi_esterna', off_odl_num($o) . " → RO $id");
+    return $id;
+}
+/** v357: consegna o ritiro dall'app: autista = chi è collegato; una volta sola per uuid. */
+function off_app_pass(array $d, array $F): array
+{
+    $uuid = strtolower((string)($_POST['uuid'] ?? '')); if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('Documento non valido.');
+    $st = db()->prepare("SELECT ref_id FROM app_invii WHERE uuid = ? AND tipo = 'off_pass'"); $st->execute([$uuid]); if ($x = $st->fetchColumn()) return ['id' => (int)$x, 'doppio' => true];
+    $in = json_decode((string)($_POST['dati'] ?? ''), true); if (!is_array($in)) errore('Documento non valido.');
+    if (!in_array($in['tipo'] ?? '', ['consegna', 'ritiro'], true)) errore('Dall\'app si registrano consegna e ritiro.');
+    $u = off_app_utente($d); $u['username'] = mb_substr('app:' . trim($d['cognome'] . ' ' . $d['nome']), 0, 60);
+    $pdo = db(); $pdo->beginTransaction();
+    $r = off_pass_scrivi($u, $in, $F, 'app', (int)$d['id']);
+    $pdo->prepare("INSERT INTO app_invii (uuid, tipo, ref_id, dipendente_id, ricevuto) VALUES (?, 'off_pass', ?, ?, UTC_TIMESTAMP())")->execute([$uuid, $r['id'], (int)$d['id']]);
+    $pdo->commit();
+    return $r;
 }

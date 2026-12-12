@@ -148,6 +148,7 @@ const USI_RECORD = [
     'attrezzature' => [['v_str_prest_righe', 'attrezzatura_id = ?', 'riga di documento prestazione', 'righe di documenti prestazione'], ['str_prog_risorse', "genere = 'attrezzatura' AND ref_id = ?", 'squadra programmata', 'squadre programmate'], ['documenti_mezzi', 'attrezzatura_id = ?', "documento dell'attrezzatura", "documenti dell'attrezzatura"]],
     'str_voci' => [['listino_righe', 'articolo_id = ?', 'riga di listino', 'righe di listino'], ['str_contabilita', 'voce_id = ?', 'riga di contabilità', 'righe di contabilità']],
     'off_officine' => [['off_mezzi', 'garanzia_officina_id = ?', 'mezzo con la garanzia presso questa officina', 'mezzi con la garanzia presso questa officina']],   // v350
+    'off_controlli' => [['off_pass_dotazioni', 'controllo_id = ?', 'dotazione registrata', 'dotazioni registrate'], ['off_pass_foto', 'controllo_id = ?', 'foto registrata', 'foto registrate']],   // v357
     'off_lavorazioni' => [['off_rda_righe', 'lavorazione_id = ?', 'riga di preventivo dell\'officina esterna', 'righe di preventivi dell\'officina esterna']],   // v356
     'str_odl' => [['cantieri_strade', 'odl_id = ?', 'cantiere', 'cantieri'], ['allegati_link', "oggetto = 'str_odl' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
 ];
@@ -347,6 +348,17 @@ function controlli_integrita(bool $dettagli = true): array
             $add('Officina', 'Officine interne senza cantiere per le ore dei meccanici', $q("SELECT id, azienda_id, nome FROM off_officine WHERE tipo = 'interna' AND attivo = 1 AND cantiere_id IS NULL"), fn($r) => $r['nome'] . $nAz($r));
             $add('Officina', 'Cantiere dell\'officina con una posizione diversa da quella dell\'officina', $q("SELECT o.id, o.azienda_id, o.nome FROM off_officine o JOIN str_magazzini g ON g.id = o.magazzino_id JOIN cantieri k ON k.id = o.cantiere_id
                 WHERE NOT (ROUND(k.latitudine, 6) <=> g.latitudine AND ROUND(k.longitudine, 6) <=> g.longitudine)"), fn($r) => $r['nome'] . $nAz($r));
+        }
+        if (tabella_esiste('off_passaggi')) {   // v357: consegna, ritiro e collaudo dell'officina esterna
+            $V = "FROM off_passaggi p JOIN md_teste h ON h.id = p.testa_id AND h.stato <> 'annullato'";
+            $add('Officina', 'Ritiro senza consegna valida (o collaudo senza ritiro valido)', $q("SELECT p.id, h.azienda_id, h.anno, h.numero $V WHERE p.tipo IN ('ritiro', 'collaudo') AND NOT EXISTS (SELECT 1 FROM off_passaggi x JOIN md_teste hx ON hx.id = x.testa_id AND hx.stato <> 'annullato'
+                WHERE x.odl_id = p.odl_id AND x.tipo = IF(p.tipo = 'ritiro', 'consegna', 'ritiro'))"), fn($r) => 'CRM ' . $r['anno'] . '/' . $r['numero'] . $nAz($r));
+            $add('Officina', 'Più documenti validi dello stesso tipo (consegna, ritiro o collaudo) per un ordine di lavoro', $q("SELECT p.odl_id id, MAX(h.azienda_id) azienda_id $V GROUP BY p.odl_id, p.tipo HAVING COUNT(*) > 1"), fn($r) => 'ordine #' . $r['id'] . $nAz($r));
+            $add('Officina', 'Consegne o ritiri senza la firma dell\'autista', $q("SELECT p.id, h.azienda_id, h.anno, h.numero $V WHERE p.tipo <> 'collaudo' AND NOT EXISTS (SELECT 1 FROM allegati a WHERE a.tipo = 'off_firma' AND a.ref_id = p.id)"), fn($r) => 'CRM ' . $r['anno'] . '/' . $r['numero'] . $nAz($r));
+            $add('Officina', 'Consegne o ritiri di ordini di lavoro di un\'officina interna o di un\'altra azienda', $q("SELECT p.id, h.azienda_id, h.anno, h.numero FROM off_passaggi p JOIN md_teste h ON h.id = p.testa_id JOIN off_odl o ON o.id = p.odl_id JOIN md_teste ho ON ho.id = o.testa_id
+                JOIN off_officine f ON f.id = o.officina_id WHERE f.tipo <> 'esterna' OR ho.azienda_id <> h.azienda_id"), fn($r) => 'CRM ' . $r['anno'] . '/' . $r['numero'] . $nAz($r));
+            $add('Officina', 'Foto o dotazioni con una voce di un\'altra azienda', $q("SELECT p.id, h.azienda_id, h.anno, h.numero FROM off_passaggi p JOIN md_teste h ON h.id = p.testa_id WHERE EXISTS (SELECT 1 FROM off_pass_dotazioni x JOIN off_controlli c ON c.id = x.controllo_id WHERE x.passaggio_id = p.id AND c.azienda_id <> h.azienda_id)
+                OR EXISTS (SELECT 1 FROM allegati a JOIN off_pass_foto f ON f.allegato_id = a.id JOIN off_controlli c ON c.id = f.controllo_id WHERE a.tipo = 'off_pass' AND a.ref_id = p.id AND c.azienda_id <> h.azienda_id)"), fn($r) => 'CRM ' . $r['anno'] . '/' . $r['numero'] . $nAz($r));
         }
         if (colonna_esiste('rda', 'odl_id')) {   // v356: officina esterna con la RdA
             $add('Officina', 'Richieste d\'acquisto collegate a un ordine di lavoro di un\'officina interna o di un\'altra azienda', $q("SELECT r.id, h.azienda_id, h.anno, h.numero FROM rda r JOIN md_teste h ON h.id = r.testa_id JOIN off_odl o ON o.id = r.odl_id

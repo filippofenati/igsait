@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 216;
+const SCHEMA_VERSIONE = 217;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v356';
+const VERSIONE_WEB = 'v357';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -412,6 +412,7 @@ const FUNZIONI_STRADE = [
     'app_sollevamento'   => ['App IGSA lavoro: controllo degli accessori di sollevamento (QR o codice, checklist con le misure, foto)', 'app'],
     'app_documenti'      => ['App IGSA lavoro: documenti importanti (manuali, ordini di servizio, circolari…) con conferma di lettura', 'app'],
     'app_mezzi'          => ['App IGSA lavoro: mezzi e attrezzature, con i manuali d\'uso e manutenzione e i documenti', 'app'],
+    'app_off_consegne'   => ['App IGSA lavoro: consegna e ritiro dei mezzi alle officine esterne (foto guidate, dotazioni, km, firma dell\'autista, posizione)', 'app'],   // v357
     'app_officina'       => ['App IGSA lavoro: officina, ordini di lavoro della propria sede e registrazione degli interventi (ore, lavorazioni, ricambi, km, foto)', 'app'],
     'app_ferie'          => ['App IGSA lavoro: chiedere ferie e permessi (e autorizzarli, se il ruolo è nel flusso autorizzativo delle ferie)', 'app'],
     'app_pernotti'       => ['App IGSA lavoro: chiedere i pernotti per le persone (e autorizzarli, se il ruolo è nel flusso «Richieste di pernotto»)', 'app'],
@@ -435,14 +436,14 @@ const PERMESSI_DEFAULT_STRADE = [
     'amministrazione' => ['amm_nc' => 'M', 'mag_chiusura' => 'M'],
     'magazzino'     => ['str_officina' => 'L', 'app_magazzino' => 'M', 'app_inventario' => 'M', 'acq_tracciabilita' => 'L', 'str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_documenti' => 'M', 'str_anomalie' => 'M', 'str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
     // v350: officina (il meccanico entra dall'app come l'operaio; le funzioni dell'app per l'officina arrivano con la fase 2)
-    'capo_officina' => ['app_officina' => 'M', 'str_officina' => 'M', 'rda' => 'M', 'str_mezzi_doc' => 'L', 'str_eventi_mezzi' => 'M', 'str_anomalie' => 'M', 'str_gasolio' => 'L', 'str_magazzino' => 'L'],
-    'meccanico'     => ['app_officina' => 'M', 'str_officina' => 'L', 'str_anomalie' => 'L', 'app_timbratura' => 'M', 'app_anomalie' => 'M', 'app_documenti' => 'M', 'app_mezzi' => 'M'],
+    'capo_officina' => ['app_off_consegne' => 'M', 'app_officina' => 'M', 'str_officina' => 'M', 'rda' => 'M', 'str_mezzi_doc' => 'L', 'str_eventi_mezzi' => 'M', 'str_anomalie' => 'M', 'str_gasolio' => 'L', 'str_magazzino' => 'L'],
+    'meccanico'     => ['app_off_consegne' => 'M', 'app_officina' => 'M', 'str_officina' => 'L', 'str_anomalie' => 'L', 'app_timbratura' => 'M', 'app_anomalie' => 'M', 'app_documenti' => 'M', 'app_mezzi' => 'M'],
 ];
 /** Funzioni (con i permessi) di un tipo di divisione. */
 function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }
 /** Clienti usati in Facility Management (alias c): segnati per Facility o con cantieri Facility. */
 const CLI_FACILITY = "(EXISTS (SELECT 1 FROM clienti_divisioni xcd JOIN divisioni xdd ON xdd.id = xcd.divisione_id WHERE xcd.cliente_id = c.id AND xdd.codice = 'facility') OR EXISTS (SELECT 1 FROM v_cantieri_facility kx WHERE kx.cliente_id = c.id))";
-const STR_ALLEGATI = ['mag_arrivo' => 'str_magazzino', 'mag_lotto' => 'str_magazzino', 'soa_att' => 'str_contratti', 'str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni', 'str_dipdoc' => 'str_personale', 'str_ccnl' => 'str_personale', 'str_hr_rich' => 'str_selezione', 'str_hr_modello' => 'str_hr', 'str_hr_firma' => 'str_hr_autorizza', 'str_hr_lettera' => 'str_hr', 'str_prog' => 'str_programma', 'str_anomalia' => 'str_anomalie', 'sol_controllo' => 'str_sollevamento', 'vs_visita' => 'str_visite', 'vs_foto' => 'str_visite', 'vs_firma' => 'str_visite', 'cd_richiesta' => 'str_disciplinari', 'cd_pratica' => 'str_disciplinari', 'sol_doc' => 'str_sollevamento', 'str_mezzo' => 'str_anagrafiche', 'str_mezzodoc' => 'str_mezzi_doc', 'str_segn' => 'str_segnaletica', 'str_segn_img' => 'str_segnaletica', 'mz_modello' => 'str_mezzi_doc'];   // allegati della divisione stradale => funzione
+const STR_ALLEGATI = ['mag_arrivo' => 'str_magazzino', 'mag_lotto' => 'str_magazzino', 'soa_att' => 'str_contratti', 'str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni', 'str_dipdoc' => 'str_personale', 'str_ccnl' => 'str_personale', 'str_hr_rich' => 'str_selezione', 'str_hr_modello' => 'str_hr', 'str_hr_firma' => 'str_hr_autorizza', 'str_hr_lettera' => 'str_hr', 'str_prog' => 'str_programma', 'str_anomalia' => 'str_anomalie', 'sol_controllo' => 'str_sollevamento', 'vs_visita' => 'str_visite', 'vs_foto' => 'str_visite', 'vs_firma' => 'str_visite', 'off_pass' => 'str_officina', 'off_firma' => 'str_officina', 'cd_richiesta' => 'str_disciplinari', 'cd_pratica' => 'str_disciplinari', 'sol_doc' => 'str_sollevamento', 'str_mezzo' => 'str_anagrafiche', 'str_mezzodoc' => 'str_mezzi_doc', 'str_segn' => 'str_segnaletica', 'str_segn_img' => 'str_segnaletica', 'mz_modello' => 'str_mezzi_doc'];   // allegati della divisione stradale => funzione
 /** Accordi quadro, attuativi e ODL: tre tabelle separate, collegate al cantiere con tre campi (aq_id, att_id, odl_id). */
 const STR_TABELLE = ['aq' => 'str_accordi_quadro', 'att' => 'str_attuativi', 'odl' => 'str_odl'];
 const ACQ_ALLEGATI = ['str_fornitore' => 'fornitori', 'art_tecnica' => 'articoli', 'art_sicurezza' => 'articoli'];   // documenti di fornitori e articoli (tutte le divisioni)

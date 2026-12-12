@@ -72,3 +72,4 @@ label.opz input{width:22px;height:22px;flex:none;margin:0}
 .assCerchio{position:fixed;z-index:60;width:64px;height:64px;margin:-32px 0 0 -32px;border:5px solid #e8112d;border-radius:50%;pointer-events:none;animation:assP 1s infinite}
 .assCerchio span{position:absolute;top:66px;left:50%;transform:translateX(-50%);background:#e8112d;color:#fff;padding:2px 8px;border-radius:8px;white-space:nowrap;font-size:13px}
 @keyframes assP{0%{transform:scale(.85)}50%{transform:scale(1.1)}100%{transform:scale(.85)}}
+.btn.verde{background:#1d6b3f}.riga .btn.piccolo{width:auto;margin:0 0 0 6px;display:inline-block}   /* 1.37.0: consegna e ritiro in officina */
