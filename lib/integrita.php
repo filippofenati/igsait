@@ -332,6 +332,17 @@ function controlli_integrita(bool $dettagli = true): array
                 JOIN mezzi_amm x ON x.mezzo_id = m.id JOIN mezzi_classi c ON c.id = x.possesso_id WHERE p.congruente = 0 AND x.possesso_id = p.possesso_id"), fn($r) => trim($r['codice'] . ' ' . $r['targa']) . ": in Project {$r['cc']}, il testo diceva «{$r['testo']}»" . $nAz($r));
         if (colonna_esiste('off_mezzi', 'garanzia_fino'))
             $add('Officina', 'Garanzia «fino al» scritta nei dati d\'officina invece che nel documento Garanzia del mezzo', $q("SELECT o.mezzo_id id, m.azienda_id, m.codice FROM off_mezzi o JOIN mezzi m ON m.id = o.mezzo_id WHERE o.garanzia_fino IS NOT NULL"), fn($r) => $r['codice'] . $nAz($r));
+        if (tabella_esiste('off_odl')) {   // v353
+            $add('Officina', 'Ordini di lavoro di un\'officina interna con la sede diversa da quella dell\'officina', $q("SELECT o.id, h.azienda_id, h.anno, h.numero FROM off_odl o JOIN md_teste h ON h.id = o.testa_id JOIN off_officine f ON f.id = o.officina_id
+                JOIN str_magazzini g ON g.id = f.magazzino_id WHERE f.tipo = 'interna' AND NOT (h.area_id <=> g.area_id)"), fn($r) => "ODO {$r['anno']}/{$r['numero']}" . $nAz($r));
+            $add('Officina', 'Interventi d\'officina senza ordine di lavoro', $q("SELECT p.id FROM str_prestazioni p LEFT JOIN off_interventi i ON i.prestazione_id = p.id WHERE p.genere = 'officina' AND i.prestazione_id IS NULL"), fn($r) => '#' . $r['id']);
+            $add('Officina', 'Interventi su un cantiere diverso da quello dell\'officina', $q("SELECT p.id, h.azienda_id FROM off_interventi i JOIN str_prestazioni p ON p.id = i.prestazione_id JOIN md_teste h ON h.id = p.testa_id JOIN off_odl o ON o.id = i.odl_id
+                JOIN off_officine f ON f.id = o.officina_id WHERE NOT (h.cantiere_id <=> f.cantiere_id)"), fn($r) => '#' . $r['id'] . $nAz($r));
+            $add('Officina', 'Anomalie collegate a un ordine di lavoro di un altro mezzo', $q("SELECT a.id, a.azienda_id FROM str_anomalie a JOIN off_odl o ON o.id = a.odl_id WHERE NOT (a.mezzo_id <=> o.mezzo_id)"), fn($r) => '#' . $r['id'] . $nAz($r));
+            $add('Officina', 'Officine interne senza cantiere per le ore dei meccanici', $q("SELECT id, azienda_id, nome FROM off_officine WHERE tipo = 'interna' AND attivo = 1 AND cantiere_id IS NULL"), fn($r) => $r['nome'] . $nAz($r));
+            $add('Officina', 'Cantiere dell\'officina con una posizione diversa da quella dell\'officina', $q("SELECT o.id, o.azienda_id, o.nome FROM off_officine o JOIN str_magazzini g ON g.id = o.magazzino_id JOIN cantieri k ON k.id = o.cantiere_id
+                WHERE NOT (ROUND(k.latitudine, 6) <=> g.latitudine AND ROUND(k.longitudine, 6) <=> g.longitudine)"), fn($r) => $r['nome'] . $nAz($r));
+        }
         $add('Officina', 'Officine interne con il magazzino senza area (sede)', $q("SELECT o.id, o.azienda_id, o.nome FROM off_officine o JOIN str_magazzini g ON g.id = o.magazzino_id WHERE g.area_id IS NULL"), fn($r) => $r['nome'] . $nAz($r));
     }
     return $out;

@@ -103,8 +103,6 @@ function off_sequenza_errore(array $L): ?string
     usort($L, fn($a, $b) => strcmp($a['letto_il'], $b['letto_il']) ?: ((int)($a['id'] ?? PHP_INT_MAX) <=> (int)($b['id'] ?? PHP_INT_MAX)));
     $ult = ['km' => null, 'ore' => null]; $prec = null;
     foreach ($L as $r) {
-        if ($prec !== null && $prec === $r['letto_il']) return 'C\'è già una lettura alla stessa data e ora (' . off_quando($r['letto_il']) . ').';
-        $prec = $r['letto_il'];
         if ((int)$r['sostituzione']) $ult = ['km' => null, 'ore' => null];
         foreach (['km' => 'km', 'ore' => 'ore'] as $k => $n)
             if ($r[$k] !== null && $r[$k] !== '') {
@@ -130,7 +128,7 @@ function off_officine_elenco(int $az): array
 {
     $o = [];
     foreach (db()->query("SELECT o.*, m.nome mag, m.indirizzo mind, m.latitudine mlat, m.longitudine mlon, a.nome area, f.ragione_sociale forn,
-            (SELECT COUNT(*) FROM off_mezzi x WHERE x.garanzia_officina_id = o.id) n_gar
+            (SELECT COUNT(*) FROM off_mezzi x WHERE x.garanzia_officina_id = o.id) n_gar" . (colonna_esiste('off_officine', 'cantiere_id') ? ", (SELECT CONCAT(k.codice, ' ', k.descrizione) FROM cantieri k WHERE k.id = o.cantiere_id) cant, (SELECT CONCAT(c.codice, ' ', c.descrizione) FROM centri_costo c WHERE c.id = o.centro_costo_id) cdc" : '') . "
         FROM off_officine o LEFT JOIN str_magazzini m ON m.id = o.magazzino_id LEFT JOIN aree a ON a.id = m.area_id LEFT JOIN fornitori f ON f.id = o.fornitore_id
         WHERE o.azienda_id = $az ORDER BY o.tipo DESC, o.attivo DESC, o.nome") as $r) {
         $int = $r['tipo'] === 'interna';
@@ -138,7 +136,8 @@ function off_officine_elenco(int $az): array
             'area' => $r['area'] ?? '', 'fornitoreId' => $r['fornitore_id'] ? (int)$r['fornitore_id'] : null, 'fornitore' => $r['forn'] ?? '',
             'indirizzo' => $int ? (string)$r['mind'] : $r['indirizzo'], 'lat' => ($int ? $r['mlat'] : $r['latitudine']) !== null ? (float)($int ? $r['mlat'] : $r['latitudine']) : null,
             'lon' => ($int ? $r['mlon'] : $r['longitudine']) !== null ? (float)($int ? $r['mlon'] : $r['longitudine']) : null, 'raggio' => (int)$r['raggio_m'],
-            'note' => $r['note'], 'attivo' => (int)$r['attivo'], 'usi' => (int)$r['n_gar'], 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']];
+            'note' => $r['note'], 'attivo' => (int)$r['attivo'], 'usi' => (int)$r['n_gar'],
+            'cantiereId' => isset($r['cantiere_id']) ? (int)$r['cantiere_id'] : null, 'cantiere' => $r['cant'] ?? '', 'centroCostoId' => isset($r['centro_costo_id']) ? (int)$r['centro_costo_id'] : null, 'centroCosto' => $r['cdc'] ?? '', 'aggiornato' => $r['aggiornato'], 'aggiornatoDa' => $r['aggiornato_da']];
     }
     return $o;
 }
@@ -167,6 +166,9 @@ function off_api(string $a): void
             'aziende' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['nome']], $pdo->query('SELECT id, nome FROM aziende ORDER BY id')->fetchAll()),
             'titoli' => array_map(fn($c) => ['id' => (int)$c['id'], 'codice' => $c['codice'], 'descrizione' => $c['descrizione'], 'attivo' => (int)$c['attivo'], 'mezzi' => (int)$c['n'], 'manutenzioni' => (int)$c['manutenzioni_utilizzatore'],
                 'proprietario' => (int)$c['proprietario_per_mezzo'] ? 'mezzo' : ($c['proprietario_azienda_id'] ? 'a' . $c['proprietario_azienda_id'] : ($c['proprietario_fornitore_id'] ? 'f' . $c['proprietario_fornitore_id'] : ''))], $cl),
+            'cantieri' => array_map(fn($k) => ['id' => (int)$k['id'], 'nome' => $k['codice'] . ' ' . $k['descrizione'], 'areaId' => $k['area_id'] ? (int)$k['area_id'] : null],
+                $pdo->query("SELECT k.id, k.codice, k.descrizione, k.area_id FROM v_cantieri_strade k WHERE k.azienda_id = $az AND k.attivo = 1 AND (k.codice LIKE 'OFF-%' OR k.area_id IN (SELECT g.area_id FROM off_officine o JOIN str_magazzini g ON g.id = o.magazzino_id WHERE o.tipo = 'interna')) ORDER BY k.codice")->fetchAll()),
+            'centriCosto' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['codice'] . ' ' . $c['descrizione']], $pdo->query("SELECT id, codice, descrizione FROM centri_costo WHERE azienda_id = $az AND codice LIKE 'OFF%' ORDER BY codice")->fetchAll()),
             'raggio' => (int)param_strade($az, 'off_raggio'), 'modifica' => puo($u, 'str_officina', 'M') ? 1 : 0]);
 
     case 'off_officina_salva':
@@ -188,9 +190,17 @@ function off_api(string $a): void
             // posizione e indirizzo stanno sul magazzino: un solo dato
             $pdo->prepare('UPDATE str_magazzini SET indirizzo = ?, latitudine = ?, longitudine = ? WHERE id = ?')->execute([$ind, $lat, $lon, $mag]);
             $v = ['tipo' => 'interna', 'nome' => $nome, 'magazzino_id' => $mag, 'fornitore_id' => null, 'indirizzo' => '', 'latitudine' => null, 'longitudine' => null];
+            if (colonna_esiste('off_officine', 'cantiere_id')) {   // v353: cantiere delle ore dei meccanici (stessa posizione dell'officina, per la timbratura) e centro di costo
+                $k = (int)($in['cantiereId'] ?? 0) ?: null; if ($k) { $q = $pdo->prepare("SELECT 1 FROM v_cantieri_strade WHERE id = ? AND azienda_id = ?"); $q->execute([$k, $az]); if (!$q->fetch()) errore('Cantiere non valido.');
+                    $q = $pdo->prepare('SELECT id FROM off_officine WHERE cantiere_id = ? AND id <> ?'); $q->execute([$k, $id]); if ($q->fetch()) errore('Questo cantiere è già di un\'altra officina.');
+                    $pdo->prepare('UPDATE cantieri SET latitudine = ?, longitudine = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$lat, $lon, $u['username'], $k]); }
+                $c = (int)($in['centroCostoId'] ?? 0) ?: null; if ($c) della_azienda('centri_costo', $c, 'Centro di costo');
+                $v['cantiere_id'] = $k; $v['centro_costo_id'] = $c;
+            }
         } else {
             $f = (int)($in['fornitoreId'] ?? 0); della_azienda('fornitori', $f, 'Fornitore');
             $v = ['tipo' => 'esterna', 'nome' => $nome, 'magazzino_id' => null, 'fornitore_id' => $f, 'indirizzo' => $ind, 'latitudine' => $lat, 'longitudine' => $lon];
+            if (colonna_esiste('off_officine', 'cantiere_id')) { $v['cantiere_id'] = null; $v['centro_costo_id'] = null; }
         }
         $v += ['raggio_m' => $r, 'note' => $note, 'attivo' => $att];
         if ($id) $pdo->prepare('UPDATE off_officine SET ' . implode(', ', array_map(fn($k) => "$k = ?", array_keys($v))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([...array_values($v), $u['username'], $id]);
@@ -367,3 +377,367 @@ function off_frase(string $t, array $luoghi): string
 }
 /** Titolo di possesso (da Project) di un mezzo, per le schede e le stampe. */
 const OFF_SQL_TITOLO = "(SELECT c.descrizione FROM mezzi_amm xa JOIN mezzi_classi c ON c.id = xa.possesso_id WHERE xa.mezzo_id = %s)";
+
+/* ---------- v353: ordini di lavoro e interventi d'officina (fase 2) ----------
+ * Ordine di lavoro (ODO): documento del motore. Testata: data di accettazione, area = sede dell'officina che lo gestisce, oggetto = lavoro richiesto,
+ * stato (aperto, pronto, chiuso, annullato; «in lavorazione» si vede quando un ordine aperto ha interventi: non è un dato da aggiornare).
+ * off_odl: mezzo, officina (interna o esterna: il tipo si legge dall'officina), causa (elenco off_cause), mezzo fermo, motivo dell'esterna.
+ * Data prevista di ritiro: storico in off_odl_ritiro (la valida è l'ultima). Anomalie del mezzo collegate con str_anomalie.odl_id.
+ * Intervento (INT): prestazione di genere «officina» sul cantiere dell'officina interna, con le stesse righe della prestazione (persone → ore in rilevazione)
+ * e le lavorazioni codificate con le ore (off_int_lavorazioni, per il tempario). La lettura di km e ore si registra in off_letture, legata al documento. */
+const OFF_STATI_ODL = ['aperto' => 'Aperto', 'pronto' => 'Pronto per il ritiro', 'chiuso' => 'Chiuso (riconsegnato)', 'annullato' => 'Annullato'];
+const OFF_CAUSE_BASE = [['guasto', 'Guasto', 1], ['incidente', 'Incidente', 1], ['tagliando', 'Tagliando o manutenzione programmata', 0], ['revisione', 'Revisione o verifica periodica', 0],
+    ['pneumatici', 'Pneumatici', 0], ['controllo', 'Controllo', 0], ['allestimento', 'Allestimento o modifica', 0], ['altro', 'Altro', 0]];
+const OFF_CENTRI_SEDI = ['OFFICINA RAVENNA' => 'OFF001001001', 'OFFICINA ALFONSINE' => 'OFF001002001'];   // centri di costo Project delle due officine (scelta del 12/12)
+const OFF_LAVORAZIONI_BASE = [   // prima proposta (documento «Lavorazioni standard»): si correggono nella pagina Officina
+    ['MAN-TAG', 'Manutenzione programmata', 'Tagliando completo (olio motore e filtri)'],
+    ['MAN-OLM', 'Manutenzione programmata', 'Sostituzione olio motore e filtro olio'],
+    ['MAN-FAR', 'Manutenzione programmata', 'Sostituzione filtro aria'],
+    ['MAN-FCA', 'Manutenzione programmata', 'Sostituzione filtro carburante e separatore acqua'],
+    ['MAN-FAB', 'Manutenzione programmata', 'Sostituzione filtro abitacolo'],
+    ['MAN-IDR', 'Manutenzione programmata', 'Sostituzione olio e filtri impianto idraulico'],
+    ['MAN-CAM', 'Manutenzione programmata', 'Sostituzione olio cambio'],
+    ['MAN-DIF', 'Manutenzione programmata', 'Sostituzione olio differenziale e riduttori'],
+    ['MAN-REF', 'Manutenzione programmata', 'Sostituzione liquido di raffreddamento'],
+    ['MAN-ADB', 'Manutenzione programmata', 'Controllo e rabbocco AdBlue, filtro AdBlue'],
+    ['MAN-ING', 'Manutenzione programmata', 'Ingrassaggio generale'],
+    ['MAN-CIN', 'Manutenzione programmata', 'Sostituzione cinghie e tenditori'],
+    ['FRE-PAS', 'Freni', 'Sostituzione pastiglie (per asse)'],
+    ['FRE-DIS', 'Freni', 'Sostituzione dischi e pastiglie (per asse)'],
+    ['FRE-GAN', 'Freni', 'Sostituzione ganasce e tamburi (per asse)'],
+    ['FRE-PNE', 'Freni', 'Controllo e riparazione impianto frenante pneumatico (valvole, essiccatore)'],
+    ['FRE-LIQ', 'Freni', 'Sostituzione liquido freni'],
+    ['PNE-SOS', 'Pneumatici', 'Sostituzione pneumatico (per pneumatico)'],
+    ['PNE-STA', 'Pneumatici', 'Cambio stagionale (treno completo)'],
+    ['PNE-RIP', 'Pneumatici', 'Riparazione foratura'],
+    ['PNE-ALL', 'Pneumatici', 'Equilibratura e convergenza'],
+    ['PNE-CON', 'Pneumatici', 'Controllo pressione e battistrada (giro completo)'],
+    ['ELE-BAT', 'Impianto elettrico', 'Sostituzione batteria'],
+    ['ELE-ALT', 'Impianto elettrico', 'Sostituzione alternatore o motorino di avviamento'],
+    ['ELE-LUC', 'Impianto elettrico', 'Riparazione luci e segnalazioni (anche lampeggianti e frecce)'],
+    ['ELE-DIA', 'Impianto elettrico', 'Diagnosi elettronica con strumento'],
+    ['ELE-TAC', 'Impianto elettrico', 'Intervento sul tachigrafo (non la verifica periodica)'],
+    ['IDR-TUB', 'Impianto idraulico', 'Sostituzione tubo idraulico'],
+    ['IDR-CIL', 'Impianto idraulico', 'Revisione cilindro idraulico'],
+    ['IDR-POM', 'Impianto idraulico', 'Sostituzione o revisione pompa idraulica'],
+    ['MOT-DIA', 'Motore', 'Diagnosi guasto motore'],
+    ['MOT-INI', 'Motore', 'Sostituzione iniettori'],
+    ['MOT-TUR', 'Motore', 'Sostituzione turbina'],
+    ['MOT-FAP', 'Motore', 'Pulizia o rigenerazione filtro antiparticolato'],
+    ['MOT-RAD', 'Motore', 'Sostituzione radiatore o pompa acqua'],
+    ['TRA-FRI', 'Trasmissione', 'Sostituzione frizione'],
+    ['TRA-SOS', 'Sospensioni e sterzo', 'Sostituzione ammortizzatori o molle (per asse)'],
+    ['TRA-SOF', 'Sospensioni e sterzo', 'Sostituzione soffietti sospensione pneumatica'],
+    ['TRA-STE', 'Sospensioni e sterzo', 'Riparazione sterzo, testine e tiranti'],
+    ['SOT-CIN', 'Sottocarro', 'Sostituzione cingoli, rulli o ruote dentate'],
+    ['SOT-DEN', 'Sottocarro', 'Sostituzione denti e lame della benna'],
+    ['CAR-RIP', 'Carrozzeria', 'Riparazione carrozzeria o telaio'],
+    ['CAR-VET', 'Carrozzeria', 'Sostituzione cristallo o specchio'],
+    ['CAR-SAL', 'Carrozzeria', 'Saldature su telaio o attrezzatura'],
+    ['CLI-REV', 'Climatizzazione', 'Ricarica e controllo climatizzatore'],
+    ['CTR-PRE', 'Controlli', 'Controllo prima della revisione'],
+    ['CTR-SIC', 'Controlli', 'Controllo dispositivi di sicurezza (estintore, cassetta, segnaletica a bordo)'],
+    ['CTR-SOL', 'Controlli', 'Verifica periodica dell\'attrezzatura di sollevamento'],
+    ['CTR-GEN', 'Controlli', 'Controllo generale al rientro da un cantiere'],
+    ['VAR-SOC', 'Varie', 'Soccorso o intervento fuori sede'],
+    ['VAR-LAV', 'Varie', 'Lavaggio e pulizia'],
+    ['VAR-ALT', 'Varie', 'Altra lavorazione (descrizione libera)'],
+];
+
+/** Schema 213. */
+function off_353(PDO $pdo, string $T): void
+{
+    // officina interna: cantiere dove lavorano i meccanici (ore in rilevazione) e centro di costo dell'officina
+    if (!colonna_esiste('off_officine', 'cantiere_id'))
+        $pdo->exec("ALTER TABLE off_officine ADD COLUMN cantiere_id INT NULL, ADD COLUMN centro_costo_id INT NULL, ADD UNIQUE KEY uk_off_cant (cantiere_id),
+            ADD CONSTRAINT fk_off_cant FOREIGN KEY (cantiere_id) REFERENCES cantieri(id), ADD CONSTRAINT fk_off_cdc FOREIGN KEY (centro_costo_id) REFERENCES centri_costo(id),
+            ADD CONSTRAINT ck_off_interna CHECK (tipo = 'interna' OR (cantiere_id IS NULL AND centro_costo_id IS NULL))");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_cause (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(20) NOT NULL, nome VARCHAR(120) NOT NULL, fermo TINYINT(1) NOT NULL DEFAULT 0,
+        ordine SMALLINT NOT NULL DEFAULT 0, attivo TINYINT(1) NOT NULL DEFAULT 1, creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, creato_da VARCHAR(60) NOT NULL DEFAULT '', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+        UNIQUE KEY uk_offc (azienda_id, codice), CONSTRAINT fk_offc_az FOREIGN KEY (azienda_id) REFERENCES aziende(id),
+        CONSTRAINT ck_b_off_cause_fermo CHECK (fermo IN (0, 1)), CONSTRAINT ck_b_off_cause_attivo CHECK (attivo IN (0, 1))) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_lavorazioni (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, codice VARCHAR(20) NOT NULL, gruppo VARCHAR(80) NOT NULL DEFAULT '', nome VARCHAR(200) NOT NULL,
+        ore_standard DECIMAL(6,2) NULL, attivo TINYINT(1) NOT NULL DEFAULT 1, creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, creato_da VARCHAR(60) NOT NULL DEFAULT '', aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '',
+        UNIQUE KEY uk_offlav (azienda_id, codice), CONSTRAINT fk_offlav_az FOREIGN KEY (azienda_id) REFERENCES aziende(id),
+        CONSTRAINT ck_offlav_ore CHECK (ore_standard IS NULL OR ore_standard > 0), CONSTRAINT ck_b_off_lavorazioni_attivo CHECK (attivo IN (0, 1))) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_lav_categorie (lavorazione_id INT NOT NULL, categoria_id INT NOT NULL, PRIMARY KEY (lavorazione_id, categoria_id),
+        CONSTRAINT fk_offlc_l FOREIGN KEY (lavorazione_id) REFERENCES off_lavorazioni(id) ON DELETE CASCADE, CONSTRAINT fk_offlc_c FOREIGN KEY (categoria_id) REFERENCES mezzi_classi(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_odl (id INT AUTO_INCREMENT PRIMARY KEY, testa_id INT NOT NULL, mezzo_id INT NOT NULL, officina_id INT NOT NULL, causa_id INT NOT NULL,
+        fermo TINYINT(1) NOT NULL DEFAULT 0, motivo_esterna VARCHAR(255) NOT NULL DEFAULT '',
+        UNIQUE KEY uk_offodl_testa (testa_id), KEY k_offodl_mz (mezzo_id),
+        CONSTRAINT fk_offodl_testa FOREIGN KEY (testa_id) REFERENCES md_teste(id) ON DELETE CASCADE, CONSTRAINT fk_offodl_mz FOREIGN KEY (mezzo_id) REFERENCES mezzi(id),
+        CONSTRAINT fk_offodl_off FOREIGN KEY (officina_id) REFERENCES off_officine(id), CONSTRAINT fk_offodl_causa FOREIGN KEY (causa_id) REFERENCES off_cause(id),
+        CONSTRAINT ck_b_off_odl_fermo CHECK (fermo IN (0, 1))) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_odl_ritiro (id INT AUTO_INCREMENT PRIMARY KEY, odl_id INT NOT NULL, data DATE NOT NULL, motivo VARCHAR(255) NOT NULL DEFAULT '',
+        creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, creato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_offr (odl_id, id), CONSTRAINT fk_offr_odl FOREIGN KEY (odl_id) REFERENCES off_odl(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_odl_eventi (id INT AUTO_INCREMENT PRIMARY KEY, odl_id INT NOT NULL, stato VARCHAR(12) NOT NULL, nota VARCHAR(500) NOT NULL DEFAULT '',
+        creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, creato_da VARCHAR(60) NOT NULL DEFAULT '', KEY k_offe (odl_id, id), CONSTRAINT fk_offe_odl FOREIGN KEY (odl_id) REFERENCES off_odl(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_interventi (prestazione_id INT NOT NULL PRIMARY KEY, odl_id INT NOT NULL, KEY k_offi_odl (odl_id),
+        CONSTRAINT fk_offi_p FOREIGN KEY (prestazione_id) REFERENCES str_prestazioni(id) ON DELETE CASCADE, CONSTRAINT fk_offi_odl FOREIGN KEY (odl_id) REFERENCES off_odl(id)) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_int_lavorazioni (id INT AUTO_INCREMENT PRIMARY KEY, prestazione_id INT NOT NULL, lavorazione_id INT NOT NULL, ore DECIMAL(6,2) NULL, note VARCHAR(255) NOT NULL DEFAULT '',
+        ordine SMALLINT NOT NULL DEFAULT 0, UNIQUE KEY uk_offil (prestazione_id, lavorazione_id), KEY k_offil_l (lavorazione_id),
+        CONSTRAINT fk_offil_p FOREIGN KEY (prestazione_id) REFERENCES str_prestazioni(id) ON DELETE CASCADE, CONSTRAINT fk_offil_l FOREIGN KEY (lavorazione_id) REFERENCES off_lavorazioni(id),
+        CONSTRAINT ck_offil_ore CHECK (ore IS NULL OR ore > 0)) $T");
+    if (!colonna_esiste('str_anomalie', 'odl_id')) $pdo->exec('ALTER TABLE str_anomalie ADD COLUMN odl_id INT NULL, ADD KEY k_an_odl (odl_id), ADD CONSTRAINT fk_an_odl FOREIGN KEY (odl_id) REFERENCES off_odl(id)');
+    if (!colonna_esiste('off_letture', 'testa_id'))   // lettura fatta in un documento (accettazione, intervento, consegna, ritiro): il documento la porta con sé
+        $pdo->exec("ALTER TABLE off_letture ADD COLUMN testa_id INT NULL, ADD KEY k_offl_testa (testa_id), ADD CONSTRAINT fk_offl_testa FOREIGN KEY (testa_id) REFERENCES md_teste(id) ON DELETE CASCADE,
+            ADD CONSTRAINT ck_offl_doc CHECK ((fonte = 'manuale' AND testa_id IS NULL) OR (fonte <> 'manuale' AND testa_id IS NOT NULL))");
+    riorg_vista_genere($pdo, 'odl_officina');
+    if (tabella_esiste('menu_cfg')) $pdo->exec("INSERT IGNORE INTO menu_cfg (azienda_id, divisione_id, chiave, etichetta, padre, ordine, nascosta, aggiornato, aggiornato_da)
+        SELECT azienda_id, divisione_id, 'strodl', '', padre, COALESCE(ordine, 0) + 3, 0, UTC_TIMESTAMP(), 'aggiornamento' FROM menu_cfg m WHERE chiave = 'strrisorse'
+        AND NOT EXISTS (SELECT 1 FROM (SELECT azienda_id, divisione_id FROM menu_cfg WHERE chiave = 'strodl') x WHERE x.azienda_id = m.azienda_id AND x.divisione_id = m.divisione_id)");
+    // dati di partenza (modificabili nella pagina Officina): cause, lavorazioni, cantieri e centri di costo delle due officine
+    foreach ($pdo->query("SELECT DISTINCT d.azienda_id FROM divisioni d WHERE d.codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN) as $az) {
+        $ins = $pdo->prepare("INSERT IGNORE INTO off_cause (azienda_id, codice, nome, fermo, ordine, aggiornato, aggiornato_da, creato_da) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(), 'sistema (v353)', 'sistema (v353)')");
+        foreach (OFF_CAUSE_BASE as $i => [$c, $n, $f]) $ins->execute([$az, $c, $n, $f, ($i + 1) * 10]);
+        $ins = $pdo->prepare("INSERT IGNORE INTO off_lavorazioni (azienda_id, codice, gruppo, nome, aggiornato, aggiornato_da, creato_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), 'sistema (v353)', 'sistema (v353)')");
+        foreach (OFF_LAVORAZIONI_BASE as [$c, $g, $n]) $ins->execute([$az, $c, $g, $n]);
+    }
+    $cli = $pdo->prepare("SELECT id FROM clienti WHERE azienda_id = ? AND ragione_sociale = 'IGSA SRL' AND attivo = 1 ORDER BY id LIMIT 1");
+    foreach ($pdo->query("SELECT o.id, o.azienda_id, o.nome, g.area_id, a.nome area FROM off_officine o JOIN str_magazzini g ON g.id = o.magazzino_id JOIN aree a ON a.id = g.area_id WHERE o.tipo = 'interna' AND o.cantiere_id IS NULL")->fetchAll() as $o) {
+        $cdc = isset(OFF_CENTRI_SEDI[$o['area']]) ? $pdo->query("SELECT id FROM centri_costo WHERE azienda_id = {$o['azienda_id']} AND codice = " . $pdo->quote(OFF_CENTRI_SEDI[$o['area']]))->fetchColumn() : false;
+        if ($cdc) $pdo->exec("UPDATE off_officine SET centro_costo_id = $cdc WHERE id = {$o['id']}");
+        $cli->execute([$o['azienda_id']]); $c = (int)$cli->fetchColumn(); if (!$c) continue;   // senza il cliente IGSA SRL il cantiere si sceglie nella pagina Officina
+        $cod = 'OFF-' . strtoupper(preg_replace('/^officina\s+/i', '', $o['nome']));
+        $q = $pdo->prepare("SELECT k.id FROM cantieri k JOIN divisioni d ON d.id = k.divisione_id WHERE k.azienda_id = ? AND d.codice = 'strade' AND k.codice = ?"); $q->execute([$o['azienda_id'], $cod]);
+        $k = (int)$q->fetchColumn() ?: cant_scrivi(0, ['azienda_id' => (int)$o['azienda_id'], 'codice' => $cod, 'descrizione' => $o['nome'], 'cliente_id' => $c, 'area_id' => (int)$o['area_id'],
+            'note' => "Cantiere dell'officina: ore dei meccanici e interventi (v353)", 'attivo' => 1], 'strade', (int)$o['azienda_id'], 'sistema (v353)');
+        $pdo->exec("UPDATE off_officine SET cantiere_id = $k WHERE id = {$o['id']}");
+    }
+}
+
+/** Ordine di lavoro con i dati per le schede: null se non è di questa azienda. */
+function off_odl_leggi(int $id): ?array
+{
+    $o = db()->query("SELECT o.*, h.azienda_id, h.anno, h.numero, h.data, h.stato, h.area_id, h.oggetto, h.note, h.creato, h.creato_da, h.aggiornato, h.aggiornato_da,
+        m.codice mcod, m.targa, m.descrizione mdesc, f.nome off_nome, f.tipo off_tipo, f.cantiere_id off_cant, c.nome causa, a.nome area,
+        (SELECT r.data FROM off_odl_ritiro r WHERE r.odl_id = o.id ORDER BY r.id DESC LIMIT 1) ritiro,
+        (SELECT COUNT(*) FROM off_interventi i WHERE i.odl_id = o.id) n_int
+        FROM off_odl o JOIN md_teste h ON h.id = o.testa_id JOIN mezzi m ON m.id = o.mezzo_id JOIN off_officine f ON f.id = o.officina_id JOIN off_cause c ON c.id = o.causa_id LEFT JOIN aree a ON a.id = h.area_id
+        WHERE o.id = $id AND h.azienda_id = " . AZ())->fetch();
+    return $o ?: null;
+}
+function off_odl_num(array $o): string { return sprintf('ODO %d/%04d', $o['anno'], $o['numero']); }
+/** Fase che si vede: dallo stato e dagli interventi (non è un dato salvato). */
+function off_odl_fase(array $o): string { return $o['stato'] === 'aperto' && (int)$o['n_int'] ? 'in_lavorazione' : $o['stato']; }
+function off_odl_json(array $o): array
+{
+    $oggi = (new DateTimeImmutable('now', new DateTimeZone(PR_TZ)))->format('Y-m-d');
+    return ['id' => (int)$o['id'], 'numero' => off_odl_num($o), 'data' => $o['data'], 'stato' => $o['stato'], 'fase' => off_odl_fase($o), 'mezzoId' => (int)$o['mezzo_id'],
+        'mezzo' => trim($o['mcod'] . ' ' . $o['targa']), 'mezzoDesc' => $o['mdesc'], 'officinaId' => (int)$o['officina_id'], 'officina' => $o['off_nome'], 'esterna' => $o['off_tipo'] === 'esterna' ? 1 : 0,
+        'causaId' => (int)$o['causa_id'], 'causa' => $o['causa'], 'fermo' => (int)$o['fermo'], 'motivoEsterna' => $o['motivo_esterna'], 'areaId' => $o['area_id'] ? (int)$o['area_id'] : null, 'area' => $o['area'] ?? '',
+        'oggetto' => $o['oggetto'], 'note' => (string)$o['note'], 'ritiro' => $o['ritiro'], 'ritardo' => $o['ritiro'] && $o['ritiro'] < $oggi && in_array($o['stato'], ['aperto', 'pronto'], true) ? 1 : 0, 'interventi' => (int)$o['n_int']];
+}
+
+function off_api2(string $a): void
+{
+    $az = AZ(); $pdo = db();
+    switch ($a) {
+    case 'off_odl_dati':
+        $u = str_richiedi('str_officina');
+        json_out(['officine' => array_values(array_map(fn($o) => ['id' => $o['id'], 'nome' => $o['nome'], 'tipo' => $o['tipo'], 'areaId' => null, 'attivo' => $o['attivo']], off_officine_elenco($az))),
+            'sedi' => array_map(fn($r) => ['officinaId' => (int)$r['id'], 'areaId' => (int)$r['area_id'], 'nome' => $r['nome'], 'cantiere' => $r['cantiere_id'] ? 1 : 0], $pdo->query("SELECT o.id, g.area_id, o.nome, o.cantiere_id FROM off_officine o JOIN str_magazzini g ON g.id = o.magazzino_id WHERE o.azienda_id = $az AND o.tipo = 'interna' AND o.attivo = 1 ORDER BY o.nome")->fetchAll()),
+            'cause' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['nome'], 'fermo' => (int)$c['fermo']], $pdo->query("SELECT id, nome, fermo FROM off_cause WHERE azienda_id = $az AND attivo = 1 ORDER BY ordine, nome")->fetchAll()),
+            'mezzi' => array_map(fn($m) => ['id' => (int)$m['id'], 'nome' => trim($m['codice'] . ' · ' . $m['targa'] . ' · ' . $m['descrizione'], ' ·')], $pdo->query("SELECT id, codice, targa, descrizione FROM mezzi WHERE azienda_id = $az AND stato <> 'non_in_forza' ORDER BY codice")->fetchAll()),
+            'lavorazioni' => array_map(fn($l) => ['id' => (int)$l['id'], 'codice' => $l['codice'], 'nome' => $l['nome'], 'gruppo' => $l['gruppo'], 'oreStandard' => $l['ore_standard'] !== null ? (float)$l['ore_standard'] : null],
+                $pdo->query("SELECT * FROM off_lavorazioni WHERE azienda_id = $az AND attivo = 1 ORDER BY codice")->fetchAll()),
+            'persone' => array_map(fn($d) => ['id' => (int)$d['id'], 'nome' => $d['n'], 'areaId' => $d['area_id'] ? (int)$d['area_id'] : null], $pdo->query("SELECT id, CONCAT(cognome, ' ', nome) n, area_id FROM v_dipendenti_strade WHERE azienda_id = $az AND stato = 'in_forza' ORDER BY cognome, nome")->fetchAll()),
+            'stati' => OFF_STATI_ODL, 'modifica' => puo($u, 'str_officina', 'M') ? 1 : 0, 'areaUtente' => $u['ruolo'] === 'admin' ? 0 : (int)($u['area_id'] ?? 0)]);
+
+    case 'off_odl_elenco':
+        $u = str_richiedi('str_officina'); [$w, $p] = solo_area($u, 'h');
+        $st = $pdo->prepare("SELECT o.id FROM off_odl o JOIN md_teste h ON h.id = o.testa_id WHERE h.azienda_id = ? AND $w ORDER BY (h.stato IN ('chiuso', 'annullato')), h.data DESC, o.id DESC LIMIT 1000");
+        $st->execute(array_merge([$az], $p));
+        json_out(['odl' => array_map(fn($i) => off_odl_json(off_odl_leggi((int)$i)), $st->fetchAll(PDO::FETCH_COLUMN))]);
+
+    case 'off_odl':
+        $u = str_richiedi('str_officina'); $id = (int)($_GET['id'] ?? 0); $o = off_odl_leggi($id) ?? errore('Ordine di lavoro non trovato.', 404); off_area_ok($u, $o);
+        $int = $pdo->query("SELECT p.id, h.anno, h.numero, h.data, h.note, (SELECT COALESCE(SUM(r.quantita), 0) FROM v_str_prest_righe r WHERE r.prestazione_id = p.id AND r.tipo = 'personale') ore,
+            (SELECT GROUP_CONCAT(l.codice ORDER BY x.ordine SEPARATOR ', ') FROM off_int_lavorazioni x JOIN off_lavorazioni l ON l.id = x.lavorazione_id WHERE x.prestazione_id = p.id) lav
+            FROM off_interventi i JOIN str_prestazioni p ON p.id = i.prestazione_id JOIN md_teste h ON h.id = p.testa_id WHERE i.odl_id = $id ORDER BY h.data, p.id")->fetchAll();
+        $acc = $pdo->query("SELECT km, ore FROM off_letture WHERE testa_id = {$o['testa_id']} AND annullata_il IS NULL LIMIT 1")->fetch();
+        json_out(['odl' => off_odl_json($o) + ['creato' => $o['creato'], 'creatoDa' => $o['creato_da'], 'aggiornato' => $o['aggiornato'], 'aggiornatoDa' => $o['aggiornato_da'],
+                'lettura' => $acc ? ['km' => $acc['km'] !== null ? (float)$acc['km'] : null, 'ore' => $acc['ore'] !== null ? (float)$acc['ore'] : null] : null],
+            'ritiri' => array_map(fn($r) => ['data' => $r['data'], 'motivo' => $r['motivo'], 'quando' => $r['creato'], 'da' => $r['creato_da']], $pdo->query("SELECT * FROM off_odl_ritiro WHERE odl_id = $id ORDER BY id")->fetchAll()),
+            'eventi' => array_map(fn($r) => ['stato' => $r['stato'], 'nota' => $r['nota'], 'quando' => $r['creato'], 'da' => $r['creato_da']], $pdo->query("SELECT * FROM off_odl_eventi WHERE odl_id = $id ORDER BY id")->fetchAll()),
+            'anomalie' => array_map(fn($r) => ['id' => (int)$r['id'], 'descrizione' => $r['descrizione'], 'fermo' => (int)$r['fermo'], 'stato' => $r['stato'], 'creato' => $r['creato'], 'collegata' => (int)$r['odl_id'] === $id ? 1 : 0],
+                $pdo->query("SELECT id, descrizione, fermo, stato, creato, odl_id FROM str_anomalie WHERE mezzo_id = {$o['mezzo_id']} AND (odl_id = $id OR (odl_id IS NULL AND stato <> 'risolta')) ORDER BY id DESC")->fetchAll()),
+            'interventi' => array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => sprintf('INT %d/%04d', $r['anno'], $r['numero']), 'data' => $r['data'], 'ore' => (float)$r['ore'], 'lavorazioni' => (string)$r['lav'], 'note' => (string)$r['note']], $int)]);
+
+    case 'off_odl_salva':
+        $u = str_richiedi('str_officina', 'M'); $in = input(); $id = (int)($in['id'] ?? 0);
+        $mz = (int)($in['mezzoId'] ?? 0); della_azienda('mezzi', $mz, 'Mezzo');
+        $q = $pdo->prepare("SELECT o.*, g.area_id FROM off_officine o LEFT JOIN str_magazzini g ON g.id = o.magazzino_id WHERE o.id = ? AND o.azienda_id = ?"); $q->execute([(int)($in['officinaId'] ?? 0), $az]);
+        $f = $q->fetch() ?: errore('Scegli l\'officina.');
+        $cs = (int)($in['causaId'] ?? 0); $q = $pdo->prepare('SELECT id FROM off_cause WHERE id = ? AND azienda_id = ?'); $q->execute([$cs, $az]); if (!$q->fetch()) errore('Scegli la causa.');
+        $data = data_iso($in['data'] ?? '', 'Data di accettazione') ?? errore('Indica la data di accettazione.');
+        $ogg = testo($in['oggetto'] ?? '', 2000, true, 'Lavoro richiesto'); $note = testo($in['note'] ?? '', 4000, false, 'Note');
+        $mot = testo($in['motivoEsterna'] ?? '', 255, false, 'Motivo dell\'officina esterna');
+        if ($f['tipo'] === 'esterna' && $mot === '') errore('Scrivi perché il lavoro va all\'officina esterna (garanzia, attrezzatura, competenze, carico di lavoro…).');
+        if ($f['tipo'] === 'interna') { $mot = ''; $area = (int)$f['area_id']; }   // la sede è quella dell'officina interna
+        else { $area = (int)($in['areaId'] ?? 0); if (!$pdo->query("SELECT 1 FROM off_officine o JOIN str_magazzini g ON g.id = o.magazzino_id WHERE o.azienda_id = $az AND o.tipo = 'interna' AND g.area_id = $area")->fetchColumn()) errore('Indica la sede (Ravenna o Alfonsine) che segue il lavoro esterno.'); }
+        if ($u['ruolo'] !== 'admin' && $u['area_id'] && (int)$u['area_id'] !== $area) errore('Puoi gestire solo gli ordini della tua sede.', 403);
+        $rit = data_iso($in['ritiro'] ?? '', 'Data prevista di ritiro') ?? errore('Indica la data prevista di ritiro.');
+        if ($rit < $data) errore('La data prevista di ritiro non può essere prima dell\'accettazione.');
+        $motRit = testo($in['motivoRitiro'] ?? '', 255, false, 'Motivo dello spostamento');
+        $pdo->beginTransaction();
+        if ($id) {
+            $o = off_odl_leggi($id) ?? errore('Ordine di lavoro non trovato.', 404); off_area_ok($u, $o);
+            if (in_array($o['stato'], ['chiuso', 'annullato'], true)) errore('L\'ordine è ' . $o['stato'] . ': non si modifica.');
+            if ((int)$o['n_int'] && ((int)$o['mezzo_id'] !== $mz || (int)$o['officina_id'] !== (int)$f['id'])) errore('L\'ordine ha già interventi: mezzo e officina non si cambiano.');
+            gen_scrivi('odl_officina', $id, ['data' => $data, 'area_id' => $area, 'oggetto' => $ogg, 'note' => $note, 'mezzo_id' => $mz, 'officina_id' => (int)$f['id'], 'causa_id' => $cs, 'fermo' => empty($in['fermo']) ? 0 : 1, 'motivo_esterna' => $mot], $u['username']);
+            if ($o['ritiro'] !== $rit) { if ($motRit === '') errore('Hai cambiato la data prevista di ritiro: scrivi il motivo.');
+                $pdo->prepare('INSERT INTO off_odl_ritiro (odl_id, data, motivo) VALUES (?, ?, ?)')->execute([$id, $rit, $motRit]); }
+        } else {
+            $id = gen_scrivi('odl_officina', 0, ['azienda_id' => $az, 'data' => $data, 'area_id' => $area, 'oggetto' => $ogg, 'note' => $note, 'mezzo_id' => $mz, 'officina_id' => (int)$f['id'], 'causa_id' => $cs, 'fermo' => empty($in['fermo']) ? 0 : 1, 'motivo_esterna' => $mot], $u['username']);
+            $pdo->prepare('INSERT INTO off_odl_ritiro (odl_id, data, motivo) VALUES (?, ?, ?)')->execute([$id, $rit, '']);
+            $pdo->prepare("INSERT INTO off_odl_eventi (odl_id, stato, nota) VALUES (?, 'aperto', 'Accettazione')")->execute([$id]);
+        }
+        $o = off_odl_leggi($id);
+        // lettura di km e ore all'accettazione (si sostituisce quella dell'ordine)
+        if (array_key_exists('km', $in) || array_key_exists('ore', $in)) off_lettura_doc((int)$o['testa_id'], $mz, $data, 'accettazione', $in['km'] ?? '', $in['ore'] ?? '');
+        // anomalie del mezzo collegate (quelle tolte tornano libere)
+        if (isset($in['anomalie'])) {
+            $ids = array_values(array_filter(array_map('intval', (array)$in['anomalie'])));
+            $pdo->prepare('UPDATE str_anomalie SET odl_id = NULL WHERE odl_id = ?')->execute([$id]);
+            foreach ($ids as $an) { $q = $pdo->prepare("UPDATE str_anomalie SET odl_id = ?, stato = IF(stato = 'aperta', 'in_carico', stato), gestito_da = IF(gestito_da = '', ?, gestito_da), gestito_il = COALESCE(gestito_il, UTC_TIMESTAMP())
+                WHERE id = ? AND azienda_id = ? AND mezzo_id = ? AND (odl_id IS NULL OR odl_id = ?)"); $q->execute([$id, $u['username'], $an, $az, $mz, $id]); }
+        }
+        $pdo->commit();
+        registra('off_odl_salva', off_odl_num($o)); json_out(['ok' => true, 'id' => $id]);
+
+    case 'off_odl_stato':
+        $u = str_richiedi('str_officina', 'M'); $in = input(); $id = (int)($in['id'] ?? 0); $o = off_odl_leggi($id) ?? errore('Ordine di lavoro non trovato.', 404); off_area_ok($u, $o);
+        $s = (string)($in['stato'] ?? ''); $nota = testo($in['nota'] ?? '', 500, false, 'Nota');
+        $ok = ['aperto' => ['pronto', 'annullato'], 'pronto' => ['aperto', 'chiuso'], 'chiuso' => ['aperto'], 'annullato' => []][$o['stato']] ?? [];
+        if (!in_array($s, $ok, true)) errore('Passaggio di stato non ammesso (da «' . (OFF_STATI_ODL[$o['stato']] ?? $o['stato']) . '»).');
+        if ($s === 'annullato' && (int)$o['n_int']) errore('L\'ordine ha interventi: non si annulla.');
+        if (in_array($s, ['annullato'], true) && $nota === '') errore('Scrivi il motivo dell\'annullamento.');
+        if ($o['stato'] === 'chiuso' && $nota === '') errore('Per riaprire un ordine chiuso scrivi il motivo.');
+        $pdo->beginTransaction();
+        $pdo->prepare('UPDATE md_teste SET stato = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$s, $u['username'], $o['testa_id']]);
+        $pdo->prepare('INSERT INTO off_odl_eventi (odl_id, stato, nota) VALUES (?, ?, ?)')->execute([$id, $s, $nota]);
+        if ($s === 'chiuso') $pdo->prepare("UPDATE str_anomalie SET stato = 'risolta', gestito_da = ?, gestito_il = UTC_TIMESTAMP(), note_gestione = TRIM(CONCAT(COALESCE(note_gestione, ''), ' Risolta con ', ?)) WHERE odl_id = ? AND stato <> 'risolta'")->execute([$u['username'], off_odl_num($o), $id]);
+        if ($s === 'annullato') $pdo->prepare('UPDATE str_anomalie SET odl_id = NULL WHERE odl_id = ?')->execute([$id]);
+        $pdo->commit();
+        registra('off_odl_stato', off_odl_num($o) . " → $s"); json_out(['ok' => true]);
+
+    case 'off_int':
+        $u = str_richiedi('str_officina'); $id = (int)($_GET['id'] ?? 0); $x = off_int_leggi($u, $id);
+        json_out(['intervento' => $x]);
+
+    case 'off_int_salva':
+        $u = str_richiedi('str_officina', 'M'); $in = input(); $id = (int)($in['id'] ?? 0);
+        if ($id) { $x = off_int_leggi($u, $id); $odl = $x['odlId']; } else $odl = (int)($in['odlId'] ?? 0);
+        $o = off_odl_leggi($odl) ?? errore('Ordine di lavoro non trovato.', 404); off_area_ok($u, $o);
+        if (!in_array($o['stato'], ['aperto', 'pronto'], true)) errore('L\'ordine è ' . $o['stato'] . ': gli interventi non si modificano. Riaprilo se serve.');
+        if ($o['off_tipo'] !== 'interna') errore('L\'ordine è di un\'officina esterna: gli interventi si registrano solo nelle officine interne.');
+        if (!$o['off_cant']) errore('L\'officina non ha il cantiere per le ore dei meccanici: indicalo nella pagina Officina.');
+        $data = data_iso($in['data'] ?? '', 'Data dell\'intervento') ?? errore('Indica la data dell\'intervento.');
+        if ($data < $o['data']) errore('L\'intervento non può essere prima dell\'accettazione dell\'ordine (' . date('d/m/Y', strtotime($o['data'])) . ').');
+        $note = testo($in['note'] ?? '', 4000, false, 'Note');
+        $P = []; foreach ((array)($in['persone'] ?? []) as $r) { $d = (int)($r['dipendenteId'] ?? 0); if (!$d) continue; della_azienda('dipendenti', $d, 'Meccanico');
+            $h = numero_o_null(str_replace(',', '.', (string)($r['ore'] ?? '')), 'Ore', 24) ?? errore('Indica le ore di ogni meccanico.'); if ($h <= 0) errore('Le ore devono essere più di zero.');
+            if (isset($P[$d])) errore('Un meccanico è indicato due volte.'); $P[$d] = $h; }
+        if (!$P) errore('Indica almeno un meccanico con le ore.');
+        $L = []; foreach ((array)($in['lavorazioni'] ?? []) as $r) { $l = (int)($r['lavorazioneId'] ?? 0); if (!$l) continue;
+            $q = $pdo->prepare('SELECT id FROM off_lavorazioni WHERE id = ? AND azienda_id = ?'); $q->execute([$l, $az]); if (!$q->fetch()) errore('Lavorazione non valida.');
+            if (isset($L[$l])) errore('Una lavorazione è indicata due volte.');
+            $h = trim((string)($r['ore'] ?? '')) === '' ? null : numero_o_null(str_replace(',', '.', (string)$r['ore']), 'Ore della lavorazione', 999);
+            $L[$l] = ['ore' => $h ?: null, 'note' => testo($r['note'] ?? '', 255, false, 'Note della lavorazione')]; }
+        if (!$L) errore('Indica almeno una lavorazione (serve al tempario e allo storico del mezzo).');
+        $oreL = array_sum(array_map(fn($x) => (float)$x['ore'], $L)); $oreP = array_sum($P);
+        if ($oreL > 0 && abs($oreL - $oreP) > 0.01) errore('Le ore delle lavorazioni (' . off_num($oreL) . ') devono essere uguali alle ore dei meccanici (' . off_num($oreP) . '), oppure lascia vuote le ore delle lavorazioni.');
+        $pdo->beginTransaction();
+        $campi = ['cantiere_id' => (int)$o['off_cant'], 'area_id' => (int)$o['area_id'], 'data' => $data, 'note' => $note, 'descrizione' => mb_substr(off_odl_num($o) . ' · ' . trim($o['mcod'] . ' ' . $o['targa']), 0, 255)];
+        if ($id) {
+            $st = $pdo->prepare('UPDATE str_prestazioni SET versione = versione + 1 WHERE id = ? AND versione = ?'); $st->execute([$id, (int)($in['versione'] ?? 0)]);
+            if (!$st->rowCount()) { $pdo->rollBack(); errore('L\'intervento è stato modificato da un altro utente: ricarica e riprova.', 409); }
+            gen_scrivi('intervento', $id, $campi, $u['username']);
+            $pdo->prepare('DELETE FROM str_prest_righe WHERE prestazione_id = ?')->execute([$id]);   // le ore del registro vanno via con le righe
+            $pdo->prepare('DELETE FROM off_int_lavorazioni WHERE prestazione_id = ?')->execute([$id]);
+        } else {
+            $id = gen_scrivi('intervento', 0, $campi + ['azienda_id' => $az, 'anno' => (int)substr($data, 0, 4), 'genere' => 'officina'], $u['username']);
+            $pdo->prepare('INSERT INTO off_interventi (prestazione_id, odl_id) VALUES (?, ?)')->execute([$id, $odl]);
+        }
+        $ins = $pdo->prepare("INSERT INTO str_prest_righe (prestazione_id, tipo, dipendente_id, quantita, um, ordine) VALUES (?, 'personale', ?, ?, 'H', ?)");
+        $i = 0; foreach ($P as $d => $h) $ins->execute([$id, $d, $h, $i++]);
+        ore_prestazione_scrivi($id, $u['username']);   // le ore dei meccanici vanno nel registro unico (rilevazione), sul cantiere dell'officina
+        $ins = $pdo->prepare('INSERT INTO off_int_lavorazioni (prestazione_id, lavorazione_id, ore, note, ordine) VALUES (?, ?, ?, ?, ?)');
+        $i = 0; foreach ($L as $l => $x) $ins->execute([$id, $l, $x['ore'], $x['note'], $i++]);
+        $tid = (int)$pdo->query("SELECT testa_id FROM str_prestazioni WHERE id = $id")->fetchColumn();
+        if (array_key_exists('km', $in) || array_key_exists('ore', $in)) off_lettura_doc($tid, (int)$o['mezzo_id'], $data, 'intervento', $in['km'] ?? '', $in['ore'] ?? '');
+        $pdo->commit();
+        registra('off_int_salva', off_odl_num($o) . " intervento $id"); json_out(['ok' => true, 'id' => $id]);
+
+    case 'off_int_elimina':
+        $u = str_richiedi('str_officina', 'M'); $id = (int)(input()['id'] ?? 0); $x = off_int_leggi($u, $id);
+        $o = off_odl_leggi($x['odlId']); if (!in_array($o['stato'], ['aperto', 'pronto'], true)) errore('L\'ordine è ' . $o['stato'] . ': l\'intervento non si elimina.');
+        $pdo->beginTransaction();
+        $tid = (int)$pdo->query("SELECT testa_id FROM str_prestazioni WHERE id = $id")->fetchColumn();
+        $pdo->prepare('DELETE FROM off_interventi WHERE prestazione_id = ?')->execute([$id]);
+        $pdo->prepare('DELETE FROM md_teste WHERE id = ?')->execute([$tid]);   // con la testata vanno via intervento, righe, ore del registro, lavorazioni e lettura
+        $pdo->commit();
+        registra('off_int_elimina', off_odl_num($o) . " intervento $id"); json_out(['ok' => true]);
+
+    case 'off_anomalie':   // anomalie aperte del mezzo non ancora collegate a un ordine
+        str_richiedi('str_officina'); $mz = (int)($_GET['mezzo'] ?? 0); della_azienda('mezzi', $mz, 'Mezzo');
+        json_out(['anomalie' => array_map(fn($r) => ['id' => (int)$r['id'], 'descrizione' => $r['descrizione'], 'fermo' => (int)$r['fermo'], 'stato' => $r['stato'], 'creato' => $r['creato'], 'collegata' => 0],
+            $pdo->query("SELECT id, descrizione, fermo, stato, creato FROM str_anomalie WHERE mezzo_id = $mz AND odl_id IS NULL AND stato <> 'risolta' ORDER BY id DESC")->fetchAll())]);
+
+    case 'off_anag_salva':   // cause e lavorazioni (pagina Officina)
+        $u = str_richiedi('str_officina', 'M'); $in = input(); $t = (string)($in['tipo'] ?? ''); $id = (int)($in['id'] ?? 0);
+        if (!in_array($t, ['causa', 'lavorazione'], true)) errore('Tipo non valido.');
+        $tab = $t === 'causa' ? 'off_cause' : 'off_lavorazioni';
+        $v = ['codice' => mb_strtoupper(testo($in['codice'] ?? '', 20, true, 'Codice')), 'nome' => testo($in['nome'] ?? '', $t === 'causa' ? 120 : 200, true, 'Nome'), 'attivo' => empty($in['attivo']) ? 0 : 1];
+        if ($t === 'causa') { $v['codice'] = mb_strtolower($v['codice']); $v['fermo'] = empty($in['fermo']) ? 0 : 1; $v['ordine'] = (int)($in['ordine'] ?? 0); }
+        else { $v['gruppo'] = testo($in['gruppo'] ?? '', 80, false, 'Gruppo'); $h = trim((string)($in['oreStandard'] ?? '')); $v['ore_standard'] = $h === '' ? null : numero_o_null(str_replace(',', '.', $h), 'Ore standard', 999); if ($v['ore_standard'] !== null && $v['ore_standard'] <= 0) errore('Ore standard: più di zero o vuote.'); }
+        $q = $pdo->prepare("SELECT id FROM $tab WHERE azienda_id = ? AND codice = ? AND id <> ?"); $q->execute([$az, $v['codice'], $id]); if ($q->fetch()) errore('Codice già usato.');
+        if ($id) { della_azienda($tab, $id, ucfirst($t)); $pdo->prepare("UPDATE $tab SET " . implode(', ', array_map(fn($k) => "$k = ?", array_keys($v))) . ', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([...array_values($v), $u['username'], $id]); }
+        else { $pdo->prepare("INSERT INTO $tab (" . implode(', ', array_keys($v)) . ', azienda_id, aggiornato, aggiornato_da) VALUES (' . str_repeat('?, ', count($v)) . '?, UTC_TIMESTAMP(), ?)')->execute([...array_values($v), $az, $u['username']]); $id = (int)$pdo->lastInsertId(); }
+        if ($t === 'lavorazione' && isset($in['categorie'])) {
+            $pdo->prepare('DELETE FROM off_lav_categorie WHERE lavorazione_id = ?')->execute([$id]);
+            foreach (array_unique(array_map('intval', (array)$in['categorie'])) as $c) { $q = $pdo->prepare("SELECT 1 FROM mezzi_classi WHERE id = ? AND azienda_id = ? AND tipo = 'categoria'"); $q->execute([$c, $az]);
+                if ($q->fetch()) $pdo->prepare('INSERT INTO off_lav_categorie (lavorazione_id, categoria_id) VALUES (?, ?)')->execute([$id, $c]); }
+        }
+        registra('off_anag_salva', "$t {$v['codice']}"); json_out(['ok' => true, 'id' => $id]);
+
+    case 'off_anag':
+        $u = str_richiedi('str_officina');
+        $cat = []; foreach ($pdo->query('SELECT lavorazione_id, categoria_id FROM off_lav_categorie') as $r) $cat[(int)$r['lavorazione_id']][] = (int)$r['categoria_id'];
+        json_out(['cause' => array_map(fn($c) => ['id' => (int)$c['id'], 'codice' => $c['codice'], 'nome' => $c['nome'], 'fermo' => (int)$c['fermo'], 'ordine' => (int)$c['ordine'], 'attivo' => (int)$c['attivo']], $pdo->query("SELECT * FROM off_cause WHERE azienda_id = $az ORDER BY ordine, nome")->fetchAll()),
+            'lavorazioni' => array_map(fn($l) => ['id' => (int)$l['id'], 'codice' => $l['codice'], 'gruppo' => $l['gruppo'], 'nome' => $l['nome'], 'oreStandard' => $l['ore_standard'] !== null ? (float)$l['ore_standard'] : null, 'attivo' => (int)$l['attivo'], 'categorie' => $cat[(int)$l['id']] ?? [],
+                'usi' => (int)$l['usi'], 'oreMedie' => $l['media'] !== null ? round((float)$l['media'], 2) : null],
+                $pdo->query("SELECT l.*, (SELECT COUNT(*) FROM off_int_lavorazioni x WHERE x.lavorazione_id = l.id) usi, (SELECT AVG(x.ore) FROM off_int_lavorazioni x WHERE x.lavorazione_id = l.id AND x.ore IS NOT NULL) media FROM off_lavorazioni l WHERE l.azienda_id = $az ORDER BY l.codice")->fetchAll()),
+            'categorie' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => $c['codice'] . ' ' . $c['descrizione']], $pdo->query("SELECT id, codice, descrizione FROM mezzi_classi WHERE azienda_id = $az AND tipo = 'categoria' AND attivo = 1 ORDER BY codice")->fetchAll()),
+            'modifica' => puo($u, 'str_officina', 'M') ? 1 : 0]);
+    }
+    errore('Azione sconosciuta.');
+}
+function off_area_ok(array $u, array $o): void { if ($u['ruolo'] !== 'admin' && $u['area_id'] && (int)$u['area_id'] !== (int)$o['area_id']) errore('Ordine di lavoro di un\'altra sede.', 403); }
+/** Intervento: dati per la scheda (con il controllo della sede). */
+function off_int_leggi(array $u, int $id): array
+{
+    $p = db()->query("SELECT p.id, p.versione, h.anno, h.numero, h.data, h.note, h.azienda_id, i.odl_id, p.testa_id FROM str_prestazioni p JOIN md_teste h ON h.id = p.testa_id JOIN off_interventi i ON i.prestazione_id = p.id WHERE p.id = $id AND p.genere = 'officina'")->fetch();
+    if (!$p || (int)$p['azienda_id'] !== AZ()) errore('Intervento non trovato.', 404);
+    $o = off_odl_leggi((int)$p['odl_id']); off_area_ok($u, $o);
+    $l = db()->query("SELECT km, ore FROM off_letture WHERE testa_id = {$p['testa_id']} AND annullata_il IS NULL LIMIT 1")->fetch();
+    return ['id' => (int)$p['id'], 'numero' => sprintf('INT %d/%04d', $p['anno'], $p['numero']), 'versione' => (int)$p['versione'], 'odlId' => (int)$p['odl_id'], 'data' => $p['data'], 'note' => (string)$p['note'],
+        'persone' => array_map(fn($r) => ['dipendenteId' => (int)$r['dipendente_id'], 'ore' => (float)$r['quantita']], db()->query("SELECT dipendente_id, quantita FROM v_str_prest_righe WHERE prestazione_id = $id AND tipo = 'personale' ORDER BY ordine, id")->fetchAll()),
+        'lavorazioni' => array_map(fn($r) => ['lavorazioneId' => (int)$r['lavorazione_id'], 'ore' => $r['ore'] !== null ? (float)$r['ore'] : null, 'note' => $r['note']], db()->query("SELECT * FROM off_int_lavorazioni WHERE prestazione_id = $id ORDER BY ordine, id")->fetchAll()),
+        'km' => $l && $l['km'] !== null ? (float)$l['km'] : null, 'oreMotore' => $l && $l['ore'] !== null ? (float)$l['ore'] : null];
+}
+/** Lettura di km e ore fatta in un documento: sostituisce quella già legata al documento; la sequenza del mezzo deve tornare. */
+function off_lettura_doc(int $testa, int $mz, string $data, string $fonte, $km, $ore): void
+{
+    $v = function ($s, $n, $max) { $s = str_replace(['.', ','], ['', '.'], trim((string)$s)); if ($s === '') return null; if (!is_numeric($s) || (float)$s < 0 || (float)$s > $max) errore("$n non valido."); return round((float)$s, 1); };
+    $km = $v($km, 'Km', 99999999); $ore = $v($ore, 'Ore motore', 9999999);
+    $pdo = db(); $pdo->query("SELECT id FROM mezzi WHERE id = $mz FOR UPDATE");
+    $pdo->prepare('DELETE FROM off_letture WHERE testa_id = ?')->execute([$testa]);
+    if ($km === null && $ore === null) return;
+    $quando = off_utc($data, $fonte === 'accettazione' ? '08:00' : '12:00');   // stesso giorno: prima l'accettazione, poi gli interventi
+    $L = $pdo->query("SELECT id, letto_il, km, ore, sostituzione FROM off_letture WHERE mezzo_id = $mz AND annullata_il IS NULL")->fetchAll();
+    $L[] = ['id' => null, 'letto_il' => $quando, 'km' => $km, 'ore' => $ore, 'sostituzione' => 0];
+    if ($e = off_sequenza_errore($L)) errore($e);
+    $pdo->prepare('INSERT INTO off_letture (azienda_id, mezzo_id, letto_il, km, ore, fonte, testa_id) VALUES (?, ?, ?, ?, ?, ?, ?)')->execute([AZ(), $mz, $quando, $km, $ore, $fonte, $testa]);
+}

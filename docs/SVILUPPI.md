@@ -6,6 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v353 — 12/12/2026 — Ordini di lavoro e interventi d'officina (schema 213)
+
+- lib/riorganizza.php: generi `odl_officina` (ODO, `off_odl`) e `intervento` (INT, `str_prestazioni` genere officina, senza estensione stradale).
+- lib/officina.php `off_353`: tabelle, cause e lavorazioni di partenza (`OFF_CAUSE_BASE`, `OFF_LAVORAZIONI_BASE`), cantieri delle officine con `cant_scrivi` e centri di costo (`OFF_CENTRI_SEDI`), voce di menu `strodl`. API `off_api2`: `off_odl_dati`, `off_odl_elenco`, `off_odl`, `off_odl_salva` (storico del ritiro, anomalie, lettura di accettazione), `off_odl_stato` (passaggi ammessi, eventi, anomalie risolte alla chiusura), `off_int`, `off_int_salva` (righe del personale → `ore_prestazione_scrivi`, lavorazioni, lettura, controllo di versione), `off_int_elimina`, `off_anomalie`, `off_anag`, `off_anag_salva`. `off_lettura_doc`, `off_area_ok`, `off_odl_fase` (fase calcolata). `off_officina_salva`: cantiere (stessa posizione dell'officina) e centro di costo.
+- api.php: elenco e spostamento delle prestazioni solo `genere = 'strada'`; `str_prestazione_visibile` rifiuta gli interventi.
+- lib/integrita.php: 6 controlli «Officina» (sede dell'ordine, intervento senza ordine, cantiere dell'intervento, anomalie di un altro mezzo, officina senza cantiere, posizione del cantiere).
+- assets/app.js, index.html: pagina `strodl` (`odlApri`, elenco, scheda, modulo dell'ordine, modulo dell'intervento), cause e lavorazioni nella pagina Officina (`offAnagCarica`).
+- Provato in locale: ordine con anomalia e lettura, spostamento del ritiro senza e con motivo, intervento con ore non coerenti, km più bassi, intervento valido (ore in rilevazione sul cantiere dell'officina), modifica con versione, prestazione stradale sull'intervento rifiutata, passaggi di stato non ammessi, chiusura (anomalia risolta), riapertura con motivo, eliminazione dell'intervento, cause e lavorazioni, controlli di integrità; interfaccia completa.
+
 ### v352 — 12/12/2026 — Prestazione comune a stradale e officina (schema 212)
 
 - lib/prestazioni.php `pr_352`: colonne stradali spostate da `str_prestazioni` a `str_prest_strade` con la definizione presa da SHOW CREATE TABLE, chiavi esterne (stessa regola) e CHECK ricreati, copia con controllo dei conteggi e di ogni colonna (`<=>`), poi DROP; `str_prestazioni.genere` con CHECK; `pr_strada()`.

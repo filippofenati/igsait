@@ -2,6 +2,19 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v353 — 12/12/2026 — Officina, fase 2: ordini di lavoro e interventi
+
+- Nuova pagina **Mezzi e logistica › Officina: ordini di lavoro**: elenco con filtri (da chiudere, sede, ritiro in ritardo, ricerca), scheda dell'ordine e degli interventi.
+- **Ordine di lavoro** (ODO, numerato per anno):
+  - mezzo, officina (interna o esterna, in questo caso con il motivo e la sede che lo segue), causa, mezzo fermo, data di accettazione con km e ore, lavoro richiesto;
+  - data prevista di ritiro obbligatoria; per spostarla serve il motivo, e gli spostamenti restano nello storico;
+  - si collegano le anomalie aperte del mezzo, che passano «in lavorazione»; alla chiusura dell'ordine diventano «risolte».
+- **Stati dell'ordine:** aperto, pronto per il ritiro, chiuso (riconsegnato), annullato. Si annulla solo senza interventi e con il motivo; un ordine chiuso si riapre solo con il motivo. «In lavorazione» si vede quando un ordine aperto ha interventi.
+- **Intervento** (INT): data, meccanici con le ore, lavorazioni codificate con le ore (il totale deve tornare con le ore dei meccanici, oppure si lasciano vuote), km e ore del mezzo, note. Le ore dei meccanici vanno in rilevazione ore sul cantiere dell'officina.
+- **Cantieri e centri di costo:** creati i cantieri «Officina Ravenna» e «Officina Alfonsine» (committente IGSA SRL), collegati ai centri di costo Project OFF001001001 e OFF001002001.
+- **Pagina Officina:** cause degli ordini e 52 lavorazioni standard modificabili, con le ore standard, la media reale e le categorie di mezzi a cui si applicano.
+- **Controlli:** km e ore dei documenti entrano nella sequenza delle letture (una lettura più bassa viene rifiutata); i documenti prestazione stradali non mostrano e non aprono gli interventi d'officina; 6 nuovi controlli di integrità per l'officina.
+
 ## v352 — 12/12/2026 — Prestazioni pronte anche per l'officina
 
 - Nessun cambiamento visibile: il documento prestazione funziona come prima (gestionale e app).

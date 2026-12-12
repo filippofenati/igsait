@@ -240,7 +240,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 209) totp_tabelle($pdo, $T);   // v349: secondo fattore con app di autenticazione, codici di emergenza
     if ($v < 210) off_tabelle($pdo, $T);
     if ($v < 211) off_351($pdo, $T);
-    if ($v < 212) pr_352($pdo, $T);   // v352: prestazione comune a stradale e officina (genere), dati propri dello stradale in str_prest_strade   // v351: titolo di possesso solo da Project (tolti mezzi.proprieta e mezzi_gasolio.titolo_possesso, copiati in conv_*), REN noleggi, revisione sospesa, manutenzioni sul titolo, garanzia dal documento   // v350: officina, fase 1 (officine interne ed esterne, proprietario sul titolo di possesso, garanzie, letture di km e ore)
+    if ($v < 212) pr_352($pdo, $T);
+    if ($v < 213) off_353($pdo, $T);   // v353: officina, ordini di lavoro e interventi (cause, lavorazioni, storico del ritiro, eventi, anomalie collegate, letture nei documenti, cantieri e centri di costo delle officine)   // v352: prestazione comune a stradale e officina (genere), dati propri dello stradale in str_prest_strade   // v351: titolo di possesso solo da Project (tolti mezzi.proprieta e mezzi_gasolio.titolo_possesso, copiati in conv_*), REN noleggi, revisione sospesa, manutenzioni sul titolo, garanzia dal documento   // v350: officina, fase 1 (officine interne ed esterne, proprietario sul titolo di possesso, garanzie, letture di km e ore)
     if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino
@@ -286,6 +287,14 @@ const DOC_GENERI = [
     'prestazione' => ['tab' => 'str_prestazioni', 'codice' => 'PRE', 'nome' => 'Documento prestazione', 'div' => 'strade', 'data' => 'data', 'ora' => false, 'predef' => ['stato' => 'registrata'],
         'est' => ['str_prest_strade', 'prestazione_id'],   // v352: dati propri dello stradale (meteo, autostrada e progressive, SIV, furgone) in una tabella collegata
         'base' => ['azienda_id' => 'azienda_id', 'anno' => 'anno', 'numero' => 'numero', 'cantiere_id' => 'cantiere_id', 'caposquadra_id' => 'caposquadra_id', 'note' => 'note',
+                   'creato' => 'creato', 'creato_da' => 'creato_da', 'aggiornato' => 'aggiornato', 'aggiornato_da' => 'aggiornato_da']],
+    // v353: officina. Ordine di lavoro (testata: data di accettazione, area = sede, oggetto = lavoro richiesto, stato) con i dati in off_odl;
+    // intervento = prestazione di genere «officina» (stesse righe e stessa rilevazione ore della prestazione stradale), sul cantiere dell'officina
+    'odl_officina' => ['tab' => 'off_odl', 'codice' => 'ODO', 'nome' => "Ordine di lavoro d'officina", 'div' => 'strade', 'data' => 'data', 'ora' => false, 'predef' => ['stato' => 'aperto'],
+        'base' => ['azienda_id' => 'azienda_id', 'anno' => 'anno', 'numero' => 'numero', 'stato' => 'stato', 'area_id' => 'area_id', 'oggetto' => 'oggetto', 'note' => 'note',
+                   'creato' => 'creato', 'creato_da' => 'creato_da', 'aggiornato' => 'aggiornato', 'aggiornato_da' => 'aggiornato_da']],
+    'intervento' => ['tab' => 'str_prestazioni', 'codice' => 'INT', 'nome' => "Intervento d'officina", 'div' => 'strade', 'data' => 'data', 'ora' => false, 'predef' => ['stato' => 'registrato'],
+        'base' => ['azienda_id' => 'azienda_id', 'anno' => 'anno', 'numero' => 'numero', 'cantiere_id' => 'cantiere_id', 'area_id' => 'area_id', 'note' => 'note',
                    'creato' => 'creato', 'creato_da' => 'creato_da', 'aggiornato' => 'aggiornato', 'aggiornato_da' => 'aggiornato_da']],
     // programmazione della squadra (v115): il numero della squadra nel giorno resta nella sua tabella; anno e numero del documento si leggono come doc_anno e doc_numero
     'programmazione' => ['tab' => 'str_prog_squadre', 'codice' => 'PRG', 'nome' => 'Programmazione della squadra', 'div' => 'strade', 'data' => 'data', 'ora' => false, 'predef' => ['stato' => 'bozza'],

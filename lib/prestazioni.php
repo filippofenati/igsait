@@ -243,7 +243,7 @@ function pr_sposta_dati(array $u, int $id): array
 function pr_sposta_dest(array $u, int $id, string $q, ?string $data): array
 {
     $p = str_prestazione_visibile($u, $id); [$w, $par] = solo_area($u, 'k');
-    $W = ['p.azienda_id = ?', 'p.id <> ?', $w]; $P = array_merge([AZ(), $id], $par);
+    $W = ['p.azienda_id = ?', 'p.id <> ?', $w, "p.genere = 'strada'"]; $P = array_merge([AZ(), $id], $par);
     if ($data) { $W[] = 'p.data = ?'; $P[] = $data; }
     if ($q !== '') { $W[] = "(k.codice LIKE ? OR k.descrizione LIKE ? OR CONCAT('P', p.anno, '/', LPAD(p.numero, 4, '0')) LIKE ?)"; array_push($P, "%$q%", "%$q%", "%$q%"); }
     elseif (!$data) { $W[] = 'p.cantiere_id = ?'; $P[] = $p['cantiere_id']; }
