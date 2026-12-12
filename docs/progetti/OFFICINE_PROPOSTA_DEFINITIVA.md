@@ -357,3 +357,44 @@ Alla fine delle fasi dell'officina si rivede tutto il programma, tabella per tab
 Per ogni caso si propone la correzione; le anagrafiche si toccano solo con il tuo OK. L'integrità del dato viene prima di tutto.
 
 Già annotato per la revisione: le scadenze della scheda del mezzo (bollo, revisione, assicurazione, tachigrafo, leasing) sono copiate dai documenti e si aggiornano solo in avanti. Se un documento si corregge all'indietro, la scheda resta sbagliata.
+
+## Fase 2: progetto tecnico (da confermare)
+
+**Che cosa ho trovato nel codice.** Le prestazioni sono già documenti del motore dei documenti. La testata è comune a tutti i documenti (data, stato, area, cantiere, numero). Meteo, chilometriche e SIV stanno già in una tabella collegata solo allo stradale. Lo spostamento del meteo fuori dalla testata quindi non serve: è già così.
+
+Il punto vero è un altro: le righe della prestazione (persone, mezzi, materiali) sono agganciate alla parte stradale, non alla testata. È da queste righe che nascono le ore in rilevazione e i costi.
+
+**Ordine di lavoro d'officina:**
+
+- è un nuovo tipo di documento del motore, numerato per anno, con l'area (la sede) nella testata;
+- la parte d'officina contiene: mezzo, officina (interna o esterna), causa (guasto, incidente, tagliando, revisione…, elenco a parametro), mezzo fermo sì/no, motivo se va all'esterno;
+- la data prevista di ritiro ha lo storico degli spostamenti;
+- la lettura dei km e delle ore all'accettazione va nelle letture, collegata al documento;
+- le anomalie dei mezzi si collegano all'ordine («Apri ordine di lavoro» dall'anomalia).
+
+**Interventi:**
+
+- è una prestazione di tipo officina, legata all'ordine di lavoro;
+- contiene le lavorazioni codificate, le ore dei meccanici, i ricambi dal magazzino della sede, le foto e la lettura dei km.
+
+**Ore dei meccanici:** la rilevazione ore vuole sempre un cantiere. Ogni sede ha quindi il suo cantiere «Officina Ravenna» e «Officina Alfonsine», dove i meccanici timbrano e lavorano. Il costo delle ore e dei ricambi di ogni intervento va sul mezzo, i costi generali sul centro dell'officina.
+
+**App del meccanico:**
+
+- vede gli ordini aperti della sua sede;
+- registra l'intervento: lavorazioni, ore, ricambi, foto, km e ore motore;
+- funziona anche senza rete.
+
+L'officina esterna (preventivi, autorizzazione, consegna e ritiro con foto, controllo della posizione) è la fase 3, insieme agli acquisti.
+
+**Le tue scelte:** righe uniche per tutte le prestazioni, un cantiere per sede collegato ai centri di costo di Project, Romagnano, Busto e Fiesso solo depositi.
+
+**Rilasciato il 12/12:**
+
+- **v352:** la prestazione è comune a stradale e officina. I dati stradali sono in una tabella collegata, mentre le righe restano sulla prestazione. Per chi usa lo stradale non cambia nulla.
+- **v353:** ordini di lavoro e interventi. Comprendono la causa, il mezzo fermo, la data di ritiro con lo storico e le anomalie collegate. Le ore dei meccanici vanno in rilevazione sui cantieri OFF-RAVENNA e OFF-ALFONSINE, le lavorazioni sono registrate con le loro ore, i km e le ore del mezzo entrano nelle letture. Cause e lavorazioni si modificano nella pagina Officina.
+
+**Prossimi passi della fase 2:**
+
+- ricambi negli interventi, scaricati dal magazzino della sede con il costo sul mezzo;
+- app del meccanico.
