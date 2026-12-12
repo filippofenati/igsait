@@ -591,6 +591,25 @@ function off_api2(string $a): void
         $u = str_richiedi('str_officina', 'M'); $in = json_decode((string)($_POST['dati'] ?? ''), true); if (!is_array($in)) errore('Dati non validi.');
         json_out(['ok' => true] + off_pass_scrivi($u, $in, $_FILES, 'gestionale'));
 
+    case 'off_manut':   // v358: mezzi in manutenzione (posizione, ritiro, attese e solleciti)
+        $u = str_richiedi('str_officina'); $area = $u['ruolo'] === 'admin' ? null : ((int)($u['area_id'] ?? 0) ?: null);
+        $L = array_map(fn($x) => $x['json'], off_manutenzione($az, null, $area));
+        $C = off_soll_cfg($az); $RN = ruoli_div((int)(divisione_corrente()['id'] ?? 0));
+        json_out(['odl' => $L, 'officine' => array_map(fn($f) => ['id' => (int)$f['id'], 'nome' => $f['nome'], 'tipo' => $f['tipo'], 'lat' => $f['lat'] !== null ? (float)$f['lat'] : null, 'lon' => $f['lon'] !== null ? (float)$f['lon'] : null, 'raggio' => (int)$f['raggio_m']],
+                $pdo->query("SELECT o.id, o.nome, o.tipo, o.raggio_m, COALESCE(g.latitudine, o.latitudine) lat, COALESCE(g.longitudine, o.longitudine) lon FROM off_officine o LEFT JOIN str_magazzini g ON g.id = o.magazzino_id WHERE o.azienda_id = $az AND o.attivo = 1 ORDER BY o.tipo, o.nome")->fetchAll()),
+            'passi' => array_map(fn($p, $k) => ['codice' => $k, 'nome' => $p[0], 'giorni' => $p[1], 'livelli' => array_map(fn($l, $c) => ['livello' => $l] + $c + ['ruoliNomi' => array_map(fn($r) => $RN[$r] ?? $r, $c['ruoli'])], array_keys($C[$k] ?? []), $C[$k] ?? [])], OFF_SOLL_PASSI, array_keys(OFF_SOLL_PASSI)),
+            'ruoli' => $RN, 'parametri' => ['provaKm' => (int)param_strade($az, 'off_prova_km'), 'gpsOre' => (int)param_strade($az, 'off_gps_ore')], 'modifica' => puo($u, 'str_officina', 'M') ? 1 : 0]);
+
+    case 'off_soll_salva':   // livello di sollecito: giorni, canale, attivo, ruoli
+        $u = str_richiedi('str_officina', 'M'); $in = input(); $id = (int)($in['id'] ?? 0); della_azienda('off_solleciti', $id, 'Sollecito');
+        $g = (int)($in['giorni'] ?? -1); if ($g < 0 || $g > 365) errore('Giorni tra 0 e 365.');
+        $can = in_array($in['canale'] ?? '', ['gestionale', 'email'], true) ? $in['canale'] : errore('Canale non valido.');
+        $RN = ruoli_div((int)(divisione_corrente()['id'] ?? 0)); $R = array_values(array_unique(array_filter((array)($in['ruoli'] ?? []), fn($r) => isset($RN[$r])))); if (!$R) errore('Indica almeno un ruolo.');
+        $pdo->beginTransaction();
+        $pdo->prepare('UPDATE off_solleciti SET giorni = ?, canale = ?, attivo = ?, aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?')->execute([$g, $can, empty($in['attivo']) ? 0 : 1, $u['username'], $id]);
+        $pdo->prepare('DELETE FROM off_sollecito_ruoli WHERE sollecito_id = ?')->execute([$id]); foreach ($R as $r) $pdo->prepare('INSERT INTO off_sollecito_ruoli (sollecito_id, ruolo) VALUES (?, ?)')->execute([$id, $r]);
+        $pdo->commit(); registra('off_soll_salva', "sollecito $id"); json_out(['ok' => true]);
+
     case 'off_pass_annulla':
         $u = str_richiedi('str_officina', 'M'); $in = input(); off_pass_annulla($u, (int)($in['id'] ?? 0), testo($in['motivo'] ?? '', 255, false, 'Motivo')); json_out(['ok' => true]);
 
@@ -629,6 +648,8 @@ function off_api2(string $a): void
             if ($o['ritiro'] !== $rit) { if ($motRit === '') errore('Hai cambiato la data prevista di ritiro: scrivi il motivo.');
                 $pdo->prepare('INSERT INTO off_odl_ritiro (odl_id, data, motivo) VALUES (?, ?, ?)')->execute([$id, $rit, $motRit]); }
         } else {
+            $q = $pdo->prepare("SELECT h.anno, h.numero FROM off_odl o JOIN md_teste h ON h.id = o.testa_id WHERE o.mezzo_id = ? AND h.stato IN ('aperto', 'pronto') LIMIT 1"); $q->execute([$mz]);   // v358: un solo ordine aperto per mezzo
+            if ($x = $q->fetch()) { $pdo->rollBack(); errore('Il mezzo ha già un ordine di lavoro aperto (' . off_odl_num($x) . '): aggiungi il lavoro a quello.'); }
             $id = gen_scrivi('odl_officina', 0, ['azienda_id' => $az, 'data' => $data, 'area_id' => $area, 'oggetto' => $ogg, 'note' => $note, 'mezzo_id' => $mz, 'officina_id' => (int)$f['id'], 'causa_id' => $cs, 'fermo' => empty($in['fermo']) ? 0 : 1, 'motivo_esterna' => $mot], $u['username']);
             $pdo->prepare('INSERT INTO off_odl_ritiro (odl_id, data, motivo) VALUES (?, ?, ?)')->execute([$id, $rit, '']);
             $pdo->prepare("INSERT INTO off_odl_eventi (odl_id, stato, nota) VALUES (?, 'aperto', 'Accettazione')")->execute([$id]);
@@ -1313,4 +1334,145 @@ function off_app_pass(array $d, array $F): array
     $pdo->prepare("INSERT INTO app_invii (uuid, tipo, ref_id, dipendente_id, ricevuto) VALUES (?, 'off_pass', ?, ?, UTC_TIMESTAMP())")->execute([$uuid, $r['id'], (int)$d['id']]);
     $pdo->commit();
     return $r;
+}
+
+/* ===== v358 (schema 218): mezzi in manutenzione (posizione e ritiro) e solleciti a livelli =====
+ * Posizione: ultima posizione nota del localizzatore (rec_mezzi, aggiornata dal giro di Record già attivo; qui nessuna chiamata esterna) confrontata con il luogo
+ * dove il mezzo dovrebbe essere: officina interna (posizione del suo magazzino) o esterna dopo la consegna e prima del ritiro. Esiti calcolati, non salvati.
+ * Solleciti: per ogni passo un livello con i giorni, i ruoli destinatari (off_sollecito_ruoli) e il canale; gli invii fatti in off_solleciti_invii
+ * (un invio per ordine, passo, livello e riferimento: se la data prevista cambia o la RdA ricomincia, si riparte). Giro giornaliero dal cron. */
+const OFF_SOLL_PASSI = [
+    'ritiro_preavviso' => ['Ritiro previsto a breve', 'giorni prima della data prevista di ritiro'],
+    'ritiro_preavviso_est' => ['Ritiro previsto a breve (officina esterna: chi organizza il ritiro)', 'giorni prima della data prevista di ritiro'],
+    'ritiro_ritardo' => ['Data prevista di ritiro superata', 'giorni dopo la data prevista di ritiro'],
+    'prev_mancante' => ['Preventivi chiesti, nessuno arrivato', 'giorni da quando la richiesta è arrivata agli acquisti'],
+    'prev_confronto' => ['Preventivi arrivati, autorizzazione non chiesta', 'giorni da quando la richiesta è arrivata agli acquisti'],
+    'autorizzazione' => ['In autorizzazione, nessuna decisione', 'giorni dalla richiesta di autorizzazione'],
+    'ordine' => ['Autorizzato, ordine all\'officina non confermato', 'giorni dall\'autorizzazione'],
+];
+// tabella dei solleciti approvata il 12/12 (livelli e ruoli); i giorni sono la proposta di partenza, da confermare nella pagina Officina
+const OFF_SOLL_BASE = [
+    ['ritiro_preavviso', 1, 7, ['capo_officina']], ['ritiro_preavviso_est', 1, 7, ['acquisti']],
+    ['ritiro_ritardo', 1, 1, ['capo_officina']], ['ritiro_ritardo', 2, 8, ['direzione']],
+    ['prev_mancante', 1, 3, ['acquisti']], ['prev_mancante', 2, 5, ['capo_officina']], ['prev_mancante', 3, 7, ['direzione']],
+    ['prev_confronto', 1, 3, ['capo_officina']], ['prev_confronto', 2, 5, ['acquisti']], ['prev_confronto', 3, 7, ['direzione']],
+    ['autorizzazione', 1, 2, ['titolare']], ['autorizzazione', 2, 4, ['direzione']],
+    ['ordine', 1, 2, ['acquisti']], ['ordine', 2, 4, ['capo_officina']], ['ordine', 3, 6, ['direzione']],
+];
+function off_358(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_solleciti (id INT AUTO_INCREMENT PRIMARY KEY, azienda_id INT NOT NULL, passo VARCHAR(24) NOT NULL, livello TINYINT NOT NULL, giorni SMALLINT NOT NULL,
+        canale VARCHAR(10) NOT NULL DEFAULT 'gestionale', attivo TINYINT(1) NOT NULL DEFAULT 1, creato DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, creato_da VARCHAR(60) NOT NULL DEFAULT '',
+        aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', UNIQUE KEY uk_offs_pl (azienda_id, passo, livello), CONSTRAINT fk_offsl_az FOREIGN KEY (azienda_id) REFERENCES aziende(id),
+        CONSTRAINT ck_offsl_passo CHECK (passo IN ('" . implode("', '", array_keys(OFF_SOLL_PASSI)) . "')), CONSTRAINT ck_offsl_liv CHECK (livello BETWEEN 1 AND 3), CONSTRAINT ck_offsl_gg CHECK (giorni BETWEEN 0 AND 365),
+        CONSTRAINT ck_offsl_canale CHECK (canale IN ('gestionale', 'email')), CONSTRAINT ck_b_off_solleciti_attivo CHECK (attivo IN (0, 1))) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_sollecito_ruoli (sollecito_id INT NOT NULL, ruolo VARCHAR(30) NOT NULL, PRIMARY KEY (sollecito_id, ruolo),
+        CONSTRAINT fk_offsr_s FOREIGN KEY (sollecito_id) REFERENCES off_solleciti(id) ON DELETE CASCADE) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_solleciti_invii (id INT AUTO_INCREMENT PRIMARY KEY, odl_id INT NOT NULL, passo VARCHAR(24) NOT NULL, livello TINYINT NOT NULL, riferimento VARCHAR(40) NOT NULL,
+        inviato DATETIME NOT NULL, destinatari SMALLINT NOT NULL DEFAULT 0, UNIQUE KEY uk_offsi (odl_id, passo, livello, riferimento), CONSTRAINT fk_offsi_odl FOREIGN KEY (odl_id) REFERENCES off_odl(id)) $T");
+    $ins = $pdo->prepare("INSERT IGNORE INTO off_solleciti (azienda_id, passo, livello, giorni, aggiornato, aggiornato_da, creato_da) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(), 'sistema (v358)', 'sistema (v358)')");
+    $insR = $pdo->prepare('INSERT IGNORE INTO off_sollecito_ruoli (sollecito_id, ruolo) VALUES (?, ?)');
+    foreach ($pdo->query("SELECT DISTINCT azienda_id FROM divisioni WHERE codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN) as $az) foreach (OFF_SOLL_BASE as [$p, $l, $g, $R]) {
+        $ins->execute([$az, $p, $l, $g]); if (!$ins->rowCount()) continue; $id = (int)$pdo->lastInsertId(); foreach ($R as $r) $insR->execute([$id, $r]); }
+    if (tabella_esiste('menu_cfg')) $pdo->exec("INSERT IGNORE INTO menu_cfg (azienda_id, divisione_id, chiave, etichetta, padre, ordine, nascosta, aggiornato, aggiornato_da)
+        SELECT azienda_id, divisione_id, 'strmanut', '', padre, COALESCE(ordine, 0) + 1, 0, UTC_TIMESTAMP(), 'aggiornamento' FROM menu_cfg m WHERE chiave = 'strodl'
+        AND NOT EXISTS (SELECT 1 FROM (SELECT azienda_id, divisione_id FROM menu_cfg WHERE chiave = 'strmanut') x WHERE x.azienda_id = m.azienda_id AND x.divisione_id = m.divisione_id)");
+}
+/** Configurazione dei solleciti: [passo => [livello => [id, giorni, canale, attivo, ruoli[]]]]. */
+function off_soll_cfg(int $az): array
+{
+    $C = []; $R = [];
+    foreach (db()->query("SELECT r.sollecito_id, r.ruolo FROM off_sollecito_ruoli r JOIN off_solleciti s ON s.id = r.sollecito_id WHERE s.azienda_id = $az") as $x) $R[(int)$x['sollecito_id']][] = $x['ruolo'];
+    foreach (db()->query("SELECT * FROM off_solleciti WHERE azienda_id = $az ORDER BY passo, livello") as $s)
+        $C[$s['passo']][(int)$s['livello']] = ['id' => (int)$s['id'], 'giorni' => (int)$s['giorni'], 'canale' => $s['canale'], 'attivo' => (int)$s['attivo'], 'ruoli' => $R[(int)$s['id']] ?? []];
+    return $C;
+}
+function off_distanza(float $a1, float $o1, float $a2, float $o2): float
+{
+    $r = M_PI / 180; $x = sin(($a2 - $a1) * $r / 2) ** 2 + cos($a1 * $r) * cos($a2 * $r) * sin(($o2 - $o1) * $r / 2) ** 2;
+    return 6371000 * 2 * atan2(sqrt($x), sqrt(1 - $x));
+}
+/** Giorni interi tra due date (Y-m-d). */
+function off_gg(string $da, string $a): int { return (int)round((strtotime($a . ' 12:00') - strtotime($da . ' 12:00')) / 86400); }
+/** Situazione degli ordini aperti: posizione, ritiro e passi in attesa con il livello di sollecito dovuto. $solo = id dell'ordine. */
+function off_manutenzione(int $az, ?int $solo = null, ?int $area = null): array
+{
+    $pdo = db(); $oggi = pr_oggi(); $raggioProva = (int)param_strade($az, 'off_prova_km') * 1000; $vecchia = (int)param_strade($az, 'off_gps_ore');
+    $C = tabella_esiste('off_solleciti') ? off_soll_cfg($az) : [];
+    $W = "h.azienda_id = $az AND h.stato IN ('aperto', 'pronto')" . ($solo ? " AND o.id = $solo" : '') . ($area ? " AND h.area_id = $area" : '');
+    $out = [];
+    foreach ($pdo->query("SELECT o.id FROM off_odl o JOIN md_teste h ON h.id = o.testa_id WHERE $W ORDER BY h.data, o.id")->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        $o = off_odl_leggi((int)$id); $est = $o['off_tipo'] === 'esterna'; $P = $est ? off_passaggi_validi((int)$id) : [];
+        $f = $pdo->query("SELECT o.nome, o.raggio_m, COALESCE(g.latitudine, o.latitudine) lat, COALESCE(g.longitudine, o.longitudine) lon FROM off_officine o LEFT JOIN str_magazzini g ON g.id = o.magazzino_id WHERE o.id = {$o['officina_id']}")->fetch();
+        $rec = tabella_esiste('rec_mezzi') ? $pdo->query("SELECT lat, lon, fix_gps, velocita, indirizzo FROM rec_mezzi WHERE mezzo_id = {$o['mezzo_id']} AND lat IS NOT NULL ORDER BY fix_gps DESC LIMIT 1")->fetch() : null;
+        $fase = off_odl_fase($o); $da = (string)$pdo->query("SELECT creato FROM off_odl_eventi WHERE odl_id = $id ORDER BY id DESC LIMIT 1")->fetchColumn();
+        // dove dovrebbe essere il mezzo
+        $atteso = !$est ? 'officina' : (isset($P['ritiro']) ? 'rientrato' : (isset($P['consegna']) ? 'officina' : 'da_consegnare'));
+        $pos = ['esito' => 'non_verificabile', 'nota' => '', 'distanza' => null, 'lat' => null, 'lon' => null, 'fix' => null, 'eta' => null, 'indirizzo' => ''];
+        if (!$rec) $pos['nota'] = 'mezzo senza localizzatore';
+        else {
+            $eta = (int)round((time() - strtotime($rec['fix_gps'] . ' UTC')) / 3600); $pos = ['lat' => (float)$rec['lat'], 'lon' => (float)$rec['lon'], 'fix' => $rec['fix_gps'], 'eta' => $eta, 'indirizzo' => (string)$rec['indirizzo']] + $pos;
+            $d = $f['lat'] !== null && $f['lon'] !== null ? (int)round(off_distanza((float)$rec['lat'], (float)$rec['lon'], (float)$f['lat'], (float)$f['lon'])) : null; $pos['distanza'] = $d;
+            $muove = (int)$rec['velocita'] > 3;
+            if ($eta > $vecchia) $pos['nota'] = "posizione vecchia di $eta ore";
+            elseif ($atteso === 'rientrato') { $pos['esito'] = 'rientrato'; $pos['nota'] = 'ritirato dall\'officina'; }
+            elseif ($d === null) $pos['nota'] = 'officina senza posizione (coordinate da inserire)';
+            elseif ($atteso === 'da_consegnare') { $pos['esito'] = $muove ? 'in_trasferimento' : 'da_consegnare'; $pos['nota'] = 'a ' . number_format($d / 1000, 1, ',', '.') . ' km dall\'officina'; }
+            elseif ($d <= (int)$f['raggio_m']) { $pos['esito'] = 'coerente'; $pos['nota'] = 'in officina'; }
+            elseif ($d <= $raggioProva) { $pos['esito'] = 'coerente'; $pos['nota'] = 'a ' . number_format($d / 1000, 1, ',', '.') . ' km: prova su strada ammessa'; }
+            else { $pos['esito'] = $muove && $est ? 'in_trasferimento' : 'lontano'; $pos['nota'] = 'a ' . number_format($d / 1000, 1, ',', '.') . ' km dall\'officina'; }
+        }
+        // passi in attesa: [passo, giorni passati, riferimento]
+        $A = [];
+        $rit = $o['ritiro']; $tornato = $est ? isset($P['ritiro']) : false;
+        if ($rit && !$tornato) { $g = off_gg($oggi, $rit);
+            if ($g >= 0) { $A[] = ['ritiro_preavviso', -$g, $rit, true]; if ($est) $A[] = ['ritiro_preavviso_est', -$g, $rit, true]; }
+            else $A[] = ['ritiro_ritardo', -$g, $rit, false]; }
+        if ($est && colonna_esiste('rda', 'odl_id') && ($r = $pdo->query("SELECT r.id, h.stato FROM rda r JOIN md_teste h ON h.id = r.testa_id WHERE r.odl_id = $id AND h.stato NOT IN ('annullata', 'rifiutata', 'bozza', 'chiusa') ORDER BY r.id DESC LIMIT 1")->fetch())) {
+            $ts = fn(string $w) => (string)$pdo->query("SELECT MAX(ts) FROM rda_eventi WHERE rda_id = {$r['id']} AND $w")->fetchColumn();
+            if (in_array($r['stato'], ['inserita', 'da_acquistare', 'presa_in_carico'], true) && ($t = $ts("a_stato IN ('da_acquistare', 'inserita')"))) {
+                $off = (int)$pdo->query("SELECT COUNT(*) FROM rda_offerte o JOIN md_righe x ON x.id = o.riga_id WHERE x.testa_id = (SELECT testa_id FROM rda WHERE id = {$r['id']})")->fetchColumn();
+                $A[] = [$off ? 'prev_confronto' : 'prev_mancante', off_gg(substr(rec_locale($t)->format('Y-m-d'), 0, 10), $oggi), "rda{$r['id']}:$t", false]; }
+            if ($r['stato'] === 'in_autorizzazione' && ($t = $ts("azione = 'invia_autorizzazione'"))) $A[] = ['autorizzazione', off_gg(rec_locale($t)->format('Y-m-d'), $oggi), "rda{$r['id']}:$t", false];
+            if ($r['stato'] === 'autorizzata' && !(int)($o['n_of'] ?? 0) && ($t = $ts("a_stato = 'autorizzata'"))) $A[] = ['ordine', off_gg(rec_locale($t)->format('Y-m-d'), $oggi), "rda{$r['id']}:$t", false];
+        }
+        $S = [];
+        foreach ($A as [$passo, $gg, $rif, $prima]) {
+            $liv = 0; foreach ($C[$passo] ?? [] as $l => $c) if ($c['attivo'] && ($prima ? $gg >= -$c['giorni'] : $gg >= $c['giorni'])) $liv = max($liv, $l);
+            if ($prima && !$liv) continue;   // preavviso del ritiro: solo quando è nel periodo di preavviso
+            $S[] = ['passo' => $passo, 'nome' => OFF_SOLL_PASSI[$passo][0], 'giorni' => $gg, 'riferimento' => $rif, 'livello' => $liv];
+        }
+        $out[] = ['odl' => $o, 'json' => off_odl_json($o) + ['fase' => $fase, 'faseDa' => $da, 'officinaLat' => $f['lat'] !== null ? (float)$f['lat'] : null, 'officinaLon' => $f['lon'] !== null ? (float)$f['lon'] : null,
+            'raggio' => (int)$f['raggio_m'], 'posizione' => $pos, 'attese' => $S, 'spostamenti' => max(0, (int)$pdo->query("SELECT COUNT(*) FROM off_odl_ritiro WHERE odl_id = $id")->fetchColumn() - 1)]];
+    }
+    return $out;
+}
+/** Giro dei solleciti (una volta al giorno dal cron, o forzato): avvisa i ruoli del livello dovuto non ancora avvisati. */
+function off_solleciti(bool $forza = false): array
+{
+    if (!tabella_esiste('off_solleciti')) return []; $oggi = gmdate('Y-m-d');
+    if (!$forza && impostazione('off_solleciti_giorno', '') === $oggi) return ['saltato' => 1];
+    db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('off_solleciti_giorno', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([$oggi]);
+    $n = 0; $pdo = db();
+    $ins = $pdo->prepare('INSERT IGNORE INTO off_solleciti_invii (odl_id, passo, livello, riferimento, inviato) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())');
+    foreach ($pdo->query("SELECT DISTINCT azienda_id FROM divisioni WHERE codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN) as $az) {
+        $az = (int)$az; $drow = $pdo->query("SELECT * FROM divisioni WHERE azienda_id = $az AND codice = 'strade' ORDER BY id LIMIT 1")->fetch(); $div = (int)$drow['id']; $C = off_soll_cfg($az);
+        $prima = $GLOBALS['APP_CTX'] ?? null; $GLOBALS['APP_CTX'] = ['az' => $az, 'u' => null, 'div' => $drow];   // dal cron non c'è la sessione: azienda e divisione del giro
+        foreach (off_manutenzione($az) as $x) foreach ($x['json']['attese'] as $s) for ($l = 1; $l <= $s['livello']; $l++) {
+            $c = $C[$s['passo']][$l] ?? null; if (!$c || !$c['attivo']) continue;
+            $ins->execute([$x['json']['id'], $s['passo'], $l, $s['riferimento']]); if (!$ins->rowCount()) continue;
+            $sid = (int)$pdo->lastInsertId(); $o = $x['odl'];
+            $U = []; if ($c['ruoli']) { $q = $pdo->prepare('SELECT u.id, u.email FROM utenti_accessi a JOIN utenti u ON u.id = a.utente_id WHERE a.divisione_id = ? AND a.ruolo IN (' . implode(',', array_fill(0, count($c['ruoli']), '?')) . ')
+                AND a.sola_lettura = 0 AND u.attivo = 1 AND (a.area_id IS NULL OR ? IS NULL OR a.area_id = ?)'); $q->execute(array_merge([$div], $c['ruoli'], [$o['area_id'], $o['area_id']])); $U = $q->fetchAll(); }
+            $gg = $s['giorni'];
+            $testo = '⏰ ' . off_odl_num($o) . ' · ' . trim($o['mcod'] . ' ' . $o['targa']) . ': ' . $s['nome'] . ($s['passo'] === 'ritiro_preavviso' || $s['passo'] === 'ritiro_preavviso_est' ? ($gg === 0 ? ' (oggi)' : ' (tra ' . (-$gg) . ' giorni, il ' . date('d/m/Y', strtotime($o['ritiro'])) . ')') : ' da ' . $gg . ' giorni') . ($l > 1 ? " · sollecito di livello $l" : '');
+            $nt = $pdo->prepare("INSERT INTO notifiche (utente_id, ts, azienda_id, divisione_id, link, testo) VALUES (?, UTC_TIMESTAMP(), ?, ?, '#strmanut', ?)");
+            foreach ($U as $u) $nt->execute([(int)$u['id'], $az, $div, mb_substr($testo, 0, 500)]);
+            if ($c['canale'] === 'email' && ($em = array_filter(array_column($U, 'email'), fn($e) => filter_var($e, FILTER_VALIDATE_EMAIL))))
+                try { invia_email(implode(',', $em), $testo, $testo . "\n\nNel gestionale: Mezzi e logistica › Officina: mezzi in manutenzione.\n\n— " . nome_app() . ' (messaggio automatico)'); } catch (Throwable $e) { registra('email_errore', 'sollecito officina: ' . mb_substr($e->getMessage(), 0, 200)); }
+            $pdo->prepare('UPDATE off_solleciti_invii SET destinatari = ? WHERE id = ?')->execute([count($U), $sid]); $n++;
+        }
+        $GLOBALS['APP_CTX'] = $prima;
+    }
+    return ['solleciti' => $n];
 }

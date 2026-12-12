@@ -2,6 +2,38 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v358 — 12/12/2026 — Officina: mezzi in manutenzione (posizione e ritiro) e solleciti a livelli
+
+- Nuova pagina **Mezzi e logistica › Officina: mezzi in manutenzione**, con tre schede.
+- **Elenco:** per ogni ordine di lavoro aperto mostra:
+  - la fase e da quando;
+  - il ritiro previsto, con le volte in cui è stato spostato;
+  - la posizione del mezzo;
+  - cosa è fermo, da quanti giorni e il livello di sollecito.
+
+  Filtri: officina, posizione, «in uscita a breve», «con solleciti».
+- **Posizione:** l'ultima posizione nota del localizzatore (Record, già scaricata dal giro esistente; la pagina non fa chiamate esterne) è confrontata con l'officina dove il mezzo dovrebbe essere. Gli esiti possibili sono:
+  - coerente: entro il raggio, oppure entro 5 km in prova su strada;
+  - lontano;
+  - in trasferimento;
+  - da consegnare;
+  - rientrato;
+  - non verificabile: mezzo senza localizzatore, posizione più vecchia di 24 ore o officina senza coordinate.
+
+  I due valori sono parametri. **Le due officine interne non hanno ancora le coordinate:** finché non le inserisci, i loro mezzi risultano non verificabili.
+- **Mappa:** officine con il raggio e mezzi colorati secondo l'esito.
+- **Solleciti** (la tabella approvata), modificabili nella scheda «Solleciti» per livello, giorni, ruoli e canale:
+  - ritiro a breve: capo officina e, per l'esterna, acquisti;
+  - ritiro in ritardo: capo officina, poi direzione;
+  - preventivi non arrivati: acquisti, capo officina, direzione;
+  - preventivi arrivati ma autorizzazione non chiesta: capo officina, acquisti, direzione;
+  - autorizzazione ferma: titolari, poi direzione;
+  - ordine all'officina non confermato: acquisti, capo officina, direzione.
+
+  **I giorni (7; 1 e 8; 3, 5 e 7; 2 e 4; 2, 4 e 6) sono una proposta da confermare.** Il canale di partenza è l'avviso nel gestionale; l'email si accende livello per livello. Il giro parte una volta al giorno dal cron e ogni avviso parte una sola volta. Se la data di ritiro cambia o la richiesta ricomincia, i solleciti ripartono.
+- **Un solo ordine di lavoro aperto per mezzo:** un secondo ordine per lo stesso mezzo viene rifiutato, e un nuovo controllo di integrità lo segnala.
+- In produzione i controlli di integrità restano 110.
+
 ## v357 — 12/12/2026 — Officina esterna: consegna, ritiro e collaudo; ricambi del magazzino all'officina (app 1.37.0)
 
 - **Documento «Consegna e ritiro del mezzo» (CRM)** per l'officina esterna, in tre tipi:

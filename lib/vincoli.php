@@ -226,7 +226,7 @@ const DB_CREAZIONE = ['allegati', 'app_dispositivi', 'articoli', 'articoli_class
     'tipi_segnalazione', 'utenti', 'org_esterni', 'org_schemi', 'org_nodi', 'nomine_tipi', 'nomine'];   // dalla v125 anche organigramma e nomine
 /** Tabelle che avevano già creato_da (prima della v123): anche qui l'autore lo aggiunge il programma se l'istruzione non lo indica. */
 const DB_CREATO_DA_PRIMA = ['contratti_modelli', 'documenti', 'gas_dichiarazioni', 'gas_misure', 'gas_movimenti', 'md_teste', 'movimenti_analitici', 'preventivi_modelli',
-    'prj_corse', 'prj_import_excel', 'rate_fatturazione', 'str_hr_lettere', 'str_movimenti', 'str_prog_versioni', 'str_segn_doc', 'off_officine', 'off_mezzi', 'off_letture', 'off_cause', 'off_lavorazioni', 'off_odl_ritiro', 'off_odl_eventi', 'off_motivi', 'off_odl_scostamenti', 'off_controlli'];   // v350: officina
+    'prj_corse', 'prj_import_excel', 'rate_fatturazione', 'str_hr_lettere', 'str_movimenti', 'str_prog_versioni', 'str_segn_doc', 'off_officine', 'off_mezzi', 'off_letture', 'off_cause', 'off_lavorazioni', 'off_odl_ritiro', 'off_odl_eventi', 'off_motivi', 'off_odl_scostamenti', 'off_controlli', 'off_solleciti'];   // v350: officina
 /**
  * Chi crea il record: ogni INSERT … VALUES su queste tabelle che non indica creato_da lo riceve dal programma (IgsaPDO in core.php),
  * con il valore della variabile di sessione @igsa_utente (l'utente collegato, «app:…» dall'app, «sistema» altrimenti).

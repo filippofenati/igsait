@@ -449,3 +449,13 @@ Prossimi rilasci, nell'ordine:
 
 1. v358: vista della posizione dei mezzi in manutenzione, avvisi sul ritiro e solleciti a livelli.
 2. v359: portali dei fornitori (Maurelli).
+
+**v358 (12/12): mezzi in manutenzione e solleciti.**
+
+- Nuova pagina «Officina: mezzi in manutenzione», con elenco, mappa e solleciti. La posizione viene dal localizzatore ed è confrontata con l'officina: entro il raggio o in prova su strada fino a 5 km, oltre è lontano. Una posizione più vecchia di 24 ore non è verificabile. I due valori sono parametri.
+- I solleciti seguono la tabella approvata e sono modificabili per livello: giorni, ruoli, canale. Il giro è giornaliero e ogni avviso parte una volta sola.
+- **Da confermare:** i giorni proposti. **Da fare da te:** le coordinate delle due officine interne.
+- Ogni mezzo può avere un solo ordine di lavoro aperto.
+- **Rimandato, da discutere:** la data di ritiro come «mezzo disponibile dal» nella programmazione. Oggi la programmazione non ha una modalità dei tagliandi da riprendere.
+
+Prossimo rilascio: v359, portali dei fornitori (Maurelli).

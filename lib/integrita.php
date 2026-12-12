@@ -360,6 +360,10 @@ function controlli_integrita(bool $dettagli = true): array
             $add('Officina', 'Foto o dotazioni con una voce di un\'altra azienda', $q("SELECT p.id, h.azienda_id, h.anno, h.numero FROM off_passaggi p JOIN md_teste h ON h.id = p.testa_id WHERE EXISTS (SELECT 1 FROM off_pass_dotazioni x JOIN off_controlli c ON c.id = x.controllo_id WHERE x.passaggio_id = p.id AND c.azienda_id <> h.azienda_id)
                 OR EXISTS (SELECT 1 FROM allegati a JOIN off_pass_foto f ON f.allegato_id = a.id JOIN off_controlli c ON c.id = f.controllo_id WHERE a.tipo = 'off_pass' AND a.ref_id = p.id AND c.azienda_id <> h.azienda_id)"), fn($r) => 'CRM ' . $r['anno'] . '/' . $r['numero'] . $nAz($r));
         }
+        if (tabella_esiste('off_odl')) $add('Officina', 'Mezzi con più ordini di lavoro aperti', $q("SELECT o.mezzo_id id, MAX(h.azienda_id) azienda_id FROM off_odl o JOIN md_teste h ON h.id = o.testa_id WHERE h.stato IN ('aperto', 'pronto') GROUP BY o.mezzo_id HAVING COUNT(*) > 1"), fn($r) => 'mezzo #' . $r['id'] . $nAz($r));   // v358
+        if (tabella_esiste('off_sollecito_ruoli'))   // v358
+            $add('Officina', 'Solleciti destinati a un ruolo che la divisione stradale non ha', $q("SELECT s.id, s.azienda_id, r.ruolo FROM off_sollecito_ruoli r JOIN off_solleciti s ON s.id = r.sollecito_id
+                WHERE NOT EXISTS (SELECT 1 FROM ruoli_div x JOIN divisioni d ON d.id = x.divisione_id WHERE d.azienda_id = s.azienda_id AND d.codice = 'strade' AND x.codice = r.ruolo)"), fn($r) => $r['ruolo'] . $nAz($r));
         if (colonna_esiste('rda', 'odl_id')) {   // v356: officina esterna con la RdA
             $add('Officina', 'Richieste d\'acquisto collegate a un ordine di lavoro di un\'officina interna o di un\'altra azienda', $q("SELECT r.id, h.azienda_id, h.anno, h.numero FROM rda r JOIN md_teste h ON h.id = r.testa_id JOIN off_odl o ON o.id = r.odl_id
                 JOIN md_teste ho ON ho.id = o.testa_id JOIN off_officine f ON f.id = o.officina_id WHERE f.tipo <> 'esterna' OR ho.azienda_id <> h.azienda_id"), fn($r) => 'RdA ' . $r['anno'] . '/' . $r['numero'] . $nAz($r));

@@ -6,6 +6,26 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v358 — 12/12/2026 — Mezzi in manutenzione e solleciti (schema 218)
+
+- lib/officina.php `off_358`:
+  - tabelle `off_solleciti` (passo con CHECK, livello 1–3, giorni, canale, attivo), `off_sollecito_ruoli`, `off_solleciti_invii` (unico per ordine, passo, livello e riferimento);
+  - valori di partenza `OFF_SOLL_BASE`;
+  - voce di menu `strmanut`.
+- Funzioni in lib/officina.php:
+  - `off_soll_cfg`, `off_distanza`, `off_gg`;
+  - `off_manutenzione` (posizione da `rec_mezzi`, luogo atteso, esito, passi in attesa: ritiro dalla data prevista, RdA dagli eventi, ordine dalla RdA autorizzata senza OF; livello dovuto);
+  - `off_solleciti` (giro giornaliero con l'azienda nel contesto `APP_CTX` per il cron, notifiche `#strmanut`, email se il canale è email).
+- Rotte `off_manut` (GET) e `off_soll_salva`; un solo ordine aperto per mezzo in `off_odl_salva`.
+- lib/cron.php: `officina`. lib/parametri.php: `off_prova_km` (5), `off_gps_ore` (24). lib/integrita.php: solleciti a un ruolo che non esiste, mezzi con più ordini aperti.
+- assets/app.js: `mnApri`, `mnRender`, `mnMappa` (Leaflet già in uso). index.html: pagina e voce di menu.
+- Provato in locale:
+  - officina interna coerente (posizione del localizzatore a 30 m);
+  - mezzo con la posizione vecchia, mezzo senza localizzatore;
+  - preavviso del ritiro (livello 1), ritardo di 11 giorni (livello 2), autorizzazione ferma da 5 giorni (livello 2);
+  - giro dei solleciti da riga di comando: 15 avvisi, al secondo giro 0;
+  - mappa e configurazione salvate.
+
 ### v357 — 12/12/2026 — Consegna, ritiro e collaudo dell'officina esterna, app 1.37.0 (schema 217)
 
 - lib/officina.php `off_357`:
