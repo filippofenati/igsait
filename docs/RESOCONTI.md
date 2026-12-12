@@ -2,6 +2,10 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v360 — 12/12/2026 — Portali dei fornitori: «Prova il collegamento» salva prima la scheda
+
+- Correzione dopo la prima prova di Filippo. «Prova il collegamento» usava i dati salvati, non quelli appena scritti: con «collegamento acceso» spuntato ma non salvato, rispondeva «collegamento spento». Ora salva la scheda e poi prova.
+
 ## v359 — 12/12/2026 — Portali dei fornitori: Maurelli (sola lettura)
 
 - Nuova pagina **Acquisti › Portali dei fornitori**, la stessa in tutte le divisioni. Maurelli è già configurato, con il collegamento spento.

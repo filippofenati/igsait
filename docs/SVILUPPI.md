@@ -6,6 +6,10 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v360 — 12/12/2026 — Correzione della pagina dei portali
+
+- assets/app.js: `porSalvaBox`, chiamato anche da «Prova il collegamento» prima di `por_prova`. Nessuna modifica al database.
+
 ### v359 — 12/12/2026 — Portali dei fornitori (schema 219)
 
 - lib/portali.php (nuovo):
