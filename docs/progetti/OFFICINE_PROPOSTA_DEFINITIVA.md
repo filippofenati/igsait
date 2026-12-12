@@ -398,3 +398,13 @@ L'officina esterna (preventivi, autorizzazione, consegna e ritiro con foto, cont
 
 - ricambi negli interventi, scaricati dal magazzino della sede con il costo sul mezzo;
 - app del meccanico.
+
+**v354 (12/12), le tue scelte:** ricambi montati sul mezzo, nessun magazzino sotto zero (con un parametro), tempario come budget delle ore.
+
+- **Ricambi:** il documento «RO Ricambi montati in officina» nasce dall'intervento. Il ricambio esce dal magazzino della sede e il costo va sul mezzo.
+- **Giacenze:** nessuna giacenza va sotto zero, in tutto il programma. Il parametro è acceso; gli articoli che non movimentano il magazzino sono esclusi.
+- **Budget delle ore:** nell'ordine si indicano le lavorazioni previste con le ore proposte dal tempario. Oltre il 10% serve il motivo per passare a «pronto».
+
+**Come nello stradale.** Nelle strade le produzioni attese sono quantità (metri, pezzi), fissate per la squadra nella programmazione. Il caposquadra le conferma e nella prestazione registra quanto ha fatto, con il motivo se resta sotto. Nell'officina l'obiettivo sono le ore per lavorazione e il motivo serve se si va sopra.
+
+**Maurelli e tempario nei preventivi:** fanno parte della fase 3, insieme agli acquisti e all'officina esterna. Il tempario c'è già (ore standard e media reale), ed è la base per confrontare i preventivi esterni.
