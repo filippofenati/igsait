@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v366 — 12/12/2026 — Note di Project negli articoli e nella ricerca in rete
+
+- **Note da Project:** la nota dell'articolo di Project (magart, campo NOTE) entra nel campo «note» dell'articolo del gestionale, solo dove è vuoto (573 articoli nella copia di prova). D'ora in poi anche l'importazione da Project la porta, senza sovrascrivere una nota scritta nel gestionale.
+- **Selezione degli articoli da cercare:** il programma legge anche la nota. Esempi: «COD. BULDAZAUTN030000PF», «Cod. Marcegaglia 59300432», «COD. DETAS: 5000020016». Nell'elenco si vede la nota sotto la descrizione e il motivo dice «nelle note».
+- **Note sbagliate:** una nota identica su 3 o più articoli con descrizioni diverse non si usa per decidere (per esempio «MS170.178.190.192 cod 30050083405» su 38 articoli). Sono elencate nel riquadro, sotto «Note uguali su più articoli», per correggerle.
+- **Sigle che non identificano:** non contano più le norme (EN12352, UNI EN1461), i profilati (HEA180), i numeri di cespite e di certificato.
+- **Ricerca in rete:** la nota va all'IA come «nota interna, può contenere errori»; un codice nella nota viene controllato nella pagina come quelli della descrizione.
+- Il campo «marca» di Project è una categoria (saldatrice, automezzi…), non la marca del produttore: non si usa.
+
 ## v365 — 12/12/2026 — Ricerca in rete: prima l'elenco, poi l'avvio
 
 - Il pulsante «Avvia» diventa «Mostra gli articoli». Si vede l'elenco esatto degli articoli che verranno cercati, in ordine, con le righe del 2026 e il motivo per cui sono da cercare.

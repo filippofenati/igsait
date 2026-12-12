@@ -251,6 +251,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 220) por_361($pdo, $T);
     if ($v < 221) aw_362($pdo, $T);
     if ($v < 222) aw_364($pdo, $T);   // v364: classe degli articoli per la ricerca, proposte dalla rete, schede sul codice del fornitore   // v362: ricerca in rete degli articoli (art_web)   // v361: indirizzo della foto letto dal portale (forn_portale_prezzi.foto_url)   // v359: portali dei fornitori (forn_portali, forn_catalogo, forn_portale_prezzi, forn_prezzi_portale, forn_portali_chiamate), Maurelli   // v358: mezzi in manutenzione (posizione, ritiro) e solleciti a livelli (off_solleciti, off_sollecito_ruoli, off_solleciti_invii)   // v357: consegna, ritiro e collaudo dell'officina esterna (documento CRM, foto guidate, dotazioni, firma, posizione), app per l'autista   // v356: officina esterna (RdA collegata all'ordine di lavoro, righe di lavorazione, ore offerte, flusso «Officina esterna»)
+    if ($v < 223) aw_366($pdo);   // v366: note degli articoli da Project, poi nuova classificazione
     if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino

@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v366 — 12/12/2026 — Note di Project (schema 223)
+
+- lib/artweb.php: `aw_366` (migrazione: `aw_note_project` copia `magart.NOTE` da `prj_rec` in `articoli.note` dove è vuoto, poi riclassificazione delle classi automatiche); `aw_note_ripetute`; `aw_classe_auto` divisa in `aw_classe_testo` (descrizione, poi nota se non ripetuta); esclusioni di norme, profilati, cespiti e certificati; `aw_cerca` con la nota nel prompt e i suoi codici; `aw_dati.noteRipetute`; anteprima con la nota.
+- lib/prjimporta.php: nota di Project negli articoli nuovi e in quelli con la nota vuota.
+- assets/app.js: nota sotto la descrizione nell'anteprima; elenco delle note ripetute.
+
 ### v365 — 12/12/2026 — Anteprima della ricerca in rete
 
 - lib/artweb.php: rotta `aw_anteprima` (classifica e restituisce `aw_prossimi`); `aw_cerca` accetta `articoloId` e salta gli articoli già cercati o segnati generici a mano; `aw_prossimi('codice')` esclude i generici manuali e arriva a 2000.

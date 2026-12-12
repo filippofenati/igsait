@@ -38,6 +38,32 @@ function aw_364(PDO $pdo, string $T): void
     $e = (string)$pdo->query("SELECT column_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'allegati' AND column_name = 'tipo'")->fetchColumn();
     if ($e && str_starts_with($e, 'enum') && !str_contains($e, "'artf_tecnica'")) $pdo->exec('ALTER TABLE allegati MODIFY tipo ' . substr($e, 0, -1) . ",'artf_tecnica','artf_sicurezza','aw_doc') NOT NULL");
 }
+/** v366: note degli articoli da Project (magart.NOTE) nel campo note, solo dove è vuoto; poi nuova classificazione automatica. */
+function aw_366(PDO $pdo): void
+{
+    if (!tabella_esiste('prj_rec')) return;
+    $az = (int)$pdo->query("SELECT azienda_id FROM prj_corse WHERE archivio = 'articoli' ORDER BY id DESC LIMIT 1")->fetchColumn();
+    if (!$az) return;
+    aw_note_project($pdo, $az);
+    if (tabella_esiste('art_web_classe')) { $pdo->exec("DELETE c FROM art_web_classe c JOIN articoli a ON a.id = c.articolo_id WHERE a.azienda_id = $az AND c.fonte = 'automatica'"); }
+}
+/** Testo della nota di Project pulito (a capo uniformi, spazi doppi tolti). */
+function aw_nota_pulita($v): string { return trim(preg_replace(['/\r\n?/', '/[ \t]+/', '/\n{2,}/'], ["\n", ' ', "\n"], (string)($v ?? ''))); }
+/** Copia magart.NOTE nel campo note degli articoli con lo stesso codice e la nota vuota. Restituisce quanti. */
+function aw_note_project(PDO $pdo, int $az): int
+{
+    $up = $pdo->prepare("UPDATE articoli SET note = ? WHERE azienda_id = ? AND codice = ? AND (note IS NULL OR note = '')"); $n = 0;
+    foreach ($pdo->query("SELECT dati FROM prj_rec WHERE tabella = 'magart' AND eliminato IS NULL") as $r) { $d = json_decode($r['dati'], true) ?: [];
+        $t = mb_substr(aw_nota_pulita($d['NOTE'] ?? ''), 0, 2000); if ($t === '' || ($d['CODICE'] ?? '') === '') continue;
+        $up->execute([$t, $az, (string)$d['CODICE']]); $n += $up->rowCount(); }
+    return $n;
+}
+/** Note uguali su 3 o più articoli con descrizioni diverse: probabilmente copiate per errore, non si usano per decidere. [nota maiuscola => n] */
+function aw_note_ripetute(int $az): array
+{
+    $o = []; foreach (db()->query("SELECT UPPER(TRIM(note)) t, COUNT(*) n, COUNT(DISTINCT descrizione) d FROM articoli WHERE azienda_id = $az AND attivo = 1 AND note IS NOT NULL AND TRIM(note) <> '' GROUP BY UPPER(TRIM(note)) HAVING n >= 3 AND d >= 3") as $r) $o[$r['t']] = (int)$r['n'];
+    return $o;
+}
 /** Marche riconosciute (Amministrazione o pagina degli indizi): impostazione aw_marche; di partenza le marche dei listini dei portali. */
 function aw_marche(int $az): array
 {
@@ -47,27 +73,37 @@ function aw_marche(int $az): array
     return array_values(array_unique($o));
 }
 /** Classe automatica: identificabile se c'è un codice del costruttore, un codice del fornitore o a barre, una marca riconosciuta o una sigla con lettere e cifre che non sia una misura. */
-function aw_classe_auto(array $a, array $marche, bool $codFornitore): array
+function aw_classe_auto(array $a, array $marche, bool $codFornitore, array $ripetute = []): array
 {
     $d = mb_strtoupper($a['descrizione'] . ' ' . ($a['descrizione_estesa'] ?? ''));
-    if (aw_codici($d)) return ['identificabile', 'codice del costruttore nella descrizione'];
+    $nota = mb_strtoupper(trim((string)($a['note'] ?? ''))); $notaDubbia = $nota !== '' && isset($ripetute[$nota]);
+    $r = aw_classe_testo($d, $marche, $codFornitore, '');
+    if ($r[0] === 'identificabile' || $nota === '') return $r;
+    if ($notaDubbia) return ['generico', 'nessun codice, marca o sigla (nota ignorata: uguale su ' . $ripetute[$nota] . ' articoli)'];
+    return aw_classe_testo($nota, $marche, false, ' nelle note');
+}
+/** Regole sul testo (descrizione oppure note): codice dopo «COD», codice fornitore, marca, sigla che non sia una misura. */
+function aw_classe_testo(string $d, array $marche, bool $codFornitore, string $dove): array
+{
+    if (aw_codici($d)) return ['identificabile', $dove ? "codice$dove" : 'codice del costruttore nella descrizione'];
     if ($codFornitore) return ['identificabile', 'codice del fornitore o a barre in anagrafica'];
-    foreach ($marche as $m) if ($m !== '' && preg_match('/\b' . preg_quote($m, '/') . '\b/u', $d)) return ['identificabile', "marca $m"];
-    foreach (preg_split('/[\s,;()]+/', $d) as $t) { $t = trim($t, '.-/'); if (strlen($t) < 5) continue;
-        if (preg_match('/^\d+([.,]\d+)?(X\d+([.,]\d+)?)+(MM|CM|M|KG|G|L|ML|V|W|AH)?$/', $t) || preg_match('/^(TG|CONF|SCT|PZ|ML|KG|MM|CM|AH)\d/', $t) || preg_match('/^M\d+(X\d+([.,]\d+)?)?$/', $t) || preg_match('/^\d+([.,]\d+)?(MM|CM|M|KG|G|L|ML|V|W|AH|BAR|PZ)$/', $t)) continue;   // misure, taglie, confezioni
-        if ((preg_match('/\d/', $t) && preg_match('/[A-Z]/', $t) && preg_match_all('/\d/', $t) >= 3) || preg_match('/^\d{6,}$/', $t)) return ['identificabile', "sigla $t"]; }
+    foreach ($marche as $m) if ($m !== '' && preg_match('/\b' . preg_quote($m, '/') . '\b/u', $d)) return ['identificabile', "marca $m$dove"];
+    foreach (preg_split('/[\s,;()]+/', $d) as $t) { $t = trim($t, '.-/:'); if (strlen($t) < 5) continue;
+        if (preg_match('/^\d+([.,]\d+)?(X\d+([.,]\d+)?)+(MM|CM|M|KG|G|L|ML|V|W|AH)?$/', $t) || preg_match('/^(TG|CONF|SCT|PZ|ML|KG|MM|CM|AH)\d/', $t) || preg_match('/^M\d+(X\d+([.,]\d+)?)?$/', $t) || preg_match('/^\d+([.,]\d+)?(MM|CM|M|KG|G|L|ML|V|W|AH|BAR|PZ)$/', $t)
+            || preg_match('/^(EN|UNI|ISO|DIN|CEI|CNR)\d/', $t) || preg_match('/^(HEA|HEB|HEM|IPE|IPN|UPN|UPE)\d+$/', $t) || preg_match('/^[HLPDSB]\d+$/', $t) || str_contains($t, 'CESPITE') || str_contains($t, '/CPR')) continue;   // misure, taglie, confezioni, norme, profilati
+        if ((preg_match('/\d/', $t) && preg_match('/[A-Z]/', $t) && preg_match_all('/\d/', $t) >= 3) || preg_match('/^\d{6,}$/', $t)) return ['identificabile', "sigla $t$dove"]; }
     return ['generico', 'nessun codice, marca o sigla'];
 }
 /** Classifica gli articoli non ancora classificati (le correzioni a mano restano). */
 function aw_classifica(int $az, bool $tutti = false): int
 {
-    $pdo = db(); $M = aw_marche($az); $n = 0;
+    $pdo = db(); $M = aw_marche($az); $n = 0; $RIP = aw_note_ripetute($az);
     $CF = array_flip($pdo->query("SELECT DISTINCT f.articolo_id FROM articoli_fornitori f JOIN articoli a ON a.id = f.articolo_id WHERE a.azienda_id = $az AND f.codice <> ''
         UNION SELECT articolo_id FROM articoli_codici WHERE azienda_id = $az")->fetchAll(PDO::FETCH_COLUMN));
     $ins = $pdo->prepare("INSERT INTO art_web_classe (articolo_id, classe, fonte, motivo, aggiornato, aggiornato_da) VALUES (?, ?, 'automatica', ?, UTC_TIMESTAMP(), 'sistema')
         ON DUPLICATE KEY UPDATE classe = IF(fonte = 'manuale', classe, VALUES(classe)), motivo = IF(fonte = 'manuale', motivo, VALUES(motivo)), aggiornato = IF(fonte = 'manuale', aggiornato, VALUES(aggiornato))");
-    foreach ($pdo->query("SELECT a.id, a.descrizione, a.descrizione_estesa FROM articoli a" . ($tutti ? '' : ' LEFT JOIN art_web_classe c ON c.articolo_id = a.id') . " WHERE a.azienda_id = $az AND a.attivo = 1" . ($tutti ? '' : ' AND c.articolo_id IS NULL'))->fetchAll() as $a) {
-        [$c, $m] = aw_classe_auto($a, $M, isset($CF[(int)$a['id']])); $ins->execute([(int)$a['id'], $c, $m]); $n++; }
+    foreach ($pdo->query("SELECT a.id, a.descrizione, a.descrizione_estesa, a.note FROM articoli a" . ($tutti ? '' : ' LEFT JOIN art_web_classe c ON c.articolo_id = a.id') . " WHERE a.azienda_id = $az AND a.attivo = 1" . ($tutti ? '' : ' AND c.articolo_id IS NULL'))->fetchAll() as $a) {
+        [$c, $m] = aw_classe_auto($a, $M, isset($CF[(int)$a['id']]), $RIP); $ins->execute([(int)$a['id'], $c, $m]); $n++; }
     return $n;
 }
 /** Codici del costruttore scritti nella descrizione (dopo «COD», almeno 5 caratteri e 3 cifre). */
@@ -83,7 +119,7 @@ function aw_parole(string $s): array { $s = mb_strtoupper(preg_replace('/\bCOD(I
 function aw_movimentati(int $az, int $anno, int $n = 100): array
 {
     $d1 = "$anno-01-01"; $d2 = ($anno + 1) . '-01-01';
-    return db()->query("SELECT a.id, a.codice, a.descrizione, x.n righe, EXISTS (SELECT 1 FROM art_web w WHERE w.articolo_id = a.id) cercato, COALESCE(c.classe, '') classe, COALESCE(c.fonte, '') cfonte, COALESCE(c.motivo, '') cmotivo,
+    return db()->query("SELECT a.id, a.codice, a.descrizione, a.note, x.n righe, EXISTS (SELECT 1 FROM art_web w WHERE w.articolo_id = a.id) cercato, COALESCE(c.classe, '') classe, COALESCE(c.fonte, '') cfonte, COALESCE(c.motivo, '') cmotivo,
         (SELECT w.esito FROM art_web w WHERE w.articolo_id = a.id ORDER BY w.id DESC LIMIT 1) esito, (SELECT w.creato FROM art_web w WHERE w.articolo_id = a.id ORDER BY w.id DESC LIMIT 1) quando FROM (
             SELECT articolo_id, SUM(n) n FROM (SELECT p.articolo_id, COUNT(*) n FROM forn_prezzi_project p WHERE p.data >= '$d1' AND p.data < '$d2' GROUP BY p.articolo_id
                 UNION ALL SELECT r.articolo_id, COUNT(*) FROM md_righe r JOIN md_teste h ON h.id = r.testa_id WHERE h.azienda_id = $az AND h.data >= '$d1' AND h.data < '$d2' AND h.stato <> 'annullato' AND r.articolo_id IS NOT NULL GROUP BY r.articolo_id) u
@@ -95,7 +131,7 @@ function aw_prossimi(int $az, int $n, string $gruppo = 'codice'): array
 {
     if ($gruppo === 'mov') return array_slice(array_values(array_filter(aw_movimentati($az, (int)gmdate('Y'), 2000), fn($x) => !(int)$x['cercato'] && $x['classe'] === 'identificabile')), 0, $n);
     // articoli con il codice del costruttore: esclusi quelli già cercati e quelli segnati a mano come generici
-    return db()->query("SELECT a.id, a.codice, a.descrizione, c.motivo cmotivo FROM articoli a LEFT JOIN art_web_classe c ON c.articolo_id = a.id WHERE a.azienda_id = $az AND a.attivo = 1 AND a.descrizione LIKE '%COD%'
+    return db()->query("SELECT a.id, a.codice, a.descrizione, a.note, c.motivo cmotivo FROM articoli a LEFT JOIN art_web_classe c ON c.articolo_id = a.id WHERE a.azienda_id = $az AND a.attivo = 1 AND a.descrizione LIKE '%COD%'
         AND NOT (COALESCE(c.fonte, '') = 'manuale' AND COALESCE(c.classe, '') = 'generico')
         AND NOT EXISTS (SELECT 1 FROM art_web w WHERE w.articolo_id = a.id) ORDER BY a.id LIMIT " . max(1, min(2000, $n)))->fetchAll();
 }
@@ -123,8 +159,9 @@ function aw_foto_pagina(string $html, string $pagina, string $suggerita): string
 /** Cerca un articolo in rete e registra l'esito. */
 function aw_cerca(array $u, int $az, int $art): array
 {
-    $pdo = db(); $a = $pdo->query("SELECT id, codice, descrizione FROM articoli WHERE id = $art AND azienda_id = $az")->fetch(); if (!$a) errore('Articolo non trovato.', 404);
-    $cod = aw_codici($a['descrizione']);
+    $pdo = db(); $a = $pdo->query("SELECT id, codice, descrizione, note FROM articoli WHERE id = $art AND azienda_id = $az")->fetch(); if (!$a) errore('Articolo non trovato.', 404);
+    $nota = trim((string)$a['note']); if ($nota !== '' && isset(aw_note_ripetute($az)[mb_strtoupper($nota)])) $nota = '';   // nota copiata su molti articoli: non si usa
+    $cod = array_values(array_unique(array_merge(aw_codici($a['descrizione']), $nota !== '' ? aw_codici(mb_strtoupper($nota)) : [])));
     $reg = function (string $esito, array $x) use ($pdo, $az, $art, $u): array {
         $pdo->prepare('INSERT INTO art_web (azienda_id, articolo_id, esito, marca, codice, descrizione_trovata, pagina_url, foto_url, controlli, motivo, chiamata_id, costo, indizio_id, creato_da) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
             ->execute([$az, $art, $esito, mb_substr($x['marca'] ?? '', 0, 80), mb_substr($x['codice'] ?? '', 0, 80), mb_substr($x['descrizione'] ?? '', 0, 255), mb_substr($x['pagina'] ?? '', 0, 500), mb_substr($x['foto'] ?? '', 0, 500),
@@ -140,7 +177,7 @@ Rispondi SOLO con un oggetto JSON: {\"trovato\": true|false, \"marca\": \"…\",
 Nei fornitori metti solo quelli dell'elenco dato, solo se hai visto la loro pagina con il prodotto; altrimenti lista vuota.
 Certa solo se la pagina riporta lo stesso codice e un prodotto dello stesso tipo della descrizione. Se non trovi la pagina del prodotto, trovato=false. Non scrivere indirizzi che non hai visto nei risultati.";
     $FO = $pdo->query("SELECT f.id, f.ragione_sociale FROM articoli_fornitori af JOIN fornitori f ON f.id = af.fornitore_id WHERE af.articolo_id = $art")->fetchAll(PDO::FETCH_KEY_PAIR);
-    $dati = "Articolo: {$a['descrizione']}\nFornitori dell'articolo in anagrafica: " . ($FO ? implode('; ', $FO) : 'nessuno') . "\n" . ($cod ? 'Codice o codici del costruttore: ' . implode(', ', $cod) : 'Codice del costruttore: non indicato (cerca il prodotto dalla descrizione, con la marca o il modello se ci sono; certezza «certa» solo se la descrizione identifica un solo prodotto)');
+    $dati = "Articolo: {$a['descrizione']}\n" . ($nota !== '' ? "Nota interna dell'articolo (scritta a mano, può contenere errori: usala come indizio, non come certezza): " . mb_substr($nota, 0, 500) . "\n" : '') . "Fornitori dell'articolo in anagrafica: " . ($FO ? implode('; ', $FO) : 'nessuno') . "\n" . ($cod ? 'Codice o codici del costruttore: ' . implode(', ', $cod) : 'Codice del costruttore: non indicato (cerca il prodotto dalla descrizione, con la marca o il modello se ci sono; certezza «certa» solo se la descrizione identifica un solo prodotto)');
     $r = ia_chiama($u, $az, 'art_web', 'art ' . $a['codice'], $sys, [['type' => 'text', 'text' => $dati]], true, 1500);
     $base = ['chiamata' => $r['uso']['id'], 'costo' => $r['uso']['costo']];
     $j = ia_json($r['testo']);
@@ -241,6 +278,7 @@ function aw_api(string $a): void
             'ultimi' => array_map(fn($w) => ['id' => (int)$w['id'], 'articolo' => $w['ac'] . ' · ' . $w['ad'], 'esito' => $w['esito'], 'marca' => $w['marca'], 'codice' => $w['codice'], 'pagina' => $w['pagina_url'], 'controlli' => $w['controlli'],
                 'motivo' => $w['motivo'], 'costo' => $w['costo'] !== null ? (float)$w['costo'] : null, 'foto' => $w['fid'] ? (int)$w['fid'] : null, 'quando' => $w['creato']],
                 $pdo->query("SELECT w.*, a.codice ac, a.descrizione ad, (SELECT al.id FROM allegati al WHERE al.tipo = 'art_indizio' AND al.ref_id = w.indizio_id LIMIT 1) fid FROM art_web w JOIN articoli a ON a.id = w.articolo_id WHERE w.azienda_id = $az ORDER BY w.id DESC LIMIT 200")->fetchAll()),
+            'noteRipetute' => array_map(fn($t, $n) => ['nota' => $t, 'n' => $n, 'esempi' => array_column($pdo->query("SELECT CONCAT(codice, ' · ', descrizione) x FROM articoli WHERE azienda_id = $az AND attivo = 1 AND UPPER(TRIM(note)) = " . $pdo->quote($t) . " ORDER BY codice LIMIT 4")->fetchAll(), 'x')], array_keys($R = aw_note_ripetute($az)), $R),
             'attivo' => ia_attivo('art_web') ? 1 : 0]);
     case 'aw_classe':   // correzione a mano della classe (da cercare | generico)
         $in = input(); $art = (int)($in['articoloId'] ?? 0); della_azienda('articoli', $art, 'Articolo'); $c = (string)($in['classe'] ?? ''); if (!isset(AW_CLASSI[$c])) errore('Classe non valida.');
@@ -267,7 +305,7 @@ function aw_api(string $a): void
         json_out(['articolo' => $n[0]['codice'] . ' · ' . $n[0]['descrizione']] + aw_cerca($u, $az, (int)$n[0]['id']));
     case 'aw_anteprima':   // v365: gli articoli che la ricerca prenderebbe, in ordine, da guardare prima di avviare
         aw_classifica($az); $in = input(); $L = aw_prossimi($az, max(1, min(2000, (int)($in['n'] ?? 100))), (string)($in['gruppo'] ?? 'mov'));
-        json_out(['articoli' => array_map(fn($x) => ['id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'righe' => isset($x['righe']) ? (int)$x['righe'] : null, 'motivo' => (string)($x['cmotivo'] ?? '')], $L)]);
+        json_out(['articoli' => array_map(fn($x) => ['id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'righe' => isset($x['righe']) ? (int)$x['righe'] : null, 'motivo' => (string)($x['cmotivo'] ?? ''), 'nota' => mb_substr(trim((string)($x['note'] ?? '')), 0, 200)], $L)]);
     }
     errore('Azione sconosciuta.');
 }

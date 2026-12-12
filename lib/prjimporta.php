@@ -369,6 +369,7 @@ function prji_articoli(int $az, bool $scrivi, string $chi, callable $riga): arra
         $fo = $FO[(string)($d['UAFORNITOR'] ?? '')] ?? null; $pz = isset($d['UAPREZZON']) && (float)$d['UAPREZZON'] > 0 ? round((float)$d['UAPREZZON'], 4) : null;
         if ($g) {
             $D = []; foreach ($v as $k => $x) if ((string)$x !== (string)$g[$k]) $D[$k] = [$g[$k], $x];
+            $nt = mb_substr(aw_nota_pulita($d['NOTE'] ?? ''), 0, 2000); if ($nt !== '' && trim((string)($g['note'] ?? '')) === '') $D['note'] = [null, $nt];   // v366: nota di Project solo se nel gestionale è vuota
             $DA = []; foreach ($w as $k => $x) if ((string)$x !== (string)($g[$k] ?? '') || !$g['amm']) $DA[$k] = [$g[$k] ?? null, $x];
             $x = $fo ? ($AF[$g['id'] . '-' . $fo] ?? null) : null; $DF = $fo && $pz !== null && (!$x || abs((float)$x['prezzo'] - $pz) > 0.0001 || $x['data_prezzo'] !== $ua) ? ['ultimo prezzo' => [$x['prezzo'] ?? null, $pz]] : [];
             if (!$D && !$DA && !$DF) { $n['uguale']++; continue; }
@@ -379,6 +380,7 @@ function prji_articoli(int $az, bool $scrivi, string $chi, callable $riga): arra
         }
         $n['nuovo']++; $riga('articolo', $c, $desc, 'nuovo', null, '');
         if ($scrivi) { $insA->execute([$az, $c, $v['descrizione'], $v['um'], $v['tipo_id'], (int)$tp['movimenta'], $v['attivo']]); $id = (int)$pdo->lastInsertId();
+            if (($nt = mb_substr(aw_nota_pulita($d['NOTE'] ?? ''), 0, 2000)) !== '') $pdo->prepare('UPDATE articoli SET note = ? WHERE id = ?')->execute([$nt, $id]);   // v366
             anag_div('articoli', $id, 'strade', $az); $amm->execute(array_merge([$id], array_values($w), [$chi])); if ($fo && $pz !== null) $af->execute([$id, $fo, $pz, $ua, $id]); }
     }
     return $n;
