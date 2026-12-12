@@ -10905,6 +10905,7 @@ function allegato_extra_liv(array $u, string $tipo, int $ref): ?string
         if ($tipo === 'mz_modello') { della_azienda('mezzi_modelli', $ref, 'Modello'); return permesso($u, 'str_mezzi_doc'); }
         if ($tipo === 'str_mezzo') { della_azienda('mezzi', $ref, 'Mezzo'); return puo($u, 'str_anagrafiche') ? permesso($u, 'str_anagrafiche') : (puo($u, 'str_programma') ? 'L' : 'N'); }
         if ($tipo === 'soa_att') { della_azienda('soa_attestazioni', $ref, 'Attestazione'); return permesso($u, 'str_contratti'); }   // v276: file dell'attestazione SOA
+        if ($tipo === 'str_prest' && colonna_esiste('str_prestazioni', 'genere') && (string)db()->query("SELECT genere FROM str_prestazioni WHERE id = $ref")->fetchColumn() === 'officina') { off_int_leggi($u, $ref); return permesso($u, 'str_officina'); }   // v355: foto degli interventi d'officina
         if ($tipo === 'str_cantiere') str_cantiere_visibile($u, $ref); elseif ($tipo === 'str_prest') str_prestazione_visibile($u, $ref); else della_azienda(STR_TABELLE[substr($tipo, 4)], $ref, 'Elemento');
         return permesso($u, STR_ALLEGATI[$tipo]);
     }

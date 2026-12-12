@@ -1,7 +1,7 @@
 /* IGSA lavoro — app degli operai e dei capisquadra (funziona anche senza rete).
    Schermate guidate a pulsanti grandi. Tutto quello che si fa senza rete resta in coda nel telefono e si invia appena c'è rete (una volta sola: uuid). */
 "use strict";
-const VERSIONE = "1.35.0";
+const VERSIONE = "1.36.0";
 // 1.34.0: ambiente di prova (formazione): l'app parla con la prova e usa un archivio sul telefono separato (token, coda e documenti non si mescolano)
 const PROVA = (() => { try { return localStorage.getItem("igsaProva") || "" } catch (x) { return "" } })();
 const BASE = (PROVA || window.IGSA_SERVER || new URL("../", location.href).href).replace(/\/?$/, "/");
@@ -276,7 +276,7 @@ async function sincronizza() {
   try {
     S.coda = await DB.tutti("coda");
     const da = S.coda.filter(x => x.stato !== "errore").sort((a, b) => a.quando.localeCompare(b.quando));
-    const ev = da.filter(x => x.tipo !== "magazzino" && x.tipo !== "inventario" && x.tipo !== "ddt" && x.tipo !== "anomalia" && x.tipo !== "foto" && x.tipo !== "spesa" && x.tipo !== "solcontrollo" && x.tipo !== "visita" && x.tipo !== "indizio");
+    const ev = da.filter(x => x.tipo !== "magazzino" && x.tipo !== "inventario" && x.tipo !== "ddt" && x.tipo !== "anomalia" && x.tipo !== "foto" && x.tipo !== "spesa" && x.tipo !== "solcontrollo" && x.tipo !== "visita" && x.tipo !== "indizio" && x.tipo !== "intervento");
     if (ev.length) {
       const r = await api("app_sync", { body: { eventi: ev.map(x => ({ uuid: x.uuid, tipo: x.tipo, quando: x.quando, ...x.dati })) } });
       for (const e of r.esiti) {
@@ -329,6 +329,11 @@ async function sincronizza() {
       try { const r = await api("app_anomalia", { form: fd, tempo: 90000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
       catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message } }
     }
+    for (const x of da.filter(c => c.tipo === "intervento")) {   // 1.36.0: intervento d'officina (le sue foto partono dopo, con l'uuid)
+      try { const r = await api("app_off_int", { body: { uuid: x.uuid, ...x.dati }, tempo: 60000 }); S.esiti[x.uuid] = { ok: true, ...r }; await DB.del("coda", x.uuid) }
+      catch (e) { if (e instanceof ErrRete) throw e; x.stato = "errore"; x.errore = e.message; await DB.put("coda", x); S.esiti[x.uuid] = { ok: false, errore: e.message }
+        for (const f of S.coda.filter(c => c.tipo === "foto" && c.dati.prestazione === x.uuid)) { await DB.del("coda", f.uuid); await DB.del("kv", f.dati.fotoKey) } }
+    }
     for (const x of (await DB.tutti("coda")).filter(c => c.tipo === "foto" && c.stato !== "errore").sort((a, b) => a.quando.localeCompare(b.quando))) {
       const f = await kv(x.dati.fotoKey); if (!f) { await DB.del("coda", x.uuid); continue }
       const fd = new FormData(); fd.append("uuid", x.uuid); fd.append("quando", x.quando); fd.append("contesto", x.dati.contesto);
@@ -378,7 +383,7 @@ function home() {
   const st = S.stato, ap = aperta(), errati = S.coda.filter(x => x.stato === "errore");
   if (!st) { vista(`<div class="card centro"><h2>Primo collegamento</h2><p>Serve la rete per scaricare i tuoi dati la prima volta.</p><div class="giro"></div><button class="btn" id="rip">Riprova</button></div>`, "home"); $("rip").onclick = aggiorna; return }
   const d = st.dipendente, sq = st.squadre || [];
-  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ magazzino: "Carico o rientro del furgone", inventario: "Conteggio d'inventario", ddt: "DDT ricevuto", anomalia: "Segnalazione", solcontrollo: "Controllo accessorio", visita: "Visita di sicurezza", foto: "Foto", lettura: "Conferma di lettura", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
+  let h = errati.map(x => `<div class="card" style="border:2px solid #b3261e"><b class="ko">⚠ ${({ magazzino: "Carico o rientro del furgone", intervento: "Intervento d'officina", inventario: "Conteggio d'inventario", ddt: "DDT ricevuto", anomalia: "Segnalazione", solcontrollo: "Controllo accessorio", visita: "Visita di sicurezza", foto: "Foto", lettura: "Conferma di lettura", apertura: "Apertura documento", presa: "Presa in carico", prestazione: "Prestazione", posizione: "Posizione" })[x.tipo] || (x.dati.tbTipo === "inizio" ? "Inizio" : "Fine")} delle ${esc(oraLocale(x.quando))} non accettata</b><p>${esc(x.errore)}</p><p class="nota">Avvisa il tuo caposquadra o l'ufficio.</p><button class="btn chiaro piccolo" data-togli="${x.uuid}">Ho capito</button></div>`).join("");
   h += `<div class="card"><h1>${ap ? "Sei al lavoro" : esc(t("Ciao {nome}", { nome: d.nomeBreve || d.nome }))}</h1>`;
   h += ap ? `<p>${esc(t("Dalle {ora}", { ora: ap.ora }))}${ap.cantiere ? ` · ${esc(t("cantiere"))} <b>${esc(ap.cantiere)}</b>` : ""}${ap.locale ? ` <span class="pill avv">da inviare</span>` : ""}</p>`
     : `<p class="nota">${esc(st.oggi ? dataTesto(st.oggi) : "")}${sq.length ? ` · ${esc(t("sei in squadra su"))} <b>${esc(sq[0].cantiere)}</b>${sq[0].orario ? " · " + esc(sq[0].orario) : ""}` : ""}</p>`;
@@ -393,6 +398,7 @@ function home() {
     ${ha("documenti") ? `<button class="big chiaro" id="dimp" style="${nuovi.length ? "border:3px solid #b3261e" : ""}"><span class="ic">📚</span>Documenti importanti${nuovi.length ? `<small class="ko">📢 ${nuovi.length}</small>` : ""}</button>` : ""}
     ${ha("ferie") ? `<button class="big chiaro" id="fer" style="${fe && (fe.blocco || fe.daAutorizzare || (fe.scadenze || []).some(x => !x.fatto)) ? "border:3px solid " + (fe.blocco ? "#b3261e" : "#9a5b00") : ""}"><span class="ic">🏖️</span>Ferie e permessi${fe && fe.daAutorizzare ? `<small class="ko">${esc(t("{n} da autorizzare", { n: fe.daAutorizzare }))}</small>` : fe && fe.blocco ? `<small class="ko">${esc(t("da chiedere"))}</small>` : fe && (fe.scadenze || []).some(x => !x.fatto) ? `<small class="avv">${esc(t("da chiedere"))}</small>` : ""}</button>` : ""}
     ${ha("mezzi") ? `<button class="big chiaro" id="mzm"><span class="ic">🚚</span>Mezzi</button><button class="big chiaro" id="mza"><span class="ic">🧰</span>Attrezzature</button>` : ""}
+    ${ha("officina") ? `<button class="big chiaro" id="offb"><span class="ic">🔧</span>${esc(t("Officina"))}${(S.coda || []).some(x => x.tipo === "intervento") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "intervento").length} ${esc(t("da inviare"))}</small>` : ""}</button>` : ""}
     ${ha("rda") ? `<button class="big chiaro" id="rdab"><span class="ic">🛒</span>Richieste d'acquisto</button>` : ""}
     ${ha("magazzino") ? `<button class="big chiaro" id="magb"><span class="ic">🏭</span>${esc(t("Magazzino"))}${(S.coda || []).some(x => x.tipo === "magazzino") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "magazzino").length} ${esc(t("da inviare"))}</small>` : ""}</button>` : ""}
     ${(st.inventari || []).length ? `<button class="big chiaro" id="invb"><span class="ic">📋</span>${esc(t("Inventario"))}${(S.coda || []).some(x => x.tipo === "inventario") ? `<small class="avv">${(S.coda || []).filter(x => x.tipo === "inventario").length} ${esc(t("da inviare"))}</small>` : ""}</button>` : ""}
@@ -415,7 +421,7 @@ function home() {
   // documenti importanti nuovi non confermati: ogni altra operazione è bloccata (avviso e si va ai documenti)
   const bl = f => () => { if (docNuovi().length) { alert(t("Prima di fare qualsiasi altra cosa leggi i documenti nuovi e conferma di averli letti.")); return docImpVista() } f() };
   on("ini", bl(() => { if (fe && fe.blocco) { alert(fe.blocco); return ferieVista() } inizioFlusso() })); on("fer", bl(ferieVista)); on("ntf", notificheVista); on("fine", bl(fineFlusso)); on("squ", bl(() => progVista(oggiIso()))); on("ano", bl(anomaliaFlusso)); on("ddtb", bl(ddtFlusso)); on("invb", bl(invFlusso)); on("indb", bl(() => indFlusso())); on("magb", bl(() => magHome())); on("sol", bl(() => solVista())); on("nsp", bl(nsVista)); on("per", bl(perVista)); on("pecb", bl(pecVista)); on("mzm", bl(() => mezziVista("m"))); on("mza", bl(() => mezziVista("a"))); on("sto", bl(storicoVista)); on("imp", impostazioniVista);
-  on("dimp", () => docImpVista()); on("vsb", bl(() => visiteVista())); on("rdab", bl(() => rdaVista())); on("org", bl(() => orgVista())); on("fit", bl(() => fiVista())); on("fir", bl(() => fiRefElenco())); on("impN", () => docImpVista());
+  on("dimp", () => docImpVista()); on("vsb", bl(() => visiteVista())); on("rdab", bl(() => rdaVista())); on("offb", bl(() => offVista())); on("org", bl(() => orgVista())); on("fit", bl(() => fiVista())); on("fir", bl(() => fiRefElenco())); on("impN", () => docImpVista());
   document.querySelectorAll("[data-togli]").forEach(b => b.onclick = async () => { await DB.del("coda", b.dataset.togli); S.coda = await DB.tutti("coda"); home() });
 }
 const indietro = (f = home, t = "◀ Indietro") => `<button class="indietro" data-ind>${t}</button>`;
@@ -1334,6 +1340,78 @@ function anomaliaFoto() {
   legaIndietro(anomaliaDescr);
   const ff = $("ff"); if (ff) ff.onchange = async () => { const f = ff.files[0]; if (f) { S.inCorso = true; F.foto.push(await riduci(f)); S.inCorso = false } anomaliaFoto() };
   $("avanti").onclick = anomaliaRiepilogo;
+}
+/* ---------------- 1.36.0: officina — ordini di lavoro della sede e interventi (ore, lavorazioni, ricambi, km, foto); senza rete restano in coda ---------------- */
+async function offDati(forza) {
+  if (!forza && S.off && S.off.t > Date.now() - 60000) return S.off.d;
+  try { const d = await api("app_off_dati"); await kv("off", d); S.off = { d, t: Date.now() } } catch (e) { if (!(e instanceof ErrRete)) alert(e.message); const d = await kv("off"); S.off = { d, t: 0 } }
+  return S.off.d;
+}
+const offNumApp = v => v == null || v === "" ? "" : String(Math.round(v * 10) / 10).replace(".", ",");
+async function offVista() {
+  const D = await offDati(); if (!D) { vista(`<div class="card">${indietro()}<h1>Officina</h1><p>Serve la rete per scaricare gli ordini la prima volta.</p></div>`); legaIndietro(); return }
+  const inCoda = (S.coda || []).filter(x => x.tipo === "intervento");
+  vista(`<div class="card">${indietro()}<h1>🔧 Officina</h1><p class="nota">Ordini di lavoro aperti della tua sede. Tocca un ordine per vederlo e registrare l'intervento.</p>
+    ${inCoda.length ? `<p class="avv">${inCoda.length} interventi da inviare (partono da soli quando c'è rete)</p>` : ""}</div>
+    ${D.odl.map(o => `<button class="big chiaro" data-odl="${o.id}" style="text-align:left"><b>${esc(o.mezzo)}</b> · ${esc(o.numero)}${o.fermo ? ` <span class="pill ko">fermo</span>` : ""}
+      <small>${esc((o.oggetto || "").slice(0, 80))}</small><small>${o.fase === "pronto" ? "Pronto per il ritiro" : o.fase === "in_lavorazione" ? "In lavorazione" : "Aperto"}${o.ritiro ? " · ritiro " + esc(dataBreve(o.ritiro)) : ""}${o.oreBudget ? ` · ore ${offNumApp(o.oreFatte)} su ${offNumApp(o.oreBudget)}` : ""}</small></button>`).join("") || `<div class="card"><p>Nessun ordine aperto.</p></div>`}`, "off");
+  legaIndietro(); document.querySelectorAll("[data-odl]").forEach(b => b.onclick = () => offOdl(+b.dataset.odl));
+}
+const dataBreve = s => { const [y, m, d] = String(s).split("-"); return `${d}/${m}` };
+function offOdl(id) {
+  const D = S.off.d, o = D.odl.find(x => x.id === id); if (!o) return offVista();
+  const lav = l => D.lavorazioni.find(x => x.id === l) || { codice: "?", nome: "" };
+  vista(`<div class="card">${indietro(offVista)}<h1>${esc(o.mezzo)}</h1><p class="nota">${esc(o.numero)} · ${esc(o.mezzoDesc || "")}</p>
+    <p><b>Lavoro richiesto</b><br>${esc(o.oggetto)}</p>${o.anomalie.length ? `<p><b>Segnalazioni</b><br>${o.anomalie.map(a => (a.fermo ? "⛔ " : "") + esc(a.descrizione)).join("<br>")}</p>` : ""}
+    ${o.budget.length ? `<p><b>Lavorazioni previste</b></p>${o.budget.map(b => `<p class="nota">${esc(lav(b.lavorazioneId).codice)} ${esc(lav(b.lavorazioneId).nome)}: ${b.budget ? `${offNumApp(b.consumo)} su ${offNumApp(b.budget)} ore` : `${offNumApp(b.consumo)} ore (non prevista)`}</p>`).join("")}` : ""}
+    ${o.interventiFatti.length ? `<p><b>Interventi registrati</b><br>${o.interventiFatti.map(i => `${esc(i.numero)} · ${esc(dataBreve(i.data))} · ${offNumApp(i.ore)} ore`).join("<br>")}</p>` : ""}
+    <button class="big verde" id="nuovoInt">➕ Registra intervento</button></div>`, "off");
+  legaIndietro(offVista); $("nuovoInt").onclick = () => offInt(o);
+}
+function offInt(o) {
+  const D = S.off.d, F = S.flusso = S.flusso && S.flusso.tipo === "intervento" && S.flusso.odlId === o.id ? S.flusso
+    : { tipo: "intervento", odlId: o.id, data: oggiIso(), persone: [{ dipendenteId: D.io, ore: "" }], lavorazioni: o.budget.filter(b => b.budget).map(b => ({ lavorazioneId: b.lavorazioneId, ore: "" })), ricambi: [], km: "", oreMotore: "", note: "", foto: [] };
+  if (!F.lavorazioni.length) F.lavorazioni.push({ lavorazioneId: 0, ore: "" });
+  const ric = D.ricambi[o.magazzinoId] || [];
+  const sel = (L, v, attr, i, testo) => `<select data-${attr}="${i}" style="width:100%"><option value="">— scegli —</option>${L.map(x => `<option value="${x.id}" ${x.id === v ? "selected" : ""}>${esc(testo(x))}</option>`).join("")}</select>`;
+  const persone = [...D.colleghi]; if (!persone.some(x => x.id === D.io)) persone.unshift({ id: D.io, nome: "Io" });
+  vista(`<div class="card">${indietro(() => offOdl(o.id))}<h1>Intervento</h1><p class="nota">${esc(o.mezzo)} · ${esc(o.numero)}</p>
+    <label>Data<input type="date" id="oiD" value="${F.data}"></label>
+    <h3>Chi ha lavorato e quante ore</h3>${F.persone.map((p, i) => `<div class="riga">${sel(persone, p.dipendenteId, "oip", i, x => x.nome)}<input data-oipo="${i}" inputmode="decimal" placeholder="ore" value="${esc(p.ore)}" style="width:80px"></div>`).join("")}
+    <button class="btn chiaro" id="oiPA">+ Un altro meccanico</button>
+    <h3>Lavorazioni</h3><p class="nota">${o.budget.length ? "Con le ore di ciascuna (l'ordine ha il budget)." : "Le ore, se le scrivi, devono fare il totale delle ore lavorate."}</p>
+    ${F.lavorazioni.map((l, i) => `<div class="riga">${sel(D.lavorazioni, l.lavorazioneId, "oil", i, x => x.codice + " " + x.nome)}<input data-oilo="${i}" inputmode="decimal" placeholder="ore" value="${esc(l.ore)}" style="width:80px"></div>`).join("")}
+    <button class="btn chiaro" id="oiLA">+ Un'altra lavorazione</button>
+    <h3>Ricambi montati</h3><p class="nota">Dal magazzino dell'officina (è indicata la disponibilità).</p>
+    ${F.ricambi.map((r, i) => `<div class="riga">${sel(ric, r.articoloId, "oir", i, x => x.nome + " · disp. " + offNumApp(x.giacenza) + " " + (x.um || ""))}<input data-oirq="${i}" inputmode="decimal" placeholder="q.tà" value="${esc(r.quantita)}" style="width:80px"></div>`).join("")}
+    ${ric.length ? `<button class="btn chiaro" id="oiRA">+ Ricambio</button>` : `<p class="nota">Nessun ricambio disponibile nel magazzino dell'officina.</p>`}
+    <h3>Mezzo</h3><div class="riga"><input id="oiK" inputmode="decimal" placeholder="km" value="${esc(F.km)}"><input id="oiO" inputmode="decimal" placeholder="ore motore" value="${esc(F.oreMotore)}"></div>
+    <label>Note<textarea id="oiN" rows="2">${esc(F.note)}</textarea></label>
+    <h3>Foto</h3><div class="foto">${F.foto.map(f => `<img src="${URL.createObjectURL(f)}" alt="">`).join("")}</div>
+    ${F.foto.length < 8 ? `<label class="big chiaro" style="color:#0f4c5c">📷 Scatta una foto<input type="file" id="oiF" accept="image/*" capture="environment" style="display:none"></label>` : ""}
+    <button class="big verde" id="oiInvia">✔ Registra l'intervento</button></div>`, "offint");
+  const leggi = () => { F.data = $("oiD").value; F.km = $("oiK").value; F.oreMotore = $("oiO").value; F.note = $("oiN").value;
+    document.querySelectorAll("[data-oip]").forEach(x => F.persone[+x.dataset.oip].dipendenteId = +x.value || 0); document.querySelectorAll("[data-oipo]").forEach(x => F.persone[+x.dataset.oipo].ore = x.value);
+    document.querySelectorAll("[data-oil]").forEach(x => F.lavorazioni[+x.dataset.oil].lavorazioneId = +x.value || 0); document.querySelectorAll("[data-oilo]").forEach(x => F.lavorazioni[+x.dataset.oilo].ore = x.value);
+    document.querySelectorAll("[data-oir]").forEach(x => F.ricambi[+x.dataset.oir].articoloId = +x.value || 0); document.querySelectorAll("[data-oirq]").forEach(x => F.ricambi[+x.dataset.oirq].quantita = x.value) };
+  legaIndietro(() => { leggi(); offOdl(o.id) });
+  $("oiPA").onclick = () => { leggi(); F.persone.push({ dipendenteId: 0, ore: "" }); offInt(o) };
+  $("oiLA").onclick = () => { leggi(); F.lavorazioni.push({ lavorazioneId: 0, ore: "" }); offInt(o) };
+  if ($("oiRA")) $("oiRA").onclick = () => { leggi(); F.ricambi.push({ articoloId: 0, quantita: "" }); offInt(o) };
+  if ($("oiF")) $("oiF").onchange = async e => { leggi(); const f = e.target.files[0]; if (f) { S.inCorso = true; F.foto.push(await riduci(f)); S.inCorso = false } offInt(o) };
+  $("oiInvia").onclick = async () => {
+    leggi(); const P = F.persone.filter(p => p.dipendenteId), Lv = F.lavorazioni.filter(l => l.lavorazioneId), R = F.ricambi.filter(r => r.articoloId);
+    if (!P.length || P.some(p => !(parseFloat(String(p.ore).replace(",", ".")) > 0))) return alert(t("Indica chi ha lavorato e le ore di ciascuno."));
+    if (!Lv.length) return alert(t("Indica almeno una lavorazione."));
+    if (R.some(r => !(parseFloat(String(r.quantita).replace(",", ".")) > 0))) return alert(t("Indica la quantità di ogni ricambio."));
+    for (const r of R) { const a = ric.find(x => x.id === r.articoloId); if (a && parseFloat(String(r.quantita).replace(",", ".")) > a.giacenza + 0.0005) return alert(t("Ricambio non disponibile in questa quantità: ") + a.nome) }
+    if (!(await conferma(t("Registrare l'intervento? Le ore vanno in rilevazione e i ricambi escono dal magazzino.")))) return;
+    const ev = await accoda({ tipo: "intervento", quando: new Date().toISOString(), dati: { odlId: o.id, data: F.data, persone: P, lavorazioni: Lv, ricambi: R.map(r => ({ articoloId: r.articoloId, quantita: r.quantita })), km: F.km, oreMotore: F.oreMotore, note: F.note } });
+    for (const f of F.foto) { const id = uuid(); await kv("foto:" + id, { blob: f, quando: new Date().toISOString() }); await accoda({ tipo: "foto", quando: new Date().toISOString(), dati: { contesto: "altre", prestazione: ev.uuid, fotoKey: "foto:" + id } }) }
+    S.flusso = null; await sincronizza(); const e = S.esiti[ev.uuid];
+    if (e && e.ok) { alert(t("Intervento registrato: ") + (e.numero || "")); await offDati(true) } else if (e && !e.ok) alert(e.errore); else alert(t("Senza rete: l'intervento parte da solo appena c'è rete."));
+    offVista();
+  };
 }
 /* foto ridotte (lato lungo 1600 px) per inviarle anche con poca rete */
 /* ---------------- visore delle foto: tocca una foto per vederla a schermo intero; due dita o doppio tocco per ingrandire ---------------- */

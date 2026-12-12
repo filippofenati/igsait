@@ -604,7 +604,7 @@ function app_api(string $a): void
     app_cors();
     $m = $_SERVER['REQUEST_METHOD'] ?? 'GET';
     if ($m === 'OPTIONS') { http_response_code(204); exit; }
-    $post = ['app_ass_inizia', 'app_ass_frame', 'app_ass_esito', 'app_ass_fine', 'app_segnala', 'app_cod_impara', 'app_mag_evadi', 'app_mag_mancanze', 'app_inv_conta', 'app_ddt', 'app_rda_salva', 'app_art_ia', 'app_art_scelta', 'app_art_indizio', 'app_art_confronta', 'app_ind_ia', 'app_ind_scelta', 'app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
+    $post = ['app_off_int', 'app_ass_inizia', 'app_ass_frame', 'app_ass_esito', 'app_ass_fine', 'app_segnala', 'app_cod_impara', 'app_mag_evadi', 'app_mag_mancanze', 'app_inv_conta', 'app_ddt', 'app_rda_salva', 'app_art_ia', 'app_art_scelta', 'app_art_indizio', 'app_art_confronta', 'app_ind_ia', 'app_ind_scelta', 'app_vs_salva', 'app_accedi', 'app_attiva', 'app_sync', 'app_anomalia', 'app_esci', 'app_foto', 'app_password', 'app_ferie_salva', 'app_ferie_azione', 'app_notifiche_lette', 'app_fi_consegna', 'app_fi_refresh_salva', 'app_ns_spesa', 'app_ns_azione', 'app_pernotto_salva', 'app_pernotto_decidi', 'app_pec_riscontro', 'app_pec_chiedi', 'app_sol_controllo'];
     if (in_array($a, $post, true) !== ($m === 'POST')) errore('Metodo non consentito.', 405);
     if (man_in_corso()) man_rifiuta();   // v342: durante la manutenzione l'app lavora senza rete (dati in coda sul telefono)
     if ($a === 'app_accedi') app_accedi();
@@ -694,6 +694,10 @@ function app_api(string $a): void
                 'azienda' => nome_azienda($az)]);
         case 'app_anagrafiche': json_out(app_anagrafiche($d));
         case 'app_foto': json_out(['ok' => true] + app_foto($d));
+        case 'app_off_dati':   // v355: officina (ordini della sede, lavorazioni, ricambi del magazzino, colleghi)
+            app_richiedi($d, 'officina'); json_out(off_app_dati($d));
+        case 'app_off_int':
+            app_richiedi($d, 'officina'); json_out(['ok' => true] + off_app_int($d, input()));
         case 'app_mezzi':
             app_richiedi($d, 'mezzi'); json_out(['ogg' => ($_GET['ogg'] ?? 'm') === 'a' ? 'a' : 'm', 'elenco' => app_mezzi($d, ($_GET['ogg'] ?? 'm') === 'a' ? 'a' : 'm')]);
         case 'app_mezzo':

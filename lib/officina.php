@@ -651,57 +651,7 @@ function off_api2(string $a): void
         json_out(['intervento' => $x]);
 
     case 'off_int_salva':
-        $u = str_richiedi('str_officina', 'M'); $in = input(); $id = (int)($in['id'] ?? 0);
-        if ($id) { $x = off_int_leggi($u, $id); $odl = $x['odlId']; } else $odl = (int)($in['odlId'] ?? 0);
-        $o = off_odl_leggi($odl) ?? errore('Ordine di lavoro non trovato.', 404); off_area_ok($u, $o);
-        if (!in_array($o['stato'], ['aperto', 'pronto'], true)) errore('L\'ordine è ' . $o['stato'] . ': gli interventi non si modificano. Riaprilo se serve.');
-        if ($o['off_tipo'] !== 'interna') errore('L\'ordine è di un\'officina esterna: gli interventi si registrano solo nelle officine interne.');
-        if (!$o['off_cant']) errore('L\'officina non ha il cantiere per le ore dei meccanici: indicalo nella pagina Officina.');
-        $data = data_iso($in['data'] ?? '', 'Data dell\'intervento') ?? errore('Indica la data dell\'intervento.');
-        if ($data < $o['data']) errore('L\'intervento non può essere prima dell\'accettazione dell\'ordine (' . date('d/m/Y', strtotime($o['data'])) . ').');
-        $note = testo($in['note'] ?? '', 4000, false, 'Note');
-        $P = []; foreach ((array)($in['persone'] ?? []) as $r) { $d = (int)($r['dipendenteId'] ?? 0); if (!$d) continue; della_azienda('dipendenti', $d, 'Meccanico');
-            $h = numero_o_null(str_replace(',', '.', (string)($r['ore'] ?? '')), 'Ore', 24) ?? errore('Indica le ore di ogni meccanico.'); if ($h <= 0) errore('Le ore devono essere più di zero.');
-            if (isset($P[$d])) errore('Un meccanico è indicato due volte.'); $P[$d] = $h; }
-        if (!$P) errore('Indica almeno un meccanico con le ore.');
-        $L = []; foreach ((array)($in['lavorazioni'] ?? []) as $r) { $l = (int)($r['lavorazioneId'] ?? 0); if (!$l) continue;
-            $q = $pdo->prepare('SELECT id FROM off_lavorazioni WHERE id = ? AND azienda_id = ?'); $q->execute([$l, $az]); if (!$q->fetch()) errore('Lavorazione non valida.');
-            if (isset($L[$l])) errore('Una lavorazione è indicata due volte.');
-            $h = trim((string)($r['ore'] ?? '')) === '' ? null : numero_o_null(str_replace(',', '.', (string)$r['ore']), 'Ore della lavorazione', 999);
-            $L[$l] = ['ore' => $h ?: null, 'note' => testo($r['note'] ?? '', 255, false, 'Note della lavorazione')]; }
-        if (!$L) errore('Indica almeno una lavorazione (serve al tempario e allo storico del mezzo).');
-        $hasB = tabella_esiste('off_odl_lavorazioni') && (int)$pdo->query("SELECT COUNT(*) FROM off_odl_lavorazioni WHERE odl_id = $odl")->fetchColumn();
-        if ($hasB) foreach ($L as $x) if (!$x['ore']) errore('L\'ordine ha il budget delle ore: indica le ore di ogni lavorazione.');
-        $RIC = []; foreach ((array)($in['ricambi'] ?? []) as $r) { $art = (int)($r['articoloId'] ?? 0); if (!$art) continue;
-            $q = $pdo->prepare('SELECT id, descrizione, um FROM articoli WHERE id = ? AND azienda_id = ?'); $q->execute([$art, $az]); $a = $q->fetch() ?: errore('Ricambio non valido.');
-            $qt = numero_o_null(str_replace(',', '.', (string)($r['quantita'] ?? '')), 'Quantità del ricambio', 99999) ?? 0; if ($qt <= 0) errore('Indica la quantità di ogni ricambio.');
-            $RIC[$art] = ['q' => ($RIC[$art]['q'] ?? 0) + $qt, 'd' => $a['descrizione'], 'um' => $a['um']]; }
-        $oreL = array_sum(array_map(fn($x) => (float)$x['ore'], $L)); $oreP = array_sum($P);
-        if ($oreL > 0 && abs($oreL - $oreP) > 0.01) errore('Le ore delle lavorazioni (' . off_num($oreL) . ') devono essere uguali alle ore dei meccanici (' . off_num($oreP) . '), oppure lascia vuote le ore delle lavorazioni.');
-        $pdo->beginTransaction();
-        $campi = ['cantiere_id' => (int)$o['off_cant'], 'area_id' => (int)$o['area_id'], 'data' => $data, 'note' => $note, 'descrizione' => mb_substr(off_odl_num($o) . ' · ' . trim($o['mcod'] . ' ' . $o['targa']), 0, 255)];
-        if ($id) {
-            $st = $pdo->prepare('UPDATE str_prestazioni SET versione = versione + 1 WHERE id = ? AND versione = ?'); $st->execute([$id, (int)($in['versione'] ?? 0)]);
-            if (!$st->rowCount()) { $pdo->rollBack(); errore('L\'intervento è stato modificato da un altro utente: ricarica e riprova.', 409); }
-            gen_scrivi('intervento', $id, $campi, $u['username']);
-            $pdo->prepare('DELETE FROM str_prest_righe WHERE prestazione_id = ?')->execute([$id]);   // le ore del registro vanno via con le righe
-            $pdo->prepare('DELETE FROM off_int_lavorazioni WHERE prestazione_id = ?')->execute([$id]);
-        } else {
-            $id = gen_scrivi('intervento', 0, $campi + ['azienda_id' => $az, 'anno' => (int)substr($data, 0, 4), 'genere' => 'officina'], $u['username']);
-            $pdo->prepare('INSERT INTO off_interventi (prestazione_id, odl_id) VALUES (?, ?)')->execute([$id, $odl]);
-        }
-        $ins = $pdo->prepare("INSERT INTO str_prest_righe (prestazione_id, tipo, dipendente_id, quantita, um, ordine) VALUES (?, 'personale', ?, ?, 'H', ?)");
-        $i = 0; foreach ($P as $d => $h) $ins->execute([$id, $d, $h, $i++]);
-        ore_prestazione_scrivi($id, $u['username']);   // le ore dei meccanici vanno nel registro unico (rilevazione), sul cantiere dell'officina
-        $ins = $pdo->prepare("INSERT INTO str_prest_righe (prestazione_id, tipo, articolo_id, origine, descrizione, quantita, um, ordine) VALUES (?, 'materiale', ?, 'magazzino', ?, ?, ?, ?)");
-        foreach ($RIC as $art => $x) $ins->execute([$id, $art, mb_substr((string)$x['d'], 0, 255), $x['q'], mb_substr((string)$x['um'], 0, 12), $i++]);
-        if (tabella_esiste('off_motivi')) off_ricambi_documento($id, $o, $u['username']);   // v354: scarico dal magazzino della sede (la giacenza non va sotto zero)
-        $ins = $pdo->prepare('INSERT INTO off_int_lavorazioni (prestazione_id, lavorazione_id, ore, note, ordine) VALUES (?, ?, ?, ?, ?)');
-        $i = 0; foreach ($L as $l => $x) $ins->execute([$id, $l, $x['ore'], $x['note'], $i++]);
-        $tid = (int)$pdo->query("SELECT testa_id FROM str_prestazioni WHERE id = $id")->fetchColumn();
-        if (array_key_exists('km', $in) || array_key_exists('ore', $in)) off_lettura_doc($tid, (int)$o['mezzo_id'], $data, 'intervento', $in['km'] ?? '', $in['ore'] ?? '');
-        $pdo->commit();
-        registra('off_int_salva', off_odl_num($o) . " intervento $id"); json_out(['ok' => true, 'id' => $id]);
+        $u = str_richiedi('str_officina', 'M'); json_out(['ok' => true] + off_int_scrivi($u, input()));
 
     case 'off_int_elimina':
         $u = str_richiedi('str_officina', 'M'); $id = (int)(input()['id'] ?? 0); $x = off_int_leggi($u, $id);
@@ -858,4 +808,119 @@ function off_ricambi_documento(int $pid, array $o, string $chi): void
             'stato' => 'evaso', 'note' => off_odl_num($o) . ' · ricambi montati sul mezzo'], $R, $chi);
         db()->prepare('UPDATE md_teste SET prestazione_id = ? WHERE id = ?')->execute([$pid, $id]);
     }
+}
+
+/** Scrive un intervento d'officina (gestionale e app): controlli, righe, ore in rilevazione, lavorazioni, ricambi, lettura. */
+function off_int_scrivi(array $u, array $in): array
+{
+    $az = AZ(); $pdo = db();
+    $id = (int)($in['id'] ?? 0);
+    if ($id) { $x = off_int_leggi($u, $id); $odl = $x['odlId']; } else $odl = (int)($in['odlId'] ?? 0);
+    $o = off_odl_leggi($odl) ?? errore('Ordine di lavoro non trovato.', 404); off_area_ok($u, $o);
+    if (!in_array($o['stato'], ['aperto', 'pronto'], true)) errore('L\'ordine è ' . $o['stato'] . ': gli interventi non si modificano. Riaprilo se serve.');
+    if ($o['off_tipo'] !== 'interna') errore('L\'ordine è di un\'officina esterna: gli interventi si registrano solo nelle officine interne.');
+    if (!$o['off_cant']) errore('L\'officina non ha il cantiere per le ore dei meccanici: indicalo nella pagina Officina.');
+    $data = data_iso($in['data'] ?? '', 'Data dell\'intervento') ?? errore('Indica la data dell\'intervento.');
+    if ($data < $o['data']) errore('L\'intervento non può essere prima dell\'accettazione dell\'ordine (' . date('d/m/Y', strtotime($o['data'])) . ').');
+    $note = testo($in['note'] ?? '', 4000, false, 'Note');
+    $P = []; foreach ((array)($in['persone'] ?? []) as $r) { $d = (int)($r['dipendenteId'] ?? 0); if (!$d) continue; della_azienda('dipendenti', $d, 'Meccanico');
+        $h = numero_o_null(str_replace(',', '.', (string)($r['ore'] ?? '')), 'Ore', 24) ?? errore('Indica le ore di ogni meccanico.'); if ($h <= 0) errore('Le ore devono essere più di zero.');
+        if (isset($P[$d])) errore('Un meccanico è indicato due volte.'); $P[$d] = $h; }
+    if (!$P) errore('Indica almeno un meccanico con le ore.');
+    $L = []; foreach ((array)($in['lavorazioni'] ?? []) as $r) { $l = (int)($r['lavorazioneId'] ?? 0); if (!$l) continue;
+        $q = $pdo->prepare('SELECT id FROM off_lavorazioni WHERE id = ? AND azienda_id = ?'); $q->execute([$l, $az]); if (!$q->fetch()) errore('Lavorazione non valida.');
+        if (isset($L[$l])) errore('Una lavorazione è indicata due volte.');
+        $h = trim((string)($r['ore'] ?? '')) === '' ? null : numero_o_null(str_replace(',', '.', (string)$r['ore']), 'Ore della lavorazione', 999);
+        $L[$l] = ['ore' => $h ?: null, 'note' => testo($r['note'] ?? '', 255, false, 'Note della lavorazione')]; }
+    if (!$L) errore('Indica almeno una lavorazione (serve al tempario e allo storico del mezzo).');
+    $hasB = tabella_esiste('off_odl_lavorazioni') && (int)$pdo->query("SELECT COUNT(*) FROM off_odl_lavorazioni WHERE odl_id = $odl")->fetchColumn();
+    if ($hasB) foreach ($L as $x) if (!$x['ore']) errore('L\'ordine ha il budget delle ore: indica le ore di ogni lavorazione.');
+    $RIC = []; foreach ((array)($in['ricambi'] ?? []) as $r) { $art = (int)($r['articoloId'] ?? 0); if (!$art) continue;
+        $q = $pdo->prepare('SELECT id, descrizione, um FROM articoli WHERE id = ? AND azienda_id = ?'); $q->execute([$art, $az]); $a = $q->fetch() ?: errore('Ricambio non valido.');
+        $qt = numero_o_null(str_replace(',', '.', (string)($r['quantita'] ?? '')), 'Quantità del ricambio', 99999) ?? 0; if ($qt <= 0) errore('Indica la quantità di ogni ricambio.');
+        $RIC[$art] = ['q' => ($RIC[$art]['q'] ?? 0) + $qt, 'd' => $a['descrizione'], 'um' => $a['um']]; }
+    $oreL = array_sum(array_map(fn($x) => (float)$x['ore'], $L)); $oreP = array_sum($P);
+    if ($oreL > 0 && abs($oreL - $oreP) > 0.01) errore('Le ore delle lavorazioni (' . off_num($oreL) . ') devono essere uguali alle ore dei meccanici (' . off_num($oreP) . '), oppure lascia vuote le ore delle lavorazioni.');
+    $tx = !db_in_transazione(); if ($tx) $pdo->beginTransaction();
+    $campi = ['cantiere_id' => (int)$o['off_cant'], 'area_id' => (int)$o['area_id'], 'data' => $data, 'note' => $note, 'descrizione' => mb_substr(off_odl_num($o) . ' · ' . trim($o['mcod'] . ' ' . $o['targa']), 0, 255)];
+    if ($id) {
+        $st = $pdo->prepare('UPDATE str_prestazioni SET versione = versione + 1 WHERE id = ? AND versione = ?'); $st->execute([$id, (int)($in['versione'] ?? 0)]);
+        if (!$st->rowCount()) { errore('L\'intervento è stato modificato da un altro utente: ricarica e riprova.', 409); }
+        gen_scrivi('intervento', $id, $campi, $u['username']);
+        $pdo->prepare('DELETE FROM str_prest_righe WHERE prestazione_id = ?')->execute([$id]);   // le ore del registro vanno via con le righe
+        $pdo->prepare('DELETE FROM off_int_lavorazioni WHERE prestazione_id = ?')->execute([$id]);
+    } else {
+        $id = gen_scrivi('intervento', 0, $campi + ['azienda_id' => $az, 'anno' => (int)substr($data, 0, 4), 'genere' => 'officina'], $u['username']);
+        $pdo->prepare('INSERT INTO off_interventi (prestazione_id, odl_id) VALUES (?, ?)')->execute([$id, $odl]);
+    }
+    $ins = $pdo->prepare("INSERT INTO str_prest_righe (prestazione_id, tipo, dipendente_id, quantita, um, ordine) VALUES (?, 'personale', ?, ?, 'H', ?)");
+    $i = 0; foreach ($P as $d => $h) $ins->execute([$id, $d, $h, $i++]);
+    ore_prestazione_scrivi($id, $u['username']);   // le ore dei meccanici vanno nel registro unico (rilevazione), sul cantiere dell'officina
+    $ins = $pdo->prepare("INSERT INTO str_prest_righe (prestazione_id, tipo, articolo_id, origine, descrizione, quantita, um, ordine) VALUES (?, 'materiale', ?, 'magazzino', ?, ?, ?, ?)");
+    foreach ($RIC as $art => $x) $ins->execute([$id, $art, mb_substr((string)$x['d'], 0, 255), $x['q'], mb_substr((string)$x['um'], 0, 12), $i++]);
+    if (tabella_esiste('off_motivi')) off_ricambi_documento($id, $o, $u['username']);   // v354: scarico dal magazzino della sede (la giacenza non va sotto zero)
+    $ins = $pdo->prepare('INSERT INTO off_int_lavorazioni (prestazione_id, lavorazione_id, ore, note, ordine) VALUES (?, ?, ?, ?, ?)');
+    $i = 0; foreach ($L as $l => $x) $ins->execute([$id, $l, $x['ore'], $x['note'], $i++]);
+    $tid = (int)$pdo->query("SELECT testa_id FROM str_prestazioni WHERE id = $id")->fetchColumn();
+    if (array_key_exists('km', $in) || array_key_exists('ore', $in)) off_lettura_doc($tid, (int)$o['mezzo_id'], $data, 'intervento', $in['km'] ?? '', $in['ore'] ?? '');
+    if ($tx) $pdo->commit();
+    registra('off_int_salva', off_odl_num($o) . " intervento $id" . (!empty($u['app']) ? ' (app)' : ''));
+    return ['id' => $id, 'numero' => (string)$pdo->query("SELECT CONCAT('INT ', h.anno, '/', LPAD(h.numero, 4, '0')) FROM str_prestazioni p JOIN md_teste h ON h.id = p.testa_id WHERE p.id = $id")->fetchColumn()];
+}
+
+/* ---------- v355: officina nell'app «IGSA lavoro» (funzione app_officina) ----------
+ * Il meccanico vede gli ordini aperti e pronti della sua sede (area del dipendente nella divisione Strade) e registra l'intervento: meccanici e ore,
+ * lavorazioni con le ore, ricambi dal magazzino della sede, km e ore del mezzo, note, foto. Senza rete resta in coda e si invia una volta sola (uuid). */
+/** Schema 215: la funzione dell'app ai ruoli dell'officina. */
+function off_355(PDO $pdo, string $T): void
+{
+    if (tabella_esiste('menu_cfg')) $pdo->exec("INSERT IGNORE INTO menu_cfg (azienda_id, divisione_id, chiave, etichetta, padre, ordine, nascosta, aggiornato, aggiornato_da)
+        SELECT azienda_id, divisione_id, 'strtempario', '', padre, COALESCE(ordine, 0) + 1, 0, UTC_TIMESTAMP(), 'aggiornamento' FROM menu_cfg m WHERE chiave = 'strofficine'
+        AND NOT EXISTS (SELECT 1 FROM (SELECT azienda_id, divisione_id FROM menu_cfg WHERE chiave = 'strtempario') x WHERE x.azienda_id = m.azienda_id AND x.divisione_id = m.divisione_id)");
+    if (colonna_esiste('ruoli_div', 'solo_app')) $pdo->exec("UPDATE ruoli_div r JOIN divisioni d ON d.id = r.divisione_id SET r.solo_app = 1 WHERE d.codice = 'strade' AND r.codice = 'meccanico'");   // il meccanico entra dall'app, come l'operaio
+    $ins = $pdo->prepare('INSERT IGNORE INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, ?, ?, ?)');
+    foreach ($pdo->query("SELECT r.divisione_id, r.codice FROM ruoli_div r JOIN divisioni d ON d.id = r.divisione_id WHERE d.codice = 'strade'")->fetchAll() as $r)
+        if (isset(PERMESSI_DEFAULT_STRADE[$r['codice']]['app_officina'])) $ins->execute([$r['divisione_id'], $r['codice'], 'app_officina', PERMESSI_DEFAULT_STRADE[$r['codice']]['app_officina']]);
+}
+/** Utente dell'app con la sede del dipendente (per vedere solo gli ordini della sua officina). */
+function off_app_utente(array $d): array
+{
+    $u = app_contesto($d)['u'];
+    $st = db()->prepare("SELECT dd.area_id FROM dipendenti_divisioni dd JOIN divisioni v ON v.id = dd.divisione_id WHERE dd.dipendente_id = ? AND v.codice = 'strade'"); $st->execute([(int)$d['id']]);
+    $u['area_id'] = ($a = $st->fetchColumn()) ? (int)$a : null;
+    return $u;
+}
+function off_app_dati(array $d): array
+{
+    $u = off_app_utente($d); $az = AZ(); $pdo = db();
+    $w = $u['area_id'] ? ' AND h.area_id = ' . (int)$u['area_id'] : '';
+    $L = []; $mag = [];
+    foreach ($pdo->query("SELECT o.id FROM off_odl o JOIN md_teste h ON h.id = o.testa_id JOIN off_officine f ON f.id = o.officina_id WHERE h.azienda_id = $az AND h.stato IN ('aperto', 'pronto') AND f.tipo = 'interna'$w ORDER BY h.data, o.id")->fetchAll(PDO::FETCH_COLUMN) as $id) {
+        $o = off_odl_leggi((int)$id); $j = off_odl_json($o);
+        $j['budget'] = array_map(fn($l, $b) => ['lavorazioneId' => $l, 'budget' => $b['budget'], 'consumo' => $b['consumo']], array_keys(off_budget((int)$id)), off_budget((int)$id));
+        $j['anomalie'] = array_map(fn($r) => ['descrizione' => $r['descrizione'], 'fermo' => (int)$r['fermo']], $pdo->query("SELECT descrizione, fermo FROM str_anomalie WHERE odl_id = " . (int)$id . " ORDER BY id")->fetchAll());
+        $j['interventiFatti'] = array_map(fn($r) => ['numero' => sprintf('INT %d/%04d', $r['anno'], $r['numero']), 'data' => $r['data'], 'ore' => (float)$r['ore']],
+            $pdo->query("SELECT h.anno, h.numero, h.data, (SELECT COALESCE(SUM(r.quantita), 0) FROM v_str_prest_righe r WHERE r.prestazione_id = p.id AND r.tipo = 'personale') ore FROM off_interventi i JOIN str_prestazioni p ON p.id = i.prestazione_id JOIN md_teste h ON h.id = p.testa_id WHERE i.odl_id = " . (int)$id . ' ORDER BY h.data')->fetchAll());
+        $j['magazzinoId'] = (int)$pdo->query("SELECT magazzino_id FROM off_officine WHERE id = {$o['officina_id']}")->fetchColumn(); $mag[$j['magazzinoId']] = 1;
+        $L[] = $j;
+    }
+    $R = []; foreach (array_keys($mag) as $m) { if (!$m) continue; $G = array_filter(mag_giacenze($az, 'magazzino', $m), fn($x) => $x > 0.0005);
+        $R[$m] = $G ? array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => trim($a['codice'] . ' ' . $a['descrizione']), 'um' => $a['um'], 'giacenza' => (float)$G[(int)$a['id']]], $pdo->query('SELECT id, codice, descrizione, um FROM articoli WHERE id IN (' . implode(',', array_map('intval', array_keys($G))) . ') ORDER BY codice')->fetchAll()) : []; }
+    $wp = $u['area_id'] ? ' AND area_id = ' . (int)$u['area_id'] : '';
+    return ['odl' => $L, 'ricambi' => $R, 'io' => (int)$d['id'],
+        'colleghi' => array_map(fn($x) => ['id' => (int)$x['id'], 'nome' => $x['n']], $pdo->query("SELECT id, CONCAT(cognome, ' ', nome) n FROM v_dipendenti_strade WHERE azienda_id = $az AND stato = 'in_forza'$wp ORDER BY cognome, nome")->fetchAll()),
+        'lavorazioni' => array_map(fn($l) => ['id' => (int)$l['id'], 'codice' => $l['codice'], 'nome' => $l['nome']], $pdo->query("SELECT id, codice, nome FROM off_lavorazioni WHERE azienda_id = $az AND attivo = 1 ORDER BY codice")->fetchAll())];
+}
+/** Intervento dall'app: una volta sola per uuid (anche le foto lo trovano con l'uuid, come la prestazione). */
+function off_app_int(array $d, array $in): array
+{
+    $uuid = strtolower((string)($in['uuid'] ?? '')); if (!preg_match('/^[0-9a-f-]{36}$/', $uuid)) errore('Intervento non valido.');
+    $st = db()->prepare("SELECT ref_id FROM app_invii WHERE uuid = ? AND tipo = 'prestazione'"); $st->execute([$uuid]); if ($x = $st->fetchColumn()) return ['id' => (int)$x, 'doppio' => true];
+    $u = off_app_utente($d);
+    $pdo = db(); $pdo->beginTransaction();
+    $r = off_int_scrivi($u, ['odlId' => (int)($in['odlId'] ?? 0), 'data' => $in['data'] ?? '', 'note' => $in['note'] ?? '', 'persone' => $in['persone'] ?? [], 'lavorazioni' => $in['lavorazioni'] ?? [],
+        'ricambi' => $in['ricambi'] ?? [], 'km' => $in['km'] ?? '', 'ore' => $in['oreMotore'] ?? '']);
+    $pdo->prepare("INSERT INTO app_invii (uuid, tipo, ref_id, dipendente_id, ricevuto) VALUES (?, 'prestazione', ?, ?, UTC_TIMESTAMP())")->execute([$uuid, $r['id'], (int)$d['id']]);
+    $pdo->commit();
+    return $r;
 }

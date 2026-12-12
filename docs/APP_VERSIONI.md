@@ -6,6 +6,7 @@ Gli APK di prova sono nelle release di GitHub: `app-prova` (sempre l'ultimo) e, 
 
 | App | Rilascio | Data | Novità |
 |---|---|---|---|
+| 1.36.0 | v355 | 12/12/2026 | Officina (funzione «app_officina», ruoli meccanico e capo officina): ordini di lavoro aperti della propria sede, scheda con lavoro richiesto, segnalazioni, budget e interventi fatti; «Registra intervento» con meccanici e ore, lavorazioni con le ore, ricambi dal magazzino della sede (con la disponibilità), km e ore motore, note e foto; senza rete resta in coda e parte una volta sola |
 | 1.35.0 | v342 | 11/12/2026 | Manutenzione del programma: fascia rossa con l'ora del blocco; durante il blocco l'app continua senza rete e manda i dati alla riapertura |
 | 1.34.0 | v338 | 11/12/2026 | «🧪 Passa alla prova (formazione)» in Telefono e aiuto quando la prova è aperta a tutti: fascia arancione, archivio separato sul telefono, «↩ Esci» per tornare al programma vero |
 | 1.33.0 | v337 | 11/12/2026 | Telecamera con un solo «📷 Scatta»: il codice si legge da solo; lo scatto prova a riconoscere l'articolo e, se non ci riesce (o senza rete), la foto va all'ufficio tecnico (inventario: pezzo da riconoscere con la quantità; richiesta d'acquisto: riga «da creare»); codice a mano con «⌨»; tolto «❓ Non so cos'è» dall'inventario |

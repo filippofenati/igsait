@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 214;
+const SCHEMA_VERSIONE = 215;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v354';
+const VERSIONE_WEB = 'v355';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -412,6 +412,7 @@ const FUNZIONI_STRADE = [
     'app_sollevamento'   => ['App IGSA lavoro: controllo degli accessori di sollevamento (QR o codice, checklist con le misure, foto)', 'app'],
     'app_documenti'      => ['App IGSA lavoro: documenti importanti (manuali, ordini di servizio, circolari…) con conferma di lettura', 'app'],
     'app_mezzi'          => ['App IGSA lavoro: mezzi e attrezzature, con i manuali d\'uso e manutenzione e i documenti', 'app'],
+    'app_officina'       => ['App IGSA lavoro: officina, ordini di lavoro della propria sede e registrazione degli interventi (ore, lavorazioni, ricambi, km, foto)', 'app'],
     'app_ferie'          => ['App IGSA lavoro: chiedere ferie e permessi (e autorizzarli, se il ruolo è nel flusso autorizzativo delle ferie)', 'app'],
     'app_pernotti'       => ['App IGSA lavoro: chiedere i pernotti per le persone (e autorizzarli, se il ruolo è nel flusso «Richieste di pernotto»)', 'app'],
     'app_note_spese'     => ['App IGSA lavoro: note spese (registrare le spese con la foto dello scontrino e del pagamento, posizione, chiarimenti)', 'app'],
@@ -434,8 +435,8 @@ const PERMESSI_DEFAULT_STRADE = [
     'amministrazione' => ['amm_nc' => 'M', 'mag_chiusura' => 'M'],
     'magazzino'     => ['str_officina' => 'L', 'app_magazzino' => 'M', 'app_inventario' => 'M', 'acq_tracciabilita' => 'L', 'str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_documenti' => 'M', 'str_anomalie' => 'M', 'str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
     // v350: officina (il meccanico entra dall'app come l'operaio; le funzioni dell'app per l'officina arrivano con la fase 2)
-    'capo_officina' => ['str_officina' => 'M', 'str_mezzi_doc' => 'L', 'str_eventi_mezzi' => 'M', 'str_anomalie' => 'M', 'str_gasolio' => 'L', 'str_magazzino' => 'L'],
-    'meccanico'     => ['str_officina' => 'L', 'str_anomalie' => 'L', 'app_timbratura' => 'M', 'app_anomalie' => 'M', 'app_documenti' => 'M', 'app_mezzi' => 'M'],
+    'capo_officina' => ['app_officina' => 'M', 'str_officina' => 'M', 'str_mezzi_doc' => 'L', 'str_eventi_mezzi' => 'M', 'str_anomalie' => 'M', 'str_gasolio' => 'L', 'str_magazzino' => 'L'],
+    'meccanico'     => ['app_officina' => 'M', 'str_officina' => 'L', 'str_anomalie' => 'L', 'app_timbratura' => 'M', 'app_anomalie' => 'M', 'app_documenti' => 'M', 'app_mezzi' => 'M'],
 ];
 /** Funzioni (con i permessi) di un tipo di divisione. */
 function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }

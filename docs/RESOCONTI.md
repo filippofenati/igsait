@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v355 — 12/12/2026 — Officina nell'app «IGSA lavoro» (app 1.36.0) e pagina del tempario
+
+- Nell'app che c'è già, nuovo pulsante **🔧 Officina** per i ruoli Meccanico e Capo officina (funzione «App IGSA lavoro: officina» in Ruoli e permessi). Il meccanico entra solo dall'app, come l'operaio.
+- Il meccanico vede gli ordini di lavoro aperti della sua sede: mezzo, lavoro richiesto, segnalazioni, lavorazioni previste con le ore fatte sul budget, interventi già registrati.
+- **Registra intervento:** chi ha lavorato e quante ore (lui stesso già proposto), lavorazioni con le ore (quelle previste già in elenco), ricambi dal magazzino della sede con la disponibilità, km e ore motore, note, foto. Gli stessi controlli del gestionale (ore, budget, giacenza, letture). Senza rete resta in coda e parte da solo, una volta sola; le foto seguono l'intervento.
+- Nel gestionale le foto si vedono nella scheda dell'intervento.
+- **Officina: tempario**, nuova voce di menu: lavorazioni standard con ore standard, media reale e utilizzo, cause degli ordini e motivi degli scostamenti.
+
 ## v354 — 12/12/2026 — Ricambi negli interventi, budget delle ore, magazzino mai sotto zero
 
 - **Nessun magazzino sotto zero** (nuovo parametro «Nessuna giacenza sotto zero», acceso): un documento che porterebbe un magazzino o un furgone sotto zero viene rifiutato, con l'articolo, il luogo, la quantità disponibile e quella che serve. Prima si registra il carico o la rettifica. Non vale per gli articoli che non movimentano il magazzino. Vale per tutto il programma (stradale compreso). In produzione oggi non ci sono giacenze negative; un nuovo controllo di integrità le segnalerebbe.

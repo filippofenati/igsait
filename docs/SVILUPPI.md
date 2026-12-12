@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v355 — 12/12/2026 — Officina nell'app 1.36.0, pagina del tempario (schema 215)
+
+- lib/officina.php: `off_int_scrivi` (logica dell'intervento unica per gestionale e app, transazione solo se non già aperta), `off_355` (permessi `app_officina`, meccanico «solo app», voce di menu `strtempario`), `off_app_utente` (sede del dipendente), `off_app_dati`, `off_app_int` (uuid in `app_invii` tipo «prestazione», così `app_foto` lega le foto all'intervento).
+- lib/app.php: `app_off_dati`, `app_off_int` (POST). lib/core.php: funzione `app_officina`, permessi proposti. lib/funzdiv.php. api.php: file e foto degli interventi con il permesso `str_officina`.
+- app/app.js 1.36.0: `offVista`, `offOdl`, `offInt`, coda «intervento» inviata prima delle foto; app/sw.js cache igsa-app-29. assets/app.js: `tmpApri` (pagina tempario), foto nella scheda dell'intervento.
+- Provato in locale: login dall'app come meccanico, elenco della sede, intervento con ore, lavorazione a budget, ricambio, km e foto (ore in rilevazione sul cantiere dell'officina, documento RO, giacenza scesa, foto nell'intervento, lettura «intervento»).
+
 ### v354 — 12/12/2026 — Ricambi, budget ore, giacenze mai negative (schema 214)
 
 - lib/presenze.php `mag_controlla_negativi` (chiamata da `mag_movimenti` prima di scrivere: variazione per luogo e articolo tra movimenti vecchi e nuovi del documento, solo articoli `movimenta = 1`, solo dove scende); lib/motore_doc.php: `md_conferma` e `md_annulla` in transazione se non c'è già, causale `USO_OFF` e tipo `RO`; lib/parametri.php `mag_no_negativo`, `off_budget_soglia`, `off_tempario_min`.

@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 214** (363 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 215** (363 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -4016,7 +4016,7 @@ Relazioni: `azienda_id` → `banche` (vincolo FK, alla cancellazione: restrict);
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `azienda_id` | int(11) |  | \\N | → `clienti.azienda_id` |
 | `cliente_id` | int(11) |  | \\N | → `clienti.id` |
 | `sistema` | enum('project','odoo') |  | \\N |  |
 | `db` | varchar(100) |  | '' |  |
@@ -4034,7 +4034,7 @@ Relazioni: `azienda_id` → `banche` (vincolo FK, alla cancellazione: restrict);
 
 Univoci: `(db, id_odoo, aperto)`; `(azienda_id, cod_prj, aperto)`; `(sistema, db, cliente_id, aperto)`
 
-Relazioni: `azienda_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `clienti` (vincolo FK, alla cancellazione: restrict); `cliente_id` → `clienti` (vincolo FK, alla cancellazione: restrict)
 
 ### `cv_conti`
 
@@ -4151,7 +4151,7 @@ Relazioni: `azienda_id` → `fornitori` (vincolo FK, alla cancellazione: restric
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `azienda_id` | int(11) |  | \\N | → `aliquote_iva.azienda_id` |
 | `aliquota_iva_id` | int(11) |  | \\N | → `aliquote_iva.id` |
 | `sistema` | enum('project','odoo') |  | \\N |  |
 | `db` | varchar(100) |  | '' |  |
@@ -4170,7 +4170,7 @@ Relazioni: `azienda_id` → `fornitori` (vincolo FK, alla cancellazione: restric
 
 Univoci: `(db, uso, id_odoo, aperto)`; `(azienda_id, cod_prj, aperto)`; `(sistema, db, uso, aliquota_iva_id, aperto)`
 
-Relazioni: `aliquota_iva_id` → `aliquote_iva` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aliquote_iva` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `aliquota_iva_id` → `aliquote_iva` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aliquote_iva` (vincolo FK, alla cancellazione: restrict)
 
 ### `cv_pagamenti`
 
@@ -4206,7 +4206,7 @@ Relazioni: `azienda_id` → `pagamenti` (vincolo FK, alla cancellazione: restric
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `azienda_id` | int(11) |  | \\N | → `md_tipi.azienda_id` |
 | `tipo_id` | int(11) |  | \\N | → `md_tipi.id` |
 | `sistema` | enum('project','odoo') |  | \\N |  |
 | `db` | varchar(100) |  | '' |  |
@@ -4224,7 +4224,7 @@ Relazioni: `azienda_id` → `pagamenti` (vincolo FK, alla cancellazione: restric
 
 Univoci: `(azienda_id, cod_prj, aperto)`; `(sistema, db, tipo_id, aperto)`
 
-Relazioni: `azienda_id` → `md_tipi` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `tipo_id` → `md_tipi` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `md_tipi` (vincolo FK, alla cancellazione: restrict); `tipo_id` → `md_tipi` (vincolo FK, alla cancellazione: restrict)
 
 ### `dafare`
 
@@ -5481,7 +5481,7 @@ Relazioni: `categoria_id` → `mezzi_classi` (vincolo FK, alla cancellazione: se
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `fornitori.azienda_id` |
+| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
 | `codice` | varchar(12) |  | \\N |  |
 | `tipo` | enum('categoria','possesso') |  | \\N |  |
 | `descrizione` | varchar(120) |  | \\N |  |
@@ -5497,7 +5497,7 @@ Relazioni: `categoria_id` → `mezzi_classi` (vincolo FK, alla cancellazione: se
 
 Univoci: `(azienda_id, codice)`
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `proprietario_azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `proprietario_fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `azienda_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `proprietario_azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `proprietario_fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict)
 
 ### `mezzi_divisioni`
 
@@ -5979,7 +5979,7 @@ Relazioni: `lavorazione_id` → `off_lavorazioni` (vincolo FK, alla cancellazion
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `str_magazzini.azienda_id` |
+| `azienda_id` | int(11) |  | \\N | → `fornitori.azienda_id` |
 | `tipo` | varchar(10) |  | \\N |  |
 | `nome` | varchar(120) |  | \\N |  |
 | `magazzino_id` | int(11) | sì | NULL | → `str_magazzini.id` |
@@ -5999,7 +5999,7 @@ Relazioni: `lavorazione_id` → `off_lavorazioni` (vincolo FK, alla cancellazion
 
 Univoci: `(cantiere_id)`; `(id, azienda_id)`; `(magazzino_id)`; `(azienda_id, nome)`
 
-Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `str_magazzini` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: restrict); `centro_costo_id` → `centri_costo` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `magazzino_id` → `str_magazzini` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `azienda_id` → `str_magazzini` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: restrict); `centro_costo_id` → `centri_costo` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `magazzino_id` → `str_magazzini` (vincolo FK, alla cancellazione: restrict)
 
 ### `ol_attribuzioni`
 
