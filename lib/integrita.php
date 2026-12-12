@@ -123,7 +123,7 @@ const USI_RECORD = [
         ['v_documenti_cliente', 'tipo_allegato_id = ?', 'documento del cliente', 'documenti del cliente'],
     ],
     'tipi_segnalazione' => [['v_segnalazioni', 'tipo_id = ?', 'segnalazione', 'segnalazioni']],
-    'tipi_fornitore' => [['fornitori', 'FIND_IN_SET(?, tipi) > 0', 'fornitore', 'fornitori']],
+    'tipi_fornitore' => [['fornitori_tipi', 'tipo_id = ?', 'fornitore', 'fornitori']],
     'richieste_extra' => [
         ['v_rapportini', 'richiesta_id = ?', 'rapportino', 'rapportini'],
         ['v_preventivi', 'richiesta_id = ?', 'preventivo collegato', 'preventivi collegati'],
@@ -253,6 +253,8 @@ const INT_ALLEGATI_RIF = [
     'mag_arrivo' => ['mag_arrivi', 'id'], 'art_indizio' => ['art_indizi', 'id'], 'mag_lotto' => ['mag_lotti', 'id'], 'aw_doc' => ['art_web_proposte', 'id'], 'off_pass' => ['off_passaggi', 'id'], 'off_firma' => ['off_passaggi', 'id'],
 ];
 /** v369: a quale tabella punta ref_id dei contatti per tipo (null = nessun oggetto). */
+/** v370: codici che il programma usa nella configurazione dei documenti anche prima che il tipo venga creato (RdA, e i tipi creati quando si attiva la loro funzione). */
+const INT_MD_PREDISPOSTI = ['RDA', 'RP', 'CP', 'NS', 'PRN', 'RPN', 'LIF', 'RO', 'SAL', 'LR'];
 const INT_CONTATTI_RIF = ['fornitore' => 'fornitori', 'cliente' => 'clienti', 'centro' => 'str_centri', 'str_aq' => 'str_accordi_quadro'];
 function controlli_integrita(bool $dettagli = true): array
 {
@@ -348,6 +350,13 @@ function controlli_integrita(bool $dettagli = true): array
     $add('Collegamenti', 'Contatti collegati a qualcosa che non esiste (o di tipo senza regola)', $ct, fn($r) => "contatto #{$r['id']} ({$r['tipo']} #{$r['ref_id']}): {$r['p']}");
     $add('Collegamenti', 'Costi di dipendenti, mezzi o attrezzature che non esistono', $q("SELECT c.id, c.genere, c.ref_id, c.azienda_id FROM costi c WHERE NOT EXISTS (SELECT 1 FROM dipendenti x WHERE c.genere = 'dipendente' AND x.id = c.ref_id)
         AND NOT EXISTS (SELECT 1 FROM mezzi x WHERE c.genere = 'mezzo' AND x.id = c.ref_id) AND NOT EXISTS (SELECT 1 FROM attrezzature x WHERE c.genere = 'attrezzatura' AND x.id = c.ref_id)"), fn($r) => "costo #{$r['id']} ({$r['genere']} #{$r['ref_id']})" . $nAz($r));
+    // v370: le liste di codici della configurazione dei documenti (evade, evasione libera, causali) devono indicare tipi e causali che esistono
+    if (tabella_esiste('md_tipi')) { $MT = []; foreach ($q('SELECT azienda_id, codice FROM md_tipi') as $r) $MT[0][$r['codice']] = 1;   // un tipo predisposto per un'azienda che non lo usa ancora (es. FF evade RP) va bene se il tipo esiste nel programma
+        $MC = []; if (tabella_esiste('md_causali')) foreach ($q('SELECT azienda_id, codice FROM md_causali') as $r) $MC[$r['azienda_id']][$r['codice']] = 1;
+        $bad = []; foreach ($q("SELECT id, azienda_id, codice, evadibile_da, " . (colonna_esiste('md_tipi', 'evasione_libera') ? 'evasione_libera' : "''") . " evasione_libera, causali FROM md_tipi") as $r) {
+            foreach (['evadibile_da' => 'evade', 'evasione_libera' => 'evasione libera'] as $c => $et) foreach (array_filter(explode(',', (string)$r[$c])) as $x) if (!in_array($x, INT_MD_PREDISPOSTI, true) && !isset($MT[0][$x])) $bad[] = $r + ['p' => "$et: $x"];
+            foreach (array_filter(explode(',', (string)$r['causali'])) as $x) if (!isset($MC[$r['azienda_id']][$x])) $bad[] = $r + ['p' => "causale: $x"]; }
+        $add('Collegamenti', 'Tipi di documento che indicano un tipo o una causale che non esiste', $bad, fn($r) => "{$r['codice']}: {$r['p']}" . $nAz($r)); }
     // v367: sostituzioni degli articoli. Ogni tabella collegata agli articoli deve avere una regola (una tabella nuova senza regola blocca le sostituzioni).
     if (function_exists('as_attivo') && as_attivo()) {
         $add('Magazzino', 'Tabelle collegate agli articoli senza regola per la sostituzione (da classificare in AS_REGOLE)', array_values(array_map(fn($x) => ['id' => $x['t'] . '.' . $x['c']], array_filter(as_collegamenti(), fn($x) => $x['regola'] === 'da_classificare'))), fn($r) => $r['id']);

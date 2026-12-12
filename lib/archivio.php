@@ -102,13 +102,13 @@ function arc_cartella(array $parti, bool $crea): ?int
 {
     static $C = []; $pdo = db(); $id = 0; $k = '';
     if (!$parti) $parti = [''];
-    static $sel = null, $ins = null;
-    $sel ??= $pdo->prepare('SELECT id FROM arc_cartelle WHERE padre_id = ? AND nome = ?'); $ins ??= $pdo->prepare('INSERT INTO arc_cartelle (padre_id, nome) VALUES (?, ?)');
+    static $sel = null, $ins = null;   // v370: la cartella principale ha il padre vuoto (padre_id NULL)
+    $sel ??= $pdo->prepare('SELECT id FROM arc_cartelle WHERE padre_id <=> ? AND nome = ?'); $ins ??= $pdo->prepare('INSERT INTO arc_cartelle (padre_id, nome) VALUES (?, ?)');
     foreach ($parti as $n) {
         $n = mb_substr($n, 0, 255); $k .= "\\" . $n;
         if (isset($C[$k])) { $id = $C[$k]; continue; }
-        $sel->execute([$id, $n]); $x = $sel->fetchColumn();
-        if ($x === false) { if (!$crea) return null; $ins->execute([$id, $n]); $x = $pdo->lastInsertId(); }
+        $sel->execute([$id ?: null, $n]); $x = $sel->fetchColumn();
+        if ($x === false) { if (!$crea) return null; $ins->execute([$id ?: null, $n]); $x = $pdo->lastInsertId(); }
         $id = $C[$k] = (int)$x;
     }
     return $id;

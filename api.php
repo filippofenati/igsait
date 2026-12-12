@@ -1954,7 +1954,7 @@ case 'al_dati':
             'lat' => $a['lat'] === null ? null : (float)$a['lat'], 'lon' => $a['lon'] === null ? null : (float)$a['lon'], 'posti' => $a['posti'] === null ? null : (int)$a['posti'], 'areaId' => (int)($a['area_id'] ?? 0), 'note' => $a['note'] ?? '', 'attivo' => (int)$a['attivo'],
             'occupatiOggi' => count($oggi[(int)$a['id']]['notti'][pr_oggi()] ?? [])], db()->query("SELECT a.*, (SELECT CONCAT('CP ', x.anno, '/', x.numero, ' · ', LEFT(x.oggetto, 60)) FROM md_teste x WHERE x.id = a.contratto_id) cn FROM str_alloggi a WHERE a.azienda_id = $az ORDER BY a.attivo DESC, a.nome")->fetchAll()),
         'strutture' => array_map(fn($f) => ['id' => (int)$f['id'], 'nome' => $f['ragione_sociale'], 'indirizzo' => trim($f['indirizzo'] . ' ' . $f['citta']), 'telefono' => $f['telefono'], 'lat' => $f['lat'] === null ? null : (float)$f['lat'], 'lon' => $f['lon'] === null ? null : (float)$f['lon']],
-            $tf ? db()->query("SELECT * FROM fornitori WHERE azienda_id = $az AND attivo = 1 AND FIND_IN_SET($tf, tipi) ORDER BY ragione_sociale")->fetchAll() : []),
+            $tf ? db()->query("SELECT * FROM fornitori WHERE azienda_id = $az AND attivo = 1 AND EXISTS (SELECT 1 FROM fornitori_tipi x WHERE x.fornitore_id = fornitori.id AND x.tipo_id = " . (int)$tf . ") ORDER BY ragione_sociale")->fetchAll() : []),
         'contratti' => array_map(fn($c) => ['id' => (int)$c['id'], 'nome' => 'CP ' . $c['anno'] . '/' . $c['numero'] . ' · ' . $c['fn'] . ' · ' . mb_substr((string)$c['oggetto'], 0, 60)],
             db()->query("SELECT h.id, h.anno, h.numero, h.oggetto, f.ragione_sociale fn FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN fornitori f ON f.id = h.fornitore_id WHERE h.azienda_id = $az AND t.codice = 'CP' AND h.stato <> 'annullato' ORDER BY h.anno DESC, h.numero DESC")->fetchAll()),
         'aree' => array_map(fn($a) => ['id' => (int)$a['id'], 'nome' => $a['nome']], db()->query('SELECT id, nome FROM aree WHERE divisione_id = ' . (int)divisione_di($az, 'strade') . ' AND attivo = 1 ORDER BY nome')->fetchAll()),
@@ -5102,7 +5102,7 @@ case 'str_fornitore_salva':
     unset($campi['codice_sdi']);
     controlla_anagrafica('fornitori', $campi, $id, 'fornitore');
     $TF = array_map('intval', db()->query('SELECT id FROM tipi_fornitore')->fetchAll(PDO::FETCH_COLUMN));
-    $campi['tipi'] = implode(',', array_values(array_intersect($TF, array_map('intval', (array)($in['tipi'] ?? [])))));
+    $TPS = array_values(array_unique(array_intersect($TF, array_map('intval', (array)($in['tipi'] ?? [])))));   // v370: tipi in fornitori_tipi
     $pdo = db();
     $pdo->beginTransaction();
     $st = $pdo->prepare('SELECT id FROM fornitori WHERE azienda_id = ? AND LOWER(ragione_sociale) = LOWER(?) AND id <> ?'); $st->execute([AZ(), $campi['ragione_sociale'], $id]);
@@ -5118,6 +5118,8 @@ case 'str_fornitore_salva':
     }
     if (isset($in['divisioni']) || empty($in['id'])) anag_div_salva('fornitori', $id, $in['divisioni'] ?? [], AZ());
     contatti_salva('fornitore', $id, $in['contatti'] ?? []);
+    if (array_key_exists('tipi', $in)) { $pdo->prepare('DELETE FROM fornitori_tipi WHERE fornitore_id = ?' . ($TPS ? ' AND tipo_id NOT IN (' . implode(',', $TPS) . ')' : ''))->execute([$id]);
+        $it = $pdo->prepare('INSERT IGNORE INTO fornitori_tipi (fornitore_id, tipo_id) VALUES (?, ?)'); foreach ($TPS as $t) $it->execute([$id, $t]); }
     $pdo->commit();
     registra('str_fornitore_salva', $campi['ragione_sociale']);
     json_out(['ok' => true, 'id' => $id]);
@@ -8416,10 +8418,10 @@ case 'anag_dati':
         $cont[(int)$c['ref_id']][] = ['nome' => $c['nome'], 'ruolo' => $c['ruolo'], 'email' => $c['email'], 'telefono' => $c['telefono'], 'scopi' => array_values(array_filter(explode(',', $c['scopi']))), 'note' => $c['note']];
     $forn = [];
     $st = db()->prepare("SELECT f.*, (SELECT COUNT(*) FROM allegati a WHERE a.tipo = 'str_fornitore' AND a.ref_id = f.id) n_all, (SELECT COUNT(*) FROM articoli_fornitori x WHERE x.fornitore_id = f.id) n_art
-        FROM fornitori f WHERE f.azienda_id = ? AND " . in_div('fornitori', 'f') . " ORDER BY f.ragione_sociale"); $st->execute([$az]); $AMMF = amm_json($az, 'fornitore_id'); $DIVF = anag_div_mappa('fornitori');
+        FROM fornitori f WHERE f.azienda_id = ? AND " . in_div('fornitori', 'f') . " ORDER BY f.ragione_sociale"); $st->execute([$az]); $AMMF = amm_json($az, 'fornitore_id'); $DIVF = anag_div_mappa('fornitori'); $TFO = []; foreach (db()->query('SELECT fornitore_id, tipo_id FROM fornitori_tipi') as $x) $TFO[(int)$x['fornitore_id']][] = (int)$x['tipo_id'];   // v370
     foreach ($st as $f) $forn[] = ['id' => (int)$f['id'], 'nome' => $f['ragione_sociale'], 'partitaIva' => $f['partita_iva'], 'codiceFiscale' => $f['codice_fiscale'], 'indirizzo' => $f['indirizzo'],
         'cap' => $f['cap'], 'citta' => $f['citta'], 'provincia' => $f['provincia'], 'email' => $f['email'], 'pec' => $f['pec'], 'telefono' => $f['telefono'], 'iban' => $f['iban'],
-        'categorie' => $f['categorie'], 'tipi' => array_map('intval', array_values(array_filter(explode(',', $f['tipi'])))), 'note' => $f['note'] ?? '', 'attivo' => (int)$f['attivo'],
+        'categorie' => $f['categorie'], 'tipi' => $TFO[(int)$f['id']] ?? [], 'note' => $f['note'] ?? '', 'attivo' => (int)$f['attivo'],
         'nAllegati' => (int)$f['n_all'], 'nArticoli' => (int)$f['n_art'], 'contatti' => $cont[(int)$f['id']] ?? [], 'divisioni' => $DIVF[(int)$f['id']] ?? [], 'amm' => $AMMF[(int)$f['id']] ?? null];
     $af = [];
     $st = db()->prepare('SELECT x.* FROM articoli_fornitori x JOIN articoli a ON a.id = x.articolo_id WHERE a.azienda_id = ? ORDER BY x.preferito DESC, x.id'); $st->execute([$az]);

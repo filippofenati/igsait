@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v370 — 12/12/2026 — fornitori_tipi, archivio, liste dei tipi di documento (schema 227)
+
+- lib/riorganizza.php: `rev_370` (tabella `fornitori_tipi` con PK composta e chiavi esterne, copia dalla lista, DROP fornitori.tipi solo se tutti i valori sono validi); `rev_370_archivio` (arc_cartelle.padre_id NULL per la radice, colonna generata `padre_k` per l'unicità del nome, chiave esterna autoreferenziale).
+- api.php (salvataggio e dati dei fornitori, ricerca per tipo), lib/ia_pernotti.php, aggiorna.php (fornitori_crea), lib/integrita.php (usi dei tipi, controllo dei codici in md_tipi con `INT_MD_PREDISPOSTI`), lib/archivio.php (`padre_id <=> ?`).
+
 ### v369 — 12/12/2026 — Campi obsoleti, immatricolazione, orfani (schema 226)
 
 - lib/riorganizza.php: `rev_369` (DROP COLUMN solo se vuota: gas_movimenti.ore_motore, str_accordi_quadro.baw_mezzi, str_attuativi.baw_mezzi, mezzi.anno_acquisto; doc_categorie.tipo_vecchio_id; mezzi.immatricolazione VARCHAR → DATE con conversione e testo non convertibile nelle note; CHECK ck_mezzi_imm su anno_imm = YEAR(immatricolazione)).

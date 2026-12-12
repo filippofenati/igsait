@@ -76,7 +76,7 @@ function al_soluzioni(int $az, array $B): array
     foreach (db()->query("SELECT h.fornitore_id, r.prezzo, h.data FROM md_righe r JOIN md_teste h ON h.id = r.testa_id JOIN md_tipi t ON t.id = h.tipo_id
         WHERE t.codice = 'PRN' AND h.azienda_id = $az AND h.fornitore_id IS NOT NULL AND h.stato <> 'annullato' AND r.prezzo > 0 ORDER BY h.data DESC, r.id DESC") as $x) {
         $k = (int)$x['fornitore_id']; if (count($PZ[$k]['p'] ?? []) >= 5) continue; $PZ[$k]['p'][] = (float)$x['prezzo']; $PZ[$k]['ud'] ??= $x['data']; }
-    if ($tf) foreach (db()->query("SELECT f.* FROM fornitori f WHERE f.azienda_id = $az AND f.attivo = 1 AND FIND_IN_SET($tf, f.tipi)") as $f) {
+    if ($tf) foreach (db()->query("SELECT f.* FROM fornitori f WHERE f.azienda_id = $az AND f.attivo = 1 AND EXISTS (SELECT 1 FROM fornitori_tipi x WHERE x.fornitore_id = f.id AND x.tipo_id = " . (int)$tf . ")") as $f) {
         $px = $PZ[(int)$f['id']] ?? null; $f['pm'] = $px ? array_sum($px['p']) / count($px['p']) : null; $f['ud'] = $px['ud'] ?? null;
         $km = al_km($c, $f['lat'], $f['lon']); if ($km !== null && $km > $B['cfg']['kmMax']) continue;
         if ($km === null && $f['pm'] === null) continue;

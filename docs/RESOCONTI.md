@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v370 — 12/12/2026 — Revisione: tipi dei fornitori in tabella, archivio con chiave esterna
+
+- **Tipi dei fornitori:** non più una lista di numeri dentro un campo, ma una tabella di collegamento (fornitore, tipo) con chiavi esterne vere: un tipo che non esiste non si può più assegnare e un tipo usato non si può cancellare. Elenchi, ricerca dei fornitori per tipo (pernotti) e controllo di integrità leggono la nuova tabella.
+- **Categorie dei fornitori:** restano un testo libero (non sono codici di una tabella): trasformarle vorrebbe dire inventare un elenco.
+- **Archivio:** le cartelle principali hanno il padre vuoto invece di 0; il database ora rifiuta cartelle appese a un padre che non esiste e la cancellazione di una cartella che ne contiene altre, e continua a impedire due cartelle principali con lo stesso nome.
+- **Configurazione dei documenti** (tipi che evadono, evasione libera, causali): resta com'è, perché il motore documenti e molte migrazioni la usano così; al suo posto c'è un controllo di integrità che segnala codici di tipi o causali inesistenti. In produzione: nessun problema.
+- Tutte le 129 pagine aperte senza errori nuovi.
+
 ## v369 — 12/12/2026 — Revisione: campi obsoleti, immatricolazione, controllo dei collegamenti
 
 - **Campi obsoleti tolti** (approvati nella revisione): ore motore dei movimenti del gasolio, «BAW mezzi» degli accordi quadro e degli attuativi, anno di acquisto dei mezzi (c'è la data di acquisto), riferimento ai vecchi tipi di allegato delle categorie dei documenti. Si tolgono solo se vuoti; in produzione lo erano.

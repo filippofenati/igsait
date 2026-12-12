@@ -317,7 +317,7 @@ case 'fornitori_crea':
             if ($x = $st->fetch()) { $o[] = ['esiste' => (int)$x['id'], 'nome' => $x['ragione_sociale']]; continue; }
             $c = ['azienda_id' => $az, 'ragione_sociale' => (string)$f['ragione_sociale'], 'partita_iva' => $pi, 'codice_fiscale' => (string)($f['codice_fiscale'] ?? ''), 'indirizzo' => (string)($f['indirizzo'] ?? ''), 'cap' => (string)($f['cap'] ?? ''),
                 'citta' => (string)($f['citta'] ?? ''), 'provincia' => (string)($f['provincia'] ?? ''), 'email' => (string)($f['email'] ?? ''), 'pec' => '', 'telefono' => (string)($f['telefono'] ?? ''), 'iban' => '', 'categorie' => (string)($f['categorie'] ?? ''),
-                'note' => (string)($f['note'] ?? ''), 'attivo' => 1, 'aggiornato' => gmdate('Y-m-d H:i:s'), 'aggiornato_da' => $chi, 'tipi' => '', 'creato_da' => $chi];
+                'note' => (string)($f['note'] ?? ''), 'attivo' => 1, 'aggiornato' => gmdate('Y-m-d H:i:s'), 'aggiornato_da' => $chi, 'creato_da' => $chi];
             $pdo->prepare('INSERT INTO fornitori (' . implode(', ', array_keys($c)) . ', creato) VALUES (' . str_repeat('?, ', count($c)) . 'UTC_TIMESTAMP())')->execute(array_values($c));
             $id = (int)$pdo->lastInsertId(); foreach ($div as $d) $pdo->prepare('INSERT IGNORE INTO fornitori_divisioni (fornitore_id, divisione_id) VALUES (?, ?)')->execute([$id, $d]);
             $o[] = ['creato' => $id, 'nome' => $c['ragione_sociale']];

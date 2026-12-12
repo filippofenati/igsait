@@ -248,7 +248,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 223) aw_366($pdo);
     if ($v < 224) as_367($pdo, $T);
     if ($v < 225) rev_368($pdo);
-    if ($v < 226) rev_369($pdo);   // v369: campi obsoleti tolti, immatricolazione come data   // v368: indici doppi tolti (revisione)   // v367: articoli simili, sostituzioni con storico e ritorno indietro   // v366: note degli articoli da Project, poi nuova classificazione
+    if ($v < 226) rev_369($pdo);
+    if ($v < 227) rev_370($pdo, $T);   // v370: tipi dei fornitori in tabella di collegamento   // v369: campi obsoleti tolti, immatricolazione come data   // v368: indici doppi tolti (revisione)   // v367: articoli simili, sostituzioni con storico e ritorno indietro   // v366: note degli articoli da Project, poi nuova classificazione
     if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino
@@ -1286,4 +1287,33 @@ function rev_369(PDO $pdo): void
         $pdo->exec('ALTER TABLE mezzi CHANGE immatricolazione_d immatricolazione DATE NULL');
     }
     try { $pdo->exec('ALTER TABLE mezzi ADD CONSTRAINT ck_mezzi_imm CHECK (immatricolazione IS NULL OR anno_imm IS NULL OR anno_imm = YEAR(immatricolazione))'); } catch (Throwable $e) {}
+}
+
+/** v370 (revisione): i tipi del fornitore passano dalla lista nel campo fornitori.tipi alla tabella di collegamento fornitori_tipi (chiavi esterne vere). Un codice che non è un tipo esistente si segnala e non si copia. */
+function rev_370(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS fornitori_tipi (fornitore_id INT NOT NULL, tipo_id INT NOT NULL, PRIMARY KEY (fornitore_id, tipo_id), KEY k_fort_tipo (tipo_id),
+        CONSTRAINT fk_fort_f FOREIGN KEY (fornitore_id) REFERENCES fornitori(id) ON DELETE CASCADE, CONSTRAINT fk_fort_t FOREIGN KEY (tipo_id) REFERENCES tipi_fornitore(id)) $T");
+    if (!colonna_esiste('fornitori', 'tipi')) return;
+    $TF = array_flip(array_map('intval', $pdo->query('SELECT id FROM tipi_fornitore')->fetchAll(PDO::FETCH_COLUMN)));
+    $ins = $pdo->prepare('INSERT IGNORE INTO fornitori_tipi (fornitore_id, tipo_id) VALUES (?, ?)'); $scarti = [];
+    foreach ($pdo->query("SELECT id, tipi FROM fornitori WHERE tipi <> ''")->fetchAll() as $f)
+        foreach (array_filter(array_map('trim', explode(',', $f['tipi'])), 'strlen') as $t) { if (isset($TF[(int)$t]) && ctype_digit($t)) $ins->execute([(int)$f['id'], (int)$t]); else $scarti[] = "fornitore {$f['id']}: «{$t}»"; }
+    if ($scarti) error_log('rev_370 tipi non validi: ' . implode('; ', $scarti));   // con valori non validi la colonna resta, per non perdere nulla
+    else $pdo->exec('ALTER TABLE fornitori DROP COLUMN tipi');
+    rev_370_archivio($pdo);
+}
+/**
+ * v370: cartelle dell'archivio. La cartella principale aveva padre_id = 0 (una cartella che non esiste), quindi niente chiave esterna. Ora il padre è vuoto, la chiave esterna
+ * impedisce cartelle appese a un padre inesistente e la cancellazione di una cartella che ne contiene altre; l'unicità del nome tra le cartelle principali resta (colonna padre_k).
+ */
+function rev_370_archivio(PDO $pdo): void
+{
+    if (!tabella_esiste('arc_cartelle') || colonna_esiste('arc_cartelle', 'padre_k')) return;
+    $orf = (int)$pdo->query('SELECT COUNT(*) FROM arc_cartelle c WHERE c.padre_id <> 0 AND NOT EXISTS (SELECT 1 FROM arc_cartelle p WHERE p.id = c.padre_id)')->fetchColumn();
+    if ($orf) { error_log("rev_370_archivio: $orf cartelle con un padre che non esiste, archivio lasciato com'era"); return; }
+    $pdo->exec('ALTER TABLE arc_cartelle MODIFY padre_id INT NULL DEFAULT NULL');
+    $pdo->exec('UPDATE arc_cartelle SET padre_id = NULL WHERE padre_id = 0');
+    $pdo->exec('ALTER TABLE arc_cartelle ADD padre_k INT AS (COALESCE(padre_id, 0)) PERSISTENT AFTER padre_id, DROP INDEX u_arcc, ADD UNIQUE KEY u_arcc (padre_k, nome), ADD KEY k_arcc_padre (padre_id),
+        ADD CONSTRAINT fk_arcc_padre FOREIGN KEY (padre_id) REFERENCES arc_cartelle(id)');
 }
