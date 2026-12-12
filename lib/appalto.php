@@ -90,7 +90,6 @@ function apl_tabelle(PDO $pdo, string $T): void
     $st = $pdo->prepare('INSERT INTO soa_classifiche (classifica, ordine, importo_max) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE ordine = VALUES(ordine), importo_max = VALUES(importo_max)');
     $i = 0; foreach (APL_CLASSIFICHE as $c => $v) $st->execute([$c, ++$i, $v]);
 }
-function apl_attivo(): bool { return tabella_esiste('str_appalto'); }
 
 /** Righe SOA/CPV di un contratto. */
 function apl_qualifiche(string $t, int $id): array

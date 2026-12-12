@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v368 — 12/12/2026 — Revisione: indici doppi e codice morto (schema 225)
+
+- lib/riorganizza.php: `rev_368` toglie 8 indici prefisso di un altro indice della stessa tabella (solo se quello che li copre esiste).
+- Tolte le funzioni mai chiamate: anag_div_ids, sg_proietta, om_confronta_righe, man_admin, al_alloggi_oggi, ore_valore_cella, fp_prezzo, as_radice, age_elemento, apl_attivo, flusso_doc_ruolo, descrizione_giust, tb_dipendente, cp_evento, cp_ambito_unico; in app.js fiDomScrivi, mzNome, pgObPill.
+
 ### v367 — 12/12/2026 — Articoli simili e sostituzioni (schema 224)
 
 - lib/artsimili.php (nuovo): `as_367` (tabelle `art_sostituzioni` con unicità della sostituzione attiva per articolo tramite colonna generata, `art_sostituzioni_righe`, `art_simili_esclusi`); `AS_REGOLE` per ogni colonna con chiave esterna verso `articoli` (letta da information_schema); `as_simili` (firma: parole, numeri, codici, caratteristiche distintive; gruppi a stella senza catene); `as_sostituisci` (simulazione in transazione annullata, savepoint per i conflitti di unicità, movimenti `art_sost`); `as_annulla` (ripristino verificato riga per riga); `as_mappa`, `as_espandi`, `as_proposta_rimappa`; `as_registro`; rotte `as_*`.

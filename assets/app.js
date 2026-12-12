@@ -9621,7 +9621,6 @@ function mzCella(r,t){const L=r.docs.filter(x=>x.tipoId===t.id);if(!L.length)ret
   if(t.codice==="revisione"&&r.revisioneSospesa)return {txt:"sospesa",cls:"",title:`Revisione sospesa: ${r.revisioneSospesa}`};   // v351
   return {txt:x.stato==="da fare"?(x.prevista?"→"+dBreve(x.prevista):"da fare"):(dBreve(x.scadenza)||dBreve(x.data)||"✓"),cls:pdStatoDoc(x),
     title:`${t.nome}: ${[x.data?"data "+itDate(x.data):"",x.scadenza?"scadenza "+itDate(x.scadenza):"",x.prevista?"prevista "+itDate(x.prevista):"",x.stato].filter(Boolean).join(" · ")}${L.length>1?`\n${L.length} documenti`:""}`}}
-function mzNome(r){return [r.codice,r.targa,r.descrizione].filter(Boolean).join(" · ")}
 function mzModello(id){return (S.mz.modelli||[]).find(m=>m.id===id)}
 function mzDocDi(id){return (S.mzEd&&S.mzEd.docs||[]).find(x=>x.id===id)}
 function mzDocForm(){const P=S.mz,X=S.mzDoc,t=mzTipo(X.tipoId),c=t.campi,ro=!P.modifica,f=(k,h)=>c.includes(k)?h:"",R=X.rinnovi||[];
@@ -11707,7 +11706,6 @@ async function fiDomEdit(id){const F=S.fi,X=F.domDati;let q={id:"",argomento:F.d
       <a class="btn small" href="#" data-fidgt="${l.codice}">Google Traduttore</a></summary><div class="frm" style="padding:0">${fiDomCampi(l.codice,q.testi[l.codice],l.rtl)}</div></details>`).join("")}
     <div class="actions wide"><button class="btn primary" type="submit">Salva</button>${q.stato!=="programma"&&q.id?`<button class="btn" type="button" id="fiDomRip">${q.stato==="nuova"?"Elimina":"Torna al testo del programma"}</button>`:""}</div></form>`)}
 function fiDomLeggi(l){const v=[...document.querySelectorAll(`[data-fidl="${l}"]`)].sort((a,b)=>a.dataset.fidk-b.dataset.fidk).map(x=>x.value.trim());return v}
-function fiDomScrivi(l,x){document.querySelectorAll(`[data-fidl="${l}"]`).forEach(e=>{e.value=x[+e.dataset.fidk]||""})}
 async function fiDomSalva(){const F=S.fi,X=F.domDati,testi={};for(const l of X.lingue){const x=fiDomLeggi(l.codice);if(x.some(v=>v))testi[l.codice]=x}
   try{const r=await api("fi_domanda_salva",{id:F.domEd.id,argomento:$("fiDomEA").value,livello:+$("fiDomEL").value,img:$("fiDomEI").value,attiva:$("fiDomEAt").checked?1:0,testi,traduzioniValide:$("fiDomEV")?.checked?1:0});
     toast(`Salvata ${r.id} · lingue: ${r.lingue.length}/${X.lingue.length}`);$("fiDlg").close();fiDomCarica(true)}catch(err){strErr(err)}}
@@ -12993,8 +12991,6 @@ $("algBox").addEventListener("click",e=>{if(e.target.closest("#algNote"))algNote
 
 /* ================= v241: produzioni attese (obiettivi) nella programmazione, analisi costi-ricavi ================= */
 const OB_COL={verde:"#2f855a",giallo:"#b7791f",rosso:"#c53030",grigio:"#718096"};
-function pgObPill(s){const O=s.obiettivi||{voci:[]},n=O.voci.filter(v=>v.misura).length;
-  return `<button class="btn small ${!n&&!O.motivo?"danger":""}" type="button" data-pgob="${s.id}" title="Produzioni attese: voci a misura del listino con le quantità obiettivo e prima analisi costi-ricavi">🎯${n?" "+n:O.motivo?" ✱":" !"}${O.okIl?" ✔":""}</button>`}
 function pgObRiga(s){const O=s.obiettivi||{voci:[]};if(!O.voci.length&&!O.motivo)return "";
   return `<div class="note" style="margin-top:4px">🎯 ${O.voci.map(v=>`${esc(v.codice)} <b>${fmtQ(v.quantita)}</b> ${esc(v.um)}`).join(" · ")||`<i>nessuna voce a misura: ${esc(O.motivo)}</i>`}${O.okIl?` · <span class="pill ok" title="confermato dal preposto">✔ compreso ${esc(itDateTime(O.okIl))}${O.okDa?" da "+esc(O.okDa):""}</span>`:O.voci.length&&s.stato!=="bozza"?' · <span class="pill warn">da confermare dal preposto</span>':""}</div>`}
 async function pgObApri(sid){const P=S.pg;P.obAperte=P.obAperte||new Set();P.ob=P.ob||{};if(P.obAperte.has(sid)){P.obAperte.delete(sid);pgRender();return}

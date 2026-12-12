@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v368 — 12/12/2026 — Revisione del programma: primi interventi
+
+- Revisione completa di codice e database come programmatore esterno: il resoconto con le proposte da decidere è in docs/progetti/REVISIONE_2026-12-12.md (e in Claude Docs).
+- Tolti 8 indici doppi (rallentavano solo le scritture) e 18 funzioni mai chiamate (15 PHP, 3 JavaScript).
+- Tutte le 129 pagine aperte senza errori nuovi; controlli di integrità invariati.
+- Nessun dato toccato. Le proposte che cambiano dati (campi obsoleti, archivio, date, liste nei campi, caricamento a pagine) aspettano l'ok.
+
 ## v367 — 12/12/2026 — Articoli simili e sostituzione con ritorno indietro
 
 - **Dove:** Magazzino › Indizi sugli articoli, nuovo riquadro «🔁 Articoli simili» tra la ricerca in rete e il riconoscimento.

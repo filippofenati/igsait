@@ -4,6 +4,7 @@ Copia su GitHub dei documenti di analisi scritti con Filippo in Claude Docs. Il 
 
 | File | Documento | Revisione del documento | Copiato il |
 | --- | --- | --- | --- |
+| [REVISIONE_2026-12-12.md](REVISIONE_2026-12-12.md) | Revisione del programma (codice e database) | 4 | 12/12/2026 |
 | [OFFICINE_PROPOSTA_DEFINITIVA.md](OFFICINE_PROPOSTA_DEFINITIVA.md) | Modulo officine: proposta definitiva | 570 | 12/12/2026 |
 | [OFFICINE_PRIMA_PROPOSTA_E_NOTE.md](OFFICINE_PRIMA_PROPOSTA_E_NOTE.md) | Modulo officine: prima proposta con le note di Filippo | 850 | 12/12/2026 |
 | [OFFICINE_LAVORAZIONI_STANDARD.md](OFFICINE_LAVORAZIONI_STANDARD.md) | Modulo officine: lavorazioni standard (da correggere) | 2 | 12/12/2026 |

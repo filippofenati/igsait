@@ -42,8 +42,6 @@ function flusso_doc_proposta(int $div, string $tipo): array
     return [['nome' => 'Proposta', 'tipo' => 'richiesta', 'ruoli' => $prop ?: $dir, 'azioni' => ['invia'], 'note' => $tipo === 'contratti_passivi' ? 'Chi propone contratti nuovi e modifiche.' : ($tipo === 'pernotti' ? 'Chi chiede i pernotti (capi cantiere, control room).' : 'Chi propone listini nuovi e modifiche.')] + $base,
         ['nome' => 'Autorizzazione della direzione', 'tipo' => 'autorizzazione', 'ruoli' => $dir, 'azioni' => ['approva', 'rifiuta'], 'note' => ''] + $base];
 }
-/** Ruolo dell'utente nella divisione corrente ('admin' per l'amministratore generale). */
-function flusso_doc_ruolo(array $u): string { return $u['ruolo'] === 'admin' ? 'admin' : (string)($u['ruolo'] ?? ''); }
 /** L'utente propone (ruoli del primo passo «richiesta»; l'amministratore sempre). */
 function flusso_doc_puo_proporre(array $u, array $F): bool
 {

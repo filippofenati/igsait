@@ -46,7 +46,6 @@ function man_pubblico(): ?array
     $iso = fn($d) => $d ? gmdate('Y-m-d\TH:i:s\Z', strtotime($d . ' UTC')) : null;
     return ['id' => (int)$F['id'], 'inizio' => $iso($F['inizio']), 'finePrevista' => $iso($F['fine_prevista']), 'messaggio' => $F['messaggio'], 'inCorso' => man_in_corso(), 'ora' => gmdate('Y-m-d\TH:i:s\Z')];
 }
-function man_admin(?array $u): bool { return $u && ($u['ruolo_globale'] ?? $u['ruolo']) === 'admin'; }
 /** L'utente vero della sessione (anche in «Agisci come» conta chi è entrato) è amministratore generale? */
 function man_sessione_admin(): bool
 {

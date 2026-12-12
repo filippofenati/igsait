@@ -9495,12 +9495,6 @@ function nome_azienda($id): string
     return $id ? ($n[(int)$id] ?? '') : '';
 }
 
-function descrizione_giust(string $cod): string
-{
-    $st = db()->prepare('SELECT descrizione FROM giustificativi WHERE codice = ?');
-    $st->execute([$cod]);
-    return (string)($st->fetch()['descrizione'] ?? $cod);
-}
 
 function richiesta_per_cantiere(array $q, array $k): bool
 {
@@ -10351,10 +10345,6 @@ function tb_squadre(int $dip, ?string $data = null): array
     }
     return $out;
 }
-function tb_dipendente(string $t): array
-{
-    errore('Il link di timbratura non è più attivo: per timbrare usa l\'app IGSA lavoro.', 410);
-}
 /** Salva una scheda di sicurezza con le risposte. */
 function sic_salva(array $d, ?int $k, int $tb, string $mod, array $r, string $firma, ?string $quando = null): int
 {
@@ -10551,13 +10541,6 @@ function rp_json(array $u, ?array $h, array $ids, string $amb, bool $tutti = fal
         'fornitoreId' => $f, 'fornitore' => $f ? (string)db()->query("SELECT ragione_sociale FROM fornitori WHERE id = $f")->fetchColumn() : '', 'ambito' => $amb, 'eventi' => $E, 'righe' => $R,
         'creatoDa' => $h['creato_da'] ?? '', 'confermatoIl' => $h['confermato_il'] ?? null, 'confermatoDa' => $h['confermato_da'] ?? '', 'modifica' => puo($u, $amb === 'mezzi' ? 'str_eventi_mezzi' : 'str_eventi', 'M') || puo($u, 'str_pagamenti', 'M') ? 1 : 0];
 }
-/** Evento con costi modificabile dall'utente: dei mezzi solo se il tipo di documento genera costi. */
-function cp_evento(array $u, int $id): array
-{
-    $e = ev_mio($u, $id, 'M');
-    if ($e['ambito'] === 'mezzi' && !(int)db()->query('SELECT COALESCE(MAX(costi), 0) FROM mezzi_doc_tipi WHERE id = ' . (int)$e['mz_tipo_id'])->fetchColumn()) errore('Il tipo di documento di questo evento non genera costi.');
-    return $e;
-}
 /** Togliere un partecipante con voci di costo da un evento pagato o in un RP non si può (le voci si cancellerebbero con lui). */
 /**
  * v212: righe dell'ordine al fornitore: ognuna evade una riga di una RdA autorizzata, senza superare la quantità da acquistare
@@ -10698,14 +10681,6 @@ function cp_togli_partecipante(?array $ev, string $col, int $pid): void
 {
     if (!$ev) return;
     if ($x = db()->query("SELECT h.anno, h.numero FROM md_righe_eventi x JOIN md_righe r ON r.id = x.riga_id JOIN md_teste h ON h.id = r.testa_id WHERE x.$col = $pid LIMIT 1")->fetch()) errore("Ha righe nell'RP {$x['anno']}/{$x['numero']}: non si toglie dall'evento (togli prima le sue righe dall'RP).");
-}
-/** Gli eventi scelti sono tutti dello stesso ambito (e visibili con il livello chiesto, se indicato): restituisce l'ambito. */
-function cp_ambito_unico(array $u, array $ids, string $liv): string
-{
-    $A = array_unique(db()->query('SELECT ambito FROM str_eventi WHERE azienda_id = ' . AZ() . ' AND id IN (' . implode(',', array_map('intval', $ids)) . ')')->fetchAll(PDO::FETCH_COLUMN));
-    if (count($A) !== 1) errore('Seleziona eventi solo del personale o solo dei mezzi.');
-    if ($liv === 'M' && (ev_ambiti($u)[$A[0]] ?? '') !== 'M') errore('Non hai i permessi per questi eventi.', 403);
-    return $A[0];
 }
 /** Indirizzo del programma per i link nelle email (salvato dalle richieste web, usato anche da cron.php). */
 function ev_url_salva(): void { if (!empty($_SERVER['HTTP_HOST']) && impostazione('url_pubblico', '') !== url_app()) db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('url_pubblico', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([url_app()]); }

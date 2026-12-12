@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 224;
+const SCHEMA_VERSIONE = 225;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v367';
+const VERSIONE_WEB = 'v368';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -1721,14 +1721,6 @@ function codici_lavoro(): array
     return $c;
 }
 
-/** Ore lavorate di un valore di cella: "4" → 4, "N2" → 2 (codice di ore lavorate), giustificativi → 0. Restituisce [ore, codice|null]. */
-function ore_valore_cella(?string $v): array
-{
-    $v = (string)$v;
-    if (is_numeric($v)) return [(float)$v, null];
-    foreach (codici_lavoro() as $c) if (str_starts_with($v, $c) && is_numeric(substr($v, strlen($c)))) return [(float)substr($v, strlen($c)), $c];
-    return [0.0, null];
-}
 
 /** Nome della destinazione ricavato dal nome del cantiere: tutto ciò che precede il primo "_". */
 function nome_destinazione_da_cantiere(string $nome): string

@@ -196,13 +196,6 @@ function fp_ricostruito(int $az, int $forn, bool $tutti): array
     }
     return array_values(array_filter($O, fn($x) => $tutti || !$x['ufficiale']));
 }
-/** Prezzo da proporre: listino ufficiale in vigore, altrimenti l'ultimo del listino ricostruito. */
-function fp_prezzo(int $az, int $art, int $forn, ?string $data = null): ?array
-{
-    if ($lp = listino_fornitore_prezzo($art, $forn, $data)) return ['prezzo' => $lp['prezzo'], 'origine' => 'listino', 'listino' => $lp['listino']];
-    $u = fp_ultimi($az, [$art], [$forn])[$art][$forn] ?? null;
-    return $u ? ['prezzo' => $u['prezzo'], 'origine' => 'ricostruito', 'data' => $u['data'], 'rif' => $u['rif'], 'fonteNome' => $u['fonteNome']] : null;
-}
 /** Fornitori con listini ricostruiti (prezzi trovati), con il numero di articoli. */
 function fp_fornitori(int $az): array
 {

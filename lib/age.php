@@ -175,32 +175,6 @@ function age_corsie(string $per, float $latS, float $lonW, float $latN, float $l
     usort($out, fn($a, $b) => $a['ini'] <=> $b['ini']);
     return $out;
 }
-/** Classifica un oggetto del portale per il posizionamento dei cartelli: [etichetta, descrizione, critico] o null se non interessa. */
-function age_elemento(array $o): ?array
-{
-    $t = (string)($o['TIPO_OBJ'] ?? ''); $nome = trim((string)($o['T_DEN_CNV'] ?? '')) ?: trim((string)($o['T_DEN_UFF'] ?? ''));
-    $km = isset($o['N_KMA_CHAR']) ? ' (km ' . trim((string)$o['N_KMA_CHAR']) . ')' : '';
-    switch ($t) {
-        case 'PLA': return stripos((string)($o['T_DIR'] ?? ''), 'curv') !== false ? ['curva', 'pendenza trasversale ' . ($o['N_PND_CAL'] ?? '?') . '%', true] : null;
-        case 'ALT': $d = (string)($o['T_DIR'] ?? ''); $pn = (float)($o['N_PND_LON'] ?? 0);
-            if (stripos($d, 'dosso') !== false) return ['dosso', 'visibilità ridotta', true];
-            if (stripos($d, 'sacca') !== false) return ['avvallamento', '', false];
-            return $pn >= 4 ? ['pendenza', $d . ' ' . $pn . '%', true] : null;
-        case 'SL': return ['svincolo', $nome, true];
-        case 'PSE': case 'PSO': return ['piazzola', trim($nome . $km) . ': utile per il mezzo integrativo o per fermarsi', false];
-        case 'GA': return ['galleria', $nome, true];
-        case 'VER_AS': case 'ADS': return ['area di servizio', $nome, true];
-        case 'ADP': return ['area di parcheggio', $nome, true];
-        case 'IMP_PMV': return ['pannello a messaggio variabile', trim((string)($o['T_DES_CEN_PMV'] ?? '')), false];
-        case 'CNT_SIV': if (preg_match('#^(\d\d)/(\d\d)/(\d{4})#', (string)($o['D_ORA_RMZ_PRE'] ?? ''), $d) && "$d[3]-$d[2]-$d[1]" < date('Y-m-d')) return null;   // già concluso
-            return ['cantiere SIV', trim(($o['T_DES_LAV'] ?? $nome) . ' n. ' . ($o['N_PRG_CAN'] ?? '') . (isset($o['D_ORA_RMZ_PRE']) ? ', previsto fino al ' . substr((string)$o['D_ORA_RMZ_PRE'], 0, 10) : '')), true];
-    }
-    if (in_array($t, ['OPE_MAG', 'OPE_MIN'], true)) {
-        if (preg_match('/ponte|viadott/i', $nome)) return ['ponte/viadotto', $nome . ': niente banchina, attenzione allo spazio per i cartelli', true];
-        if (preg_match('/galleri/i', $nome)) return ['galleria', $nome, true];
-    }
-    return null;
-}
 /** Rete intera di un livello del portale (curve, dossi…): per carreggiata (C_PER) gli estremi [lat1, lon1, lat2, lon2]; in memoria (file) per un giorno. */
 function age_rete(string $grp, string $tipo): array
 {

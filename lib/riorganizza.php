@@ -90,12 +90,6 @@ function anag_div_mappa(string $tab): array
     foreach (db()->query("SELECT $col, divisione_id FROM $lk", PDO::FETCH_NUM) as [$a, $d]) $o[(int)$a][] = (int)$d;
     return $o;
 }
-/** Divisioni (id) abbinate a un'anagrafica e divisioni dell'azienda corrente (per le caselle nella scheda). */
-function anag_div_ids(string $tab, int $id): array
-{
-    [$lk, $col] = ANAG_DIVISIONI[$tab];
-    return array_map('intval', db()->query("SELECT divisione_id FROM $lk WHERE $col = $id")->fetchAll(PDO::FETCH_COLUMN));
-}
 function divisioni_azienda(int $az): array
 {
     return array_map(fn($d) => ['id' => (int)$d['id'], 'codice' => $d['codice'], 'nome' => $d['nome']], db()->query("SELECT id, codice, nome FROM divisioni WHERE azienda_id = $az AND attivo = 1 ORDER BY id")->fetchAll());
@@ -252,7 +246,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 221) aw_362($pdo, $T);
     if ($v < 222) aw_364($pdo, $T);   // v364: classe degli articoli per la ricerca, proposte dalla rete, schede sul codice del fornitore   // v362: ricerca in rete degli articoli (art_web)   // v361: indirizzo della foto letto dal portale (forn_portale_prezzi.foto_url)   // v359: portali dei fornitori (forn_portali, forn_catalogo, forn_portale_prezzi, forn_prezzi_portale, forn_portali_chiamate), Maurelli   // v358: mezzi in manutenzione (posizione, ritiro) e solleciti a livelli (off_solleciti, off_sollecito_ruoli, off_solleciti_invii)   // v357: consegna, ritiro e collaudo dell'officina esterna (documento CRM, foto guidate, dotazioni, firma, posizione), app per l'autista   // v356: officina esterna (RdA collegata all'ordine di lavoro, righe di lavorazione, ore offerte, flusso «Officina esterna»)
     if ($v < 223) aw_366($pdo);
-    if ($v < 224) as_367($pdo, $T);   // v367: articoli simili, sostituzioni con storico e ritorno indietro   // v366: note degli articoli da Project, poi nuova classificazione
+    if ($v < 224) as_367($pdo, $T);
+    if ($v < 225) rev_368($pdo);   // v368: indici doppi tolti (revisione)   // v367: articoli simili, sostituzioni con storico e ritorno indietro   // v366: note degli articoli da Project, poi nuova classificazione
     if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino
@@ -1242,5 +1237,19 @@ function sez_migra_tutto(PDO $pdo): void
     foreach (['preventivi_modelli', 'contratti_modelli'] as $t) {
         $up = $pdo->prepare("UPDATE $t SET modello = ? WHERE id = ?");
         foreach ($pdo->query("SELECT id, modello FROM $t") as $r) { $M = json_decode($r['modello'] ?? '', true); if (is_array($M)) $up->execute([$J(sez_migra_modello($M)), $r['id']]); }
+    }
+}
+
+/**
+ * v368 (revisione): indici doppi. Ognuno è il primo pezzo di un altro indice della stessa tabella, che serve anche alla chiave esterna:
+ * tenerli rallenta solo le scritture. Si tolgono solo se l'indice che li copre c'è davvero.
+ */
+function rev_368(PDO $pdo): void
+{
+    foreach ([['aree', 'k_aree_div', 'uk_area_div'], ['articoli', 'k_articoli_az', 'uk_art'], ['assenze_giornata', 'k_assenze_giornata_az', 'uk_ass'], ['destinazioni', 'k_destinazioni_az', 'uk_dest'],
+              ['listini', 'k_listini_az', 'uk_lis_cod'], ['md_righe', 'k_mdr_o', 'k_mdr_per'], ['piano_conti', 'k_piano_conti_az', 'uk_conto'], ['rate_fatturazione', 'k_rata_can', 'uk_rata_can']] as [$t, $ix, $copre]) {
+        $c = $pdo->prepare('SELECT COUNT(DISTINCT index_name) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = ? AND index_name IN (?, ?)'); $c->execute([$t, $ix, $copre]);
+        if ((int)$c->fetchColumn() !== 2) continue;
+        try { $pdo->exec("ALTER TABLE `$t` DROP INDEX `$ix`"); } catch (Throwable $e) { error_log("rev_368 $t.$ix: " . $e->getMessage()); }
     }
 }

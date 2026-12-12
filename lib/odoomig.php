@@ -538,14 +538,6 @@ function om_fattura(array $t, array $R, array $C, array $S, array $I, array $G):
     return ['v' => ['move_type' => $tipo, 'journal_id' => $j, 'partner_id' => $p, 'invoice_date' => substr((string)($t['DATARIF'] ?: $t['DATAREG']), 0, 10), 'date' => substr((string)$t['DATAREG'], 0, 10),
         'ref' => mb_substr(($vend ? 'Project ' . ($t['CAUSALE'] ?? '') . ' n. ' : '') . $rif, 0, 120), 'payment_reference' => mb_substr($rif, 0, 120), 'invoice_origin' => 'Project ' . (int)$t['ID'], 'invoice_line_ids' => $L, 'invoice_payment_term_id' => false], 'atteso' => $atteso];
 }
-/** Confronto conto per conto tra la fattura in bozza di Odoo e la registrazione di Project: '' se coincidono, altrimenti la prima differenza. */
-function om_confronta_righe(int $mid, array $atteso): string
-{
-    $got = [];
-    foreach (odoo_exec('account.move.line', 'search_read', [[['move_id', '=', $mid]]], ['fields' => ['account_id', 'debit', 'credit']]) as $l) { $a = (int)$l['account_id'][0]; $got[$a] = round(($got[$a] ?? 0) + (float)$l['debit'] - (float)$l['credit'], 2); }
-    foreach ($atteso + $got as $a => $_) { $d = round(($got[$a] ?? 0) - ($atteso[$a] ?? 0), 2); if (abs($d) > 0.005) return "importi diversi sul conto (id Odoo $a): Odoo " . number_format($got[$a] ?? 0, 2, ',', '.') . ', Project ' . number_format($atteso[$a] ?? 0, 2, ',', '.'); }
-    return '';
-}
 function om_esegui(int $az, string $fase, bool $conProposte = false): array
 {
     $GLOBALS['OM_PROPOSTE'] = $conProposte; $GLOBALS['OM_MAX'] ??= 300;

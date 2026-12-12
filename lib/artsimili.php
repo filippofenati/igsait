@@ -74,8 +74,6 @@ function as_espandi(int $az, array $ids): array
     foreach ($M as $v => $n) if (isset($S[$n])) $ids[] = $v;
     return array_values(array_unique(array_map('intval', $ids)));
 }
-/** Articolo da usare al posto di quello indicato (se sostituito). */
-function as_radice(int $az, int $id): int { return as_mappa($az)[$id] ?? $id; }
 /** Righe proposte da un documento d'origine: un articolo sostituito diventa il nuovo. */
 function as_proposta_rimappa(array $D): array
 {

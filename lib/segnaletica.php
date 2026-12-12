@@ -386,19 +386,6 @@ function sg_coord(array $P, float $km): ?array
         return ['lat' => $a1 + ($a2 - $a1) * $t, 'lon' => $o1 + ($o2 - $o1) * $t, 'precisione' => 'approssimata', 'direzione' => sg_direzione($a1, $o1, $a2, $o2)]; }
     return null;
 }
-/** Progressiva di un punto (proiezione sulla polilinea dei cippi): [km, distanza in metri dall'asse]. */
-function sg_proietta(array $P, float $la, float $lo): ?array
-{
-    $best = null; $c = cos(deg2rad($la));
-    for ($i = 0; $i < count($P) - 1; $i++) {
-        [$k1, $a1, $o1] = $P[$i]; [$k2, $a2, $o2] = $P[$i + 1]; if ($k2 - $k1 > 5) continue;
-        $x1 = $o1 * $c; $y1 = $a1; $x2 = $o2 * $c; $y2 = $a2; $x = $lo * $c; $y = $la; $dx = $x2 - $x1; $dy = $y2 - $y1; $l2 = $dx * $dx + $dy * $dy;
-        $t = $l2 > 0 ? max(0, min(1, (($x - $x1) * $dx + ($y - $y1) * $dy) / $l2)) : 0;
-        $d = sg_dist($la, $lo, $a1 + ($a2 - $a1) * $t, $o1 + ($o2 - $o1) * $t);
-        if (!$best || $d < $best[1]) $best = [$k1 + ($k2 - $k1) * $t, $d];
-    }
-    return $best;
-}
 /** Raggio del cerchio per tre punti (metri). */
 function sg_raggio(array $a, array $b, array $c): float
 {

@@ -84,11 +84,6 @@ function al_prenotazione_assegna(int $prn, string $chi): void
     foreach (db()->query("SELECT * FROM md_righe WHERE testa_id = $prn AND dipendente_id IS NOT NULL") as $r)
         $ins->execute([$h['alloggio_id'], $r['dipendente_id'], $r['data_inizio'], $r['data_fine'], $r['id'], 'PRN ' . $h['anno'] . '/' . $h['numero'], $chi]);
 }
-/** Alloggio aziendale attuale (oggi) di ogni dipendente: [dipendente_id => nome]. */
-function al_alloggi_oggi(int $az): array
-{
-    return db()->query("SELECT s.dipendente_id, a.nome FROM al_assegnazioni s JOIN str_alloggi a ON a.id = s.alloggio_id WHERE a.azienda_id = $az AND s.dal <= CURDATE() AND (s.al IS NULL OR s.al > CURDATE()) ORDER BY s.dal")->fetchAll(PDO::FETCH_KEY_PAIR);
-}
 /** Motivo della richiesta per le stampe e gli elenchi: livello di lavoro o evento del calendario. */
 function al_motivo_txt(array $h): string
 {
