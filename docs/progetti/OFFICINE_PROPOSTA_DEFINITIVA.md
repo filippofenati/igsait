@@ -474,3 +474,5 @@ Prossimo rilascio: v359, portali dei fornitori (Maurelli).
 - v362–v363: ricerca in rete degli articoli, solo a pulsante premuto. L'IA propone, il programma controlla (pagina tra i risultati, codice presente, foto della pagina); solo i risultati certi si applicano da soli.
 - v364: ogni articolo è «identificabile» o «generico» (classificati dal programma, correggibili a mano); si cercano solo gli identificabili, dal più movimentato del 2026. La ricerca raccoglie anche codici dei fornitori, scheda tecnica e scheda di sicurezza come proposte da applicare o scartare. Le schede si allegano anche al codice del fornitore, per gli articoli generici dove ogni fornitore ha un prodotto diverso; al ricevimento conta anche la scheda di sicurezza del fornitore.
 - **Da fare:** completare le marche riconosciute e avviare la prova sui più movimentati.
+
+**v365 (12/12):** prima di avviare la ricerca in rete si vede l'elenco esatto degli articoli che verranno cercati; quelli tolti dall'elenco diventano generici e non vengono più proposti.
