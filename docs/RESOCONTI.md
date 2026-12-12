@@ -2,6 +2,26 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v362 — 12/12/2026 — Ricerca in rete degli articoli (prova su 100)
+
+- In **Magazzino › Indizi sugli articoli** c'è il nuovo riquadro «🌐 Ricerca in rete degli articoli». Si sceglie quanti articoli cercare (proposta: 100) e si preme «Avvia», «Ferma» per interrompere.
+- **Quali articoli:** quelli con il codice del costruttore nella descrizione (2.287), uno alla volta, mai cercati prima.
+- **Cosa fa:** l'IA con la ricerca web trova la pagina del prodotto, con marca, codice del produttore, descrizione e foto. Poi il programma controlla da solo che:
+  - la pagina sia tra i risultati della ricerca;
+  - la pagina contenga davvero il codice;
+  - il codice sia quello della descrizione;
+  - le descrizioni abbiano parole in comune;
+  - la foto sia di quella pagina.
+
+  Scarica solo da indirizzi pubblici.
+- **Esiti:**
+  - certo: tutti i controlli tornano; indizio validato subito, con il codice del produttore sull'articolo e la foto di riferimento per il riconoscimento in inventario;
+  - probabile: l'indizio va in coda «da validare» all'ufficio tecnico, nello stesso riquadro sotto;
+  - non trovato.
+- Il riquadro mostra quanti articoli sono stati cercati, gli esiti, il costo totale e per articolo, le ultime ricerche con la pagina, la foto e i controlli.
+- **Fornitore:** come deciso, marca e codice del produttore, nessun fornitore nuovo dalla rete. I fornitori in anagrafica si collegano dal loro listino (Maurelli).
+- Nuovo punto in Amministrazione › Intelligenza artificiale: «Ricerca in rete degli articoli» (modello Sonnet, limite di spesa del mese già esistente).
+
 ## v361 — 12/12/2026 — Maurelli: disponibilità nelle richieste d'acquisto, foto, 25 articoli abbinati
 
 - **Disponibilità nella richiesta d'acquisto:** sotto ogni riga con un codice Maurelli (articolo abbinato, oppure riga scelta con 🏷️) compaiono codice, disponibilità, prezzo netto e data e ora della lettura. Il pulsante «🏷️ Aggiorna disponibilità e prezzi dai portali» le rilegge subito.

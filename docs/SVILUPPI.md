@@ -6,6 +6,15 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v362 — 12/12/2026 — Ricerca in rete degli articoli (schema 221)
+
+- lib/artweb.php (nuovo):
+  - `aw_362` (tabella `art_web`: esito con CHECK, marca, codice, pagina, foto, controlli, motivo, chiamata IA, costo, indizio);
+  - `aw_codici`, `aw_prossimi`, `aw_scarica` (solo indirizzi pubblici, limite di dimensione), `aw_foto_pagina` (og:image o foto citata nella pagina);
+  - `aw_cerca` (IA con la ricerca web, controlli del programma; indizio validato con `ind_valida` se certo, altrimenti da validare);
+  - rotte `aw_dati` e `aw_cerca`.
+- lib/ia.php: punto `art_web`. assets/app.js: riquadro `awApri` e `awRender` nella pagina degli indizi.
+
 ### v361 — 12/12/2026 — Portali: disponibilità nelle RdA, giro, foto, abbinamenti certi (schema 220)
 
 - lib/portali.php:
