@@ -6,6 +6,18 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v361 — 12/12/2026 — Portali: disponibilità nelle RdA, giro, foto, abbinamenti certi (schema 220)
+
+- lib/portali.php:
+  - `por_361` (`forn_portale_prezzi.foto_url`);
+  - `por_righe_info` (codice del portale delle righe: abbinamento o nota della ricerca);
+  - `por_giro` (cron: articoli abbinati più vecchi della cache, parametro `por_giro_codici`, contesto `APP_CTX`);
+  - `por_url_pubblico` (solo http e https verso indirizzi pubblici: niente reti private o riservate) e `por_foto_articoli` (foto come indizio validato dell'articolo, fonte «articolo», codice e fornitore, al massimo 5 MB, solo JPEG, PNG o WEBP);
+  - `por_abbina_certi` (catalogo in memoria; con `tutti` aggiunge il collegamento al fornitore);
+  - `por_prezzi` con `$forza`; rotta `por_rda`.
+- api.php: `portale` nelle righe di `rda_dettaglio`. aggiorna.php: azione `por_abbina_certi` (prima l'elenco, poi l'applicazione). lib/cron.php: `portali`. assets/app.js: riga e pulsante nella RdA.
+- In produzione: abbinamenti applicati (25); integrità 110.
+
 ### v360 — 12/12/2026 — Correzione della pagina dei portali
 
 - assets/app.js: `porSalvaBox`, chiamato anche da «Prova il collegamento» prima di `por_prova`. Nessuna modifica al database.

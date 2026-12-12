@@ -1,6 +1,6 @@
 # Database IgsaFacility
 
-Documentazione generata dalla struttura reale del database, **schema 219** (376 tabelle). Si rigenera a ogni versione che cambia il database.
+Documentazione generata dalla struttura reale del database, **schema 220** (376 tabelle). Si rigenera a ogni versione che cambia il database.
 
 - Motore MySQL/MariaDB, tabelle InnoDB, testo utf8mb4. Date in `DATE`, orari in UTC.
 - Le migrazioni sono in `lib/core.php` (`aggiorna_schema()`, blocchi `if ($v < NN)`); la storia delle versioni dello schema è in [SVILUPPI.md](SVILUPPI.md).
@@ -4754,6 +4754,7 @@ Relazioni: `portale_id` → `forn_portali` (vincolo FK, alla cancellazione: casc
 | `stato` | varchar(10) |  | '' |  |
 | `um` | varchar(12) |  | '' |  |
 | `descrizione` | varchar(255) |  | '' |  |
+| `foto_url` | varchar(500) | sì | NULL |  |
 | `letto` | datetime |  | \\N |  |
 
 Relazioni: `portale_id` → `forn_portali` (vincolo FK, alla cancellazione: cascade)
@@ -6127,7 +6128,7 @@ Relazioni: `lavorazione_id` → `off_lavorazioni` (vincolo FK, alla cancellazion
 | Colonna | Tipo | Null | Default | Note |
 |---|---|---|---|---|
 | `id` | int(11) |  | \\N | **PK** auto |
-| `azienda_id` | int(11) |  | \\N | → `aziende.id` |
+| `azienda_id` | int(11) |  | \\N | → `str_magazzini.azienda_id` |
 | `tipo` | varchar(10) |  | \\N |  |
 | `nome` | varchar(120) |  | \\N |  |
 | `magazzino_id` | int(11) | sì | NULL | → `str_magazzini.id` |
@@ -6147,7 +6148,7 @@ Relazioni: `lavorazione_id` → `off_lavorazioni` (vincolo FK, alla cancellazion
 
 Univoci: `(cantiere_id)`; `(id, azienda_id)`; `(magazzino_id)`; `(azienda_id, nome)`
 
-Relazioni: `azienda_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `str_magazzini` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: restrict); `centro_costo_id` → `centri_costo` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `magazzino_id` → `str_magazzini` (vincolo FK, alla cancellazione: restrict)
+Relazioni: `azienda_id` → `aziende` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `azienda_id` → `str_magazzini` (vincolo FK, alla cancellazione: restrict); `cantiere_id` → `cantieri` (vincolo FK, alla cancellazione: restrict); `centro_costo_id` → `centri_costo` (vincolo FK, alla cancellazione: restrict); `fornitore_id` → `fornitori` (vincolo FK, alla cancellazione: restrict); `magazzino_id` → `str_magazzini` (vincolo FK, alla cancellazione: restrict)
 
 ### `off_passaggi`
 

@@ -127,7 +127,7 @@ final class PorSessione
         foreach ($j as $m) if (is_array($m) && strcasecmp((string)($m['code'] ?? ''), $codice) === 0)
             return ['netto' => isset($m['unit_price']) && (float)$m['unit_price'] > 0 ? (float)$m['unit_price'] : null, 'listino' => isset($m['price_list']) && (float)$m['price_list'] > 0 ? (float)$m['price_list'] : null,
                 'disponibile' => isset($m['available_quantity']) ? (float)$m['available_quantity'] : null, 'stato' => mb_substr((string)($m['available_status'] ?? ''), 0, 10),
-                'um' => mb_substr((string)($m['measure_unit'] ?? ''), 0, 12), 'descrizione' => mb_substr((string)($m['description'] ?? ''), 0, 255)];
+                'um' => mb_substr((string)($m['measure_unit'] ?? ''), 0, 12), 'descrizione' => mb_substr((string)($m['description'] ?? ''), 0, 255), 'foto' => mb_substr((string)($m['url'] ?? ''), 0, 500)];
         return null;
     }
     public function __destruct() { if ($this->h) curl_close($this->h); }
@@ -157,18 +157,19 @@ function por_carica_csv(array $p, string $csv, string $marca): array
     return ['righe' => $n, 'senzaPrezzo' => $senza, 'tolte' => $tolti];
 }
 /** Prezzi dal vivo per alcuni codici (cache per le ore del portale); gli articoli abbinati entrano nello storico dei prezzi. */
-function por_prezzi(array $p, array $codici): array
+function por_prezzi(array $p, array $codici, bool $forza = false): array
 {
     $pdo = db(); $pid = (int)$p['id']; $out = []; $S = null;
     foreach (array_slice(array_values(array_unique(array_filter(array_map(fn($c) => mb_strtoupper(trim((string)$c)), $codici)))), 0, 10) as $c) {
         $st = $pdo->prepare('SELECT * FROM forn_portale_prezzi WHERE portale_id = ? AND codice = ? AND letto > UTC_TIMESTAMP() - INTERVAL ? HOUR'); $st->execute([$pid, $c, (int)$p['cache_ore']]);
-        if ($x = $st->fetch()) { $out[$c] = ['netto' => $x['prezzo_netto'] !== null ? (float)$x['prezzo_netto'] : null, 'listino' => $x['prezzo_listino'] !== null ? (float)$x['prezzo_listino'] : null, 'disponibile' => $x['disponibile'] !== null ? (float)$x['disponibile'] : null,
+        if (!$forza && ($x = $st->fetch())) { $out[$c] = ['netto' => $x['prezzo_netto'] !== null ? (float)$x['prezzo_netto'] : null, 'listino' => $x['prezzo_listino'] !== null ? (float)$x['prezzo_listino'] : null, 'disponibile' => $x['disponibile'] !== null ? (float)$x['disponibile'] : null,
             'stato' => $x['stato'], 'um' => $x['um'], 'letto' => $x['letto'], 'cache' => 1]; continue; }
         $S ??= new PorSessione($p); $r = $S->prezzo($c);
         if (!$r) { $out[$c] = null; continue; }
-        $pdo->prepare('INSERT INTO forn_portale_prezzi (portale_id, codice, prezzo_netto, prezzo_listino, disponibile, stato, um, descrizione, letto) VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())
-            ON DUPLICATE KEY UPDATE prezzo_netto = VALUES(prezzo_netto), prezzo_listino = VALUES(prezzo_listino), disponibile = VALUES(disponibile), stato = VALUES(stato), um = VALUES(um), descrizione = VALUES(descrizione), letto = VALUES(letto)')
-            ->execute([$pid, $c, $r['netto'], $r['listino'], $r['disponibile'], $r['stato'], $r['um'], $r['descrizione']]);
+        $pdo->prepare('INSERT INTO forn_portale_prezzi (portale_id, codice, prezzo_netto, prezzo_listino, disponibile, stato, um, descrizione, foto_url, letto) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())
+            ON DUPLICATE KEY UPDATE prezzo_netto = VALUES(prezzo_netto), prezzo_listino = VALUES(prezzo_listino), disponibile = VALUES(disponibile), stato = VALUES(stato), um = VALUES(um), descrizione = VALUES(descrizione), foto_url = VALUES(foto_url), letto = VALUES(letto)')
+            ->execute([$pid, $c, $r['netto'], $r['listino'], $r['disponibile'], $r['stato'], $r['um'], $r['descrizione'], $r['foto'] ?: null]);
+        if ($r['foto']) por_foto_articoli($p, $c, $r['foto']);   // v361: foto del portale sugli articoli abbinati (foto di riferimento per il riconoscimento)
         if ($r['netto']) { $st = $pdo->prepare('SELECT articolo_id FROM articoli_fornitori WHERE fornitore_id = ? AND UPPER(codice) = ?'); $st->execute([(int)$p['fornitore_id'], $c]);
             foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $a) $pdo->prepare('INSERT INTO forn_prezzi_portale (articolo_id, fornitore_id, data, prezzo, um, codice) VALUES (?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE prezzo = VALUES(prezzo), um = VALUES(um), codice = VALUES(codice), letto = UTC_TIMESTAMP()')
                 ->execute([(int)$a, (int)$p['fornitore_id'], pr_oggi(), $r['netto'], $r['um'] ?: null, $c]); }
@@ -188,6 +189,113 @@ function por_proposte(array $p): array
         if (count($out) >= 300) break;
     }
     return $out;
+}
+/** v361: schema 220, indirizzo della foto dell'articolo letto dal portale. */
+function por_361(PDO $pdo, string $T): void
+{
+    if (!colonna_esiste('forn_portale_prezzi', 'foto_url')) $pdo->exec('ALTER TABLE forn_portale_prezzi ADD COLUMN foto_url VARCHAR(500) NULL AFTER descrizione');
+}
+/** L'indirizzo è su internet (https o http verso un nome che risolve solo in indirizzi pubblici): mai la rete interna del fornitore o del server. */
+function por_url_pubblico(string $u): bool
+{
+    $x = parse_url($u); if (!$x || !in_array(strtolower($x['scheme'] ?? ''), ['https', 'http'], true) || empty($x['host']) || isset($x['user'])) return false;
+    $ip = filter_var($x['host'], FILTER_VALIDATE_IP) ? [$x['host']] : (gethostbynamel($x['host']) ?: []);
+    if (!$ip) return false;
+    foreach ($ip as $i) if (!filter_var($i, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) return false;
+    return true;
+}
+/** Foto del portale come foto di riferimento degli articoli abbinati al codice (indizio validato, una sola volta per articolo e codice). */
+function por_foto_articoli(array $p, string $codice, string $url): int
+{
+    if (!function_exists('ind_crea') || !tabella_esiste('art_indizi')) return 0;
+    $pdo = db(); $st = $pdo->prepare("SELECT af.articolo_id FROM articoli_fornitori af WHERE af.fornitore_id = ? AND UPPER(af.codice) = ?
+        AND NOT EXISTS (SELECT 1 FROM art_indizi i WHERE i.articolo_id = af.articolo_id AND i.fornitore_id = af.fornitore_id AND i.codice = ? AND i.stato = 'validato')"); $st->execute([$p['fornitore_id'], $codice, $codice]);
+    $A = $st->fetchAll(PDO::FETCH_COLUMN); if (!$A) return 0;
+    if (!por_url_pubblico($url)) return 0;   // es. foto sulla rete interna del fornitore (192.168…): non raggiungibile e non si chiede
+    $h = curl_init($url); $tmp = tempnam(sys_get_temp_dir(), 'por'); $fp = fopen($tmp, 'wb'); $tot = 0;
+    curl_setopt_array($h, [CURLOPT_FILE => $fp, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_TIMEOUT => 20, CURLOPT_FOLLOWLOCATION => false, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS | CURLPROTO_HTTP,
+        CURLOPT_NOPROGRESS => false, CURLOPT_PROGRESSFUNCTION => function ($r, $dt, $d) { return $d > 5 * 1024 * 1024 ? 1 : 0; }, CURLOPT_USERAGENT => 'IGSA gestionale (sola lettura)']);
+    $ok = curl_exec($h); $s = (int)curl_getinfo($h, CURLINFO_RESPONSE_CODE); curl_close($h); fclose($fp);
+    $mime = is_file($tmp) ? ((new finfo(FILEINFO_MIME_TYPE))->file($tmp) ?: '') : '';
+    if (!$ok || $s !== 200 || !in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) { @unlink($tmp); por_log((int)$p['id'], 'foto', false, null, "$codice: foto non scaricata"); return 0; }
+    $n = 0;
+    foreach ($A as $a) { $t2 = tempnam(sys_get_temp_dir(), 'por'); copy($tmp, $t2);
+        $id = ind_crea((int)$p['azienda_id'], ['articoloId' => (int)$a, 'fonte' => 'articolo', 'stato' => 'validato', 'testo' => '', 'codice' => $codice, 'fornitoreId' => (int)$p['fornitore_id'], 'nota' => "Foto dal portale {$p['nome']} ($codice)"],
+            [[['tmp_name' => $t2, 'size' => filesize($t2), 'error' => 0], 'pezzo']], 'portale ' . $p['nome']);
+        $pdo->prepare("UPDATE art_indizi SET deciso_il = UTC_TIMESTAMP(), deciso_da = ? WHERE id = ?")->execute(['portale ' . $p['nome'], $id]); @unlink($t2); $n++; }
+    @unlink($tmp); por_log((int)$p['id'], 'foto', true, null, "$codice: foto su $n articoli");
+    return $n;
+}
+/** v361: codice del portale delle righe di un documento: dall'abbinamento dell'articolo (codici del fornitore) o dalla nota scritta dalla ricerca 🏷️ («Maurelli MANC28065»),
+ *  con l'ultimo prezzo netto, la disponibilità e quando sono stati letti. [riga_id => [portaleId, portale, codice, netto, disponibile, letto]] */
+function por_righe_info(int $az, array $righe): array
+{
+    if (!tabella_esiste('forn_portali') || !$righe) return [];
+    $P = db()->query("SELECT id, nome, fornitore_id FROM forn_portali WHERE azienda_id = $az")->fetchAll(); if (!$P) return [];
+    $out = [];
+    foreach ($righe as $r) {
+        $rid = (int)$r['id']; $hit = null;
+        foreach ($P as $p) {
+            $cod = null;
+            if (!empty($r['articolo_id'])) { $st = db()->prepare("SELECT UPPER(codice) FROM articoli_fornitori WHERE articolo_id = ? AND fornitore_id = ? AND codice <> ''"); $st->execute([(int)$r['articolo_id'], $p['fornitore_id']]); $cod = $st->fetchColumn() ?: null; }
+            if (!$cod && preg_match('/^' . preg_quote($p['nome'], '/') . '\s+([A-Z0-9][A-Z0-9.\/-]+)/i', (string)($r['note'] ?? ''), $m)) { $st = db()->prepare('SELECT codice FROM forn_catalogo WHERE portale_id = ? AND codice = ?'); $st->execute([$p['id'], strtoupper($m[1])]); $cod = $st->fetchColumn() ?: null; }
+            if (!$cod) continue;
+            $st = db()->prepare('SELECT * FROM forn_portale_prezzi WHERE portale_id = ? AND codice = ?'); $st->execute([$p['id'], $cod]); $x = $st->fetch();
+            $hit = ['portaleId' => (int)$p['id'], 'portale' => $p['nome'], 'codice' => $cod, 'netto' => $x && $x['prezzo_netto'] !== null ? (float)$x['prezzo_netto'] : null, 'listino' => $x && $x['prezzo_listino'] !== null ? (float)$x['prezzo_listino'] : null,
+                'disponibile' => $x && $x['disponibile'] !== null ? (float)$x['disponibile'] : null, 'um' => $x['um'] ?? '', 'letto' => $x['letto'] ?? null]; break;
+        }
+        if ($hit) $out[$rid] = $hit;
+    }
+    return $out;
+}
+/** v361: giro dal cron. Rilegge prezzo e disponibilità degli articoli abbinati più vecchi della durata della cache, pochi per volta (parametro), per non appesantire il portale. */
+function por_giro(): array
+{
+    if (!tabella_esiste('forn_portali')) return []; $pdo = db(); $n = 0; $err = 0;
+    foreach ($pdo->query("SELECT * FROM forn_portali WHERE tipo = 'sap_spo' AND attivo = 1")->fetchAll() as $p) {
+        $p['par'] = json_decode((string)$p['parametri'], true) ?: []; if (empty($p['par']['customer_number'])) continue;
+        $quanti = (int)param_strade((int)$p['azienda_id'], 'por_giro_codici'); if ($quanti <= 0) continue;
+        $st = $pdo->prepare("SELECT DISTINCT UPPER(af.codice) c FROM articoli_fornitori af JOIN articoli a ON a.id = af.articolo_id AND a.attivo = 1
+            LEFT JOIN forn_portale_prezzi pp ON pp.portale_id = ? AND pp.codice = UPPER(af.codice) WHERE af.fornitore_id = ? AND af.codice <> ''
+            AND (pp.letto IS NULL OR pp.letto < UTC_TIMESTAMP() - INTERVAL ? HOUR) ORDER BY pp.letto IS NOT NULL, pp.letto LIMIT " . min($quanti, (int)$p['limite_minuto']));
+        $st->execute([$p['id'], $p['fornitore_id'], max(1, (int)$p['cache_ore'])]); $C = $st->fetchAll(PDO::FETCH_COLUMN); if (!$C) continue;
+        $prima = $GLOBALS['APP_CTX'] ?? null; $GLOBALS['APP_CTX'] = ['az' => (int)$p['azienda_id'], 'u' => null, 'div' => null];
+        foreach (array_chunk($C, 10) as $ch) { try { $n += count(array_filter(por_prezzi($p, $ch, true))); } catch (Throwable $e) { $err++; break; } }
+        $GLOBALS['APP_CTX'] = $prima;
+    }
+    return ['codici' => $n, 'errori' => $err];
+}
+/** v361: abbinamenti certi (per il rilascio, dal canale di aggiornamento): articolo già collegato al fornitore e senza codice; nella descrizione un codice del costruttore
+ *  (dopo «COD», almeno 6 caratteri e 4 cifre) che corrisponde a UN SOLO codice del listino (uguale o dopo il prefisso della marca), non già usato da un altro articolo,
+ *  e almeno una parola di 4 o più lettere in comune tra le due descrizioni. Se $applica è falso restituisce solo l'elenco. */
+function por_abbina_certi(int $pid, bool $applica, bool $tutti = false): array
+{
+    $pdo = db(); $p = $pdo->query("SELECT * FROM forn_portali WHERE id = $pid")->fetch(); if (!$p) return ['errore' => 'portale non trovato'];
+    $parole = function (string $s): array { $s = mb_strtoupper(preg_replace('/\bCOD(ICE)?\.?\s*[A-Z0-9.\/-]+/i', ' ', $s)); preg_match_all('/\p{L}{4,}/u', $s, $m); return array_unique($m[0]); };
+    $CAT = []; $SUF = []; foreach ($pdo->query("SELECT codice, descrizione FROM forn_catalogo WHERE portale_id = $pid", PDO::FETCH_NUM) as [$c, $d]) { $CAT[$c] = $d; $SUF[substr($c, 3)][] = $c; }   // in memoria: niente ricerche senza indice
+    $OK = []; $SCARTI = ['nessun codice' => 0, 'codice non nel listino' => 0, 'più codici possibili' => 0, 'descrizioni diverse' => 0, 'codice già usato' => 0];
+    // $tutti: anche gli articoli non ancora collegati al fornitore (il collegamento si aggiunge), sempre con il codice del costruttore nella descrizione
+    $Q = $tutti ? "SELECT a.id articolo_id, a.codice, a.descrizione, af.articolo_id col FROM articoli a LEFT JOIN articoli_fornitori af ON af.articolo_id = a.id AND af.fornitore_id = {$p['fornitore_id']}
+            WHERE a.azienda_id = {$p['azienda_id']} AND a.attivo = 1 AND COALESCE(af.codice, '') = '' AND a.descrizione LIKE '%COD%' ORDER BY a.codice"
+        : "SELECT af.articolo_id, a.codice, a.descrizione, af.articolo_id col FROM articoli_fornitori af JOIN articoli a ON a.id = af.articolo_id WHERE af.fornitore_id = {$p['fornitore_id']} AND af.codice = '' AND a.attivo = 1 ORDER BY a.codice";
+    foreach ($pdo->query($Q) as $a) {
+        if (!preg_match_all('/COD(?:ICE)?\.?\s*([A-Z0-9][A-Z0-9.\/-]{5,})/i', $a['descrizione'], $m)) { $SCARTI['nessun codice']++; continue; }
+        $cand = [];
+        foreach (array_unique($m[1]) as $tok) { $t = strtoupper(str_replace(['.', ' '], '', $tok)); if (preg_match_all('/\d/', $t) < 4) continue;
+            if (isset($CAT[$t])) $cand[$t] = $CAT[$t]; foreach ($SUF[$t] ?? [] as $c) $cand[$c] = $CAT[$c]; }
+        if (!$cand) { $SCARTI['codice non nel listino']++; continue; }
+        if (count($cand) > 1) { $SCARTI['più codici possibili']++; continue; }
+        $cod = array_key_first($cand); $comuni = array_values(array_intersect($parole($a['descrizione']), $parole($cand[$cod])));
+        if (!$comuni) { $SCARTI['descrizioni diverse']++; continue; }
+        $st = $pdo->prepare('SELECT 1 FROM articoli_fornitori WHERE fornitore_id = ? AND UPPER(codice) = ?'); $st->execute([$p['fornitore_id'], $cod]); if ($st->fetch() || isset($OK[$cod])) { $SCARTI['codice già usato']++; continue; }
+        $OK[$cod] = ['collegato' => $a['col'] ? 1 : 0, 'articoloId' => (int)$a['articolo_id'], 'articolo' => $a['codice'], 'descrizione' => $a['descrizione'], 'codice' => $cod, 'descrizioneFornitore' => $cand[$cod], 'paroleComuni' => $comuni];
+    }
+    if ($applica) { $up = $pdo->prepare("UPDATE articoli_fornitori SET codice = ?, descrizione = IF(descrizione = '', ?, descrizione) WHERE articolo_id = ? AND fornitore_id = ? AND codice = ''");
+        $ins = $pdo->prepare('INSERT INTO articoli_fornitori (articolo_id, fornitore_id, codice, descrizione) VALUES (?, ?, ?, ?)');
+        foreach ($OK as $x) if ($x['collegato']) $up->execute([$x['codice'], mb_substr($x['descrizioneFornitore'], 0, 200), $x['articoloId'], $p['fornitore_id']]);
+            else $ins->execute([$x['articoloId'], $p['fornitore_id'], $x['codice'], mb_substr($x['descrizioneFornitore'], 0, 200)]);
+        registra('por_abbina_certi', "portale $pid: " . count($OK) . ' abbinamenti'); }
+    return ['abbinati' => array_values($OK), 'scartati' => $SCARTI, 'applicato' => $applica ? 1 : 0];
 }
 function por_json(array $p): array
 {
@@ -252,6 +360,12 @@ function por_api(string $a): void
             'articolo' => $r['art'] && isset($A[(int)$r['art']]) ? ['id' => (int)$r['art'], 'codice' => $A[(int)$r['art']]['codice'], 'descrizione' => $A[(int)$r['art']]['descrizione'], 'um' => $A[(int)$r['art']]['um']] : null], $R)]);
     case 'por_prezzo':   // prezzo netto e disponibilità dal vivo (al massimo 10 codici)
         $cerca(); $in = input(); $p = por_leggi((int)($in['id'] ?? 0)); json_out(['prezzi' => (object)por_prezzi($p, (array)($in['codici'] ?? []))]);
+    case 'por_rda':   // v361: rilegge dal portale prezzo e disponibilità delle righe di una RdA (al massimo 10 codici per portale)
+        $cerca(); $in = input(); $r = $pdo->query('SELECT testa_id FROM rda WHERE id = ' . (int)($in['id'] ?? 0) . ' AND azienda_id = ' . $az)->fetch() ?: errore('RdA non trovata.', 404);
+        $I = por_righe_info($az, $pdo->query("SELECT id, articolo_id, note FROM md_righe WHERE testa_id = {$r['testa_id']}")->fetchAll()); $G = [];
+        foreach ($I as $x) $G[$x['portaleId']][] = $x['codice'];
+        $n = 0; foreach ($G as $pid => $C) $n += count(array_filter(por_prezzi(por_leggi((int)$pid), $C, true)));
+        json_out(['ok' => true, 'letti' => $n]);
     case 'por_proposte':
         richiedi_perm(acq_funzione(), 'L'); json_out(['proposte' => por_proposte(por_leggi((int)($_GET['id'] ?? 0)))]);
     case 'por_abbina':   // codice del fornitore sull'articolo (articoli_fornitori); l'articolo resta com'è

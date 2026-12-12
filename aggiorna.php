@@ -204,6 +204,11 @@ case 'backup_db':
     $log('backup_database', "{$r['file']}: {$r['tabelle']} tabelle, {$r['righe']} righe");
     esci(['ok' => true] + $r);
 
+case 'por_abbina_certi':   // v361: abbinamenti certi tra articoli e codici del portale del fornitore (prima l'elenco, poi applica = 1)
+    define('PREVISTO', 1);
+    require_once __DIR__ . '/lib/core.php';
+    esci(['ok' => true] + por_abbina_certi((int)($in['portale'] ?? 0), !empty($in['applica']), !empty($in['tutti'])));
+
 case 'integrita':
     // controllo integrità: solo conteggi e numeri identificativi (nessun dato personale)
     define('PREVISTO', 1);

@@ -2,6 +2,21 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v361 — 12/12/2026 — Maurelli: disponibilità nelle richieste d'acquisto, foto, 25 articoli abbinati
+
+- **Disponibilità nella richiesta d'acquisto:** sotto ogni riga con un codice Maurelli (articolo abbinato, oppure riga scelta con 🏷️) compaiono codice, disponibilità, prezzo netto e data e ora della lettura. Il pulsante «🏷️ Aggiorna disponibilità e prezzi dai portali» le rilegge subito.
+- **Giro automatico:** ogni ora il cron rilegge 15 articoli abbinati (parametro «Portali dei fornitori: codici riletti a ogni giro»), i più vecchi per primi, senza appesantire il portale.
+- **Foto:** quando legge un codice, se il portale ha la foto e l'articolo è abbinato, la salva come foto di riferimento dell'articolo, la stessa usata dal riconoscimento nell'app. Lo fa una volta sola per articolo e codice.
+  - Si scaricano solo le foto su internet, per esempio quelle di Inforicambi.
+  - Molte foto Maurelli sono su un indirizzo della loro rete interna (192.168…): non sono raggiungibili e il programma non le chiede, per sicurezza.
+- **Abbinamenti certi:** 25 articoli hanno ora il codice Maurelli, 5 già collegati a Maurelli e 20 nuovi. Il criterio:
+  - un codice del costruttore nella descrizione («COD …», con almeno 4 cifre);
+  - uguale a un solo codice del listino, anche dopo il prefisso della marca;
+  - almeno una parola in comune nelle descrizioni;
+  - codice non già usato da un altro articolo.
+
+  Sono quasi tutti filtri Mann (aria, olio, carburante, abitacolo), più un cantonale Aaister. Scartati: 5 con il codice nel listino ma descrizioni diverse, 1.896 con un codice che nel listino non c'è, 361 senza codice nella descrizione.
+
 ## v360 — 12/12/2026 — Portali dei fornitori: «Prova il collegamento» salva prima la scheda
 
 - Correzione dopo la prima prova di Filippo. «Prova il collegamento» usava i dati salvati, non quelli appena scritti: con «collegamento acceso» spuntato ma non salvato, rispondeva «collegamento spento». Ora salva la scheda e poi prova.

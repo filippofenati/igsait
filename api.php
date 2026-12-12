@@ -7256,7 +7256,7 @@ case 'man_stato': case 'man_dati': case 'man_avvia': case 'man_chiudi':   // v34
     man_api($a); break;
 case 'off_odl_dati': case 'off_odl_elenco': case 'off_odl': case 'off_odl_salva': case 'off_odl_stato': case 'off_int': case 'off_int_salva': case 'off_int_elimina': case 'off_anomalie': case 'off_ricambi': case 'off_anag': case 'off_anag_salva': case 'off_odl_rda': case 'off_pass_salva': case 'off_pass_annulla': case 'off_ricambi_esterna': case 'off_manut': case 'off_soll_salva':   // v353 (v356: off_odl_rda)
     off_api2($a); break;
-case 'por_dati': case 'por_salva': case 'por_prova': case 'por_listino': case 'por_file': case 'por_cerca': case 'por_prezzo': case 'por_proposte': case 'por_abbina':   // v359: portali dei fornitori
+case 'por_dati': case 'por_salva': case 'por_prova': case 'por_listino': case 'por_file': case 'por_cerca': case 'por_prezzo': case 'por_proposte': case 'por_abbina': case 'por_rda':   // v359: portali dei fornitori
     por_api($a); break;
 case 'off_dati': case 'off_officina_salva': case 'off_officina_elimina': case 'off_titolo_salva': case 'off_mezzo': case 'off_mezzo_salva': case 'off_lettura_salva': case 'off_lettura_annulla':   // v350: officina
     off_api($a); break;
@@ -11347,6 +11347,7 @@ function rda_dettaglio(array $u, array $r): array
         if ($LAV) foreach (db()->query('SELECT riga_id, ore FROM rda_offerte WHERE scelta = 1 AND riga_id IN (' . implode(',', array_keys($LAV)) . ')') as $x) $ORE[(int)$x['riga_id']] = $x['ore'] === null ? null : (float)$x['ore'];
         $OFF = ['odlId' => (int)$o['id'], 'odl' => off_odl_num($o), 'mezzo' => trim($o['mcod'] . ' ' . $o['targa']) . ' · ' . $o['mdesc'], 'motivo' => $o['motivo_esterna'], 'soglia' => (int)param_strade((int)$r['azienda_id'], 'off_preventivo_soglia')];
     }
+    $PORI = function_exists('por_righe_info') ? por_righe_info((int)$r['azienda_id'], $righe) : [];   // v361: codice, prezzo e disponibilità dal portale del fornitore
     $cl = rda_cantieri_label([$r]);
     $GC = []; $docs = []; $strade = (divisione_corrente()['codice'] ?? '') === 'strade';
     if ($strade) { $cen = (int)db()->query('SELECT id FROM str_magazzini WHERE azienda_id = ' . (int)$r['azienda_id'] . ' AND centrale = 1 ORDER BY id LIMIT 1')->fetchColumn();
@@ -11362,6 +11363,7 @@ function rda_dettaglio(array $u, array $r): array
             'qta' => (float)$x['qta'], 'qtaDisp' => $x['qta_disp'] === null ? null : (float)$x['qta_disp'], 'note' => $x['note'], 'evasa' => (float)($x['qta_evasa'] ?? 0),
             'bloccata' => $r['stato'] !== 'inserita' && (float)$x['qta_disp'] > 0 ? 1 : 0,
             'giacenzaCentrale' => $strade && $x['articolo_id'] ? ($GC[(int)$x['articolo_id']] ?? 0) : null]
+            + (isset($PORI[(int)$x['id']]) ? ['portale' => $PORI[(int)$x['id']]] : [])
             + (isset($LAV[(int)$x['id']]) ? ['lavorazioneId' => $LAV[(int)$x['id']], 'tempario' => $TEMP[$LAV[(int)$x['id']]] ?? null, 'oreScelta' => $ORE[(int)$x['id']] ?? null] : [])
             + ($prezzi ? ['offerte' => $off[(int)$x['id']] ?? [], 'codiciFornitore' => (object)($codF[(int)$x['articolo_id']] ?? []),
                 'prezziNoti' => array_values(array_filter($NOTI[(int)$x['articolo_id']] ?? [], fn($c) => fp_um_ok((string)$c['um'], (string)$x['um'])))] : []), $righe),
