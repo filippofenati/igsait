@@ -29,3 +29,5 @@ Indicazioni di Filippo (03/12/2026) da applicare **a tutti gli sviluppi**, prese
 - Le migrazioni non distruggono dati; le anagrafiche non si toccano senza OK; credenziali e chiavi solo nelle impostazioni del programma (cifrate), mai nel codice o su GitHub.
 - Le funzioni e le visibilità restano diverse tra divisioni e aziende: si uniforma la base dati, non il funzionamento.
 - Ogni funzione si prova (test end-to-end) prima della pubblicazione, ripristinando poi i dati locali.
+- I documenti di analisi scritti in Claude Docs si copiano in docs/progetti a ogni modifica, con la revisione del documento nell'indice docs/progetti/README.md.
+- Moduli nuovi: ogni numero, elenco o scelta che può cambiare è un parametro (valore generale ed eventuale valore per sede); restano nel codice solo le regole di integrità, il significato delle fasi, i calcoli e le regole di sicurezza.
