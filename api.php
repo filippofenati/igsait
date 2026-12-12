@@ -4346,7 +4346,7 @@ case 'acc_flusso':
     $tipo = preg_replace('/[^a-z_]/', '', (string)($_GET['tipo'] ?? 'acquisti'));
     $st = db()->prepare('SELECT passi, aggiornato, aggiornato_da FROM flussi WHERE divisione_id = ? AND tipo = ?'); $st->execute([$d['id'], $tipo]);
     $r = $st->fetch();
-    $prop = $tipo === 'ferie' ? ferie_flusso_proposta((int)$d['id']) : (isset(FLUSSI_DOC[$tipo]) ? flusso_doc_proposta((int)$d['id'], $tipo) : FLUSSO_ACQUISTI_BASE);   // v213: flussi dei documenti (listini)
+    $prop = $tipo === 'ferie' ? ferie_flusso_proposta((int)$d['id']) : (isset(FLUSSI_DOC[$tipo]) ? flusso_doc_proposta((int)$d['id'], $tipo) : ($tipo === 'officina_esterna' ? off_flusso_esterna_proposta((int)$d['id']) : FLUSSO_ACQUISTI_BASE));   // v213: flussi dei documenti (listini); v356: officina esterna
     json_out(['passi' => $r ? (json_decode($r['passi'], true) ?: []) : ($tipo === 'ferie' || isset(FLUSSI_DOC[$tipo]) ? $prop : []), 'aggiornato' => $r['aggiornato'] ?? '', 'aggiornatoDa' => $r['aggiornato_da'] ?? '', 'ruoli' => ruoli_div((int)$d['id']), 'proposta' => $prop]);
 
 case 'acc_flusso_salva':
@@ -7254,7 +7254,7 @@ case 'om_dati': case 'om_cfg': case 'om_salva': case 'om_esegui': case 'om_contr
     om_api($a); break;
 case 'man_stato': case 'man_dati': case 'man_avvia': case 'man_chiudi':   // v342: manutenzione e utenti connessi
     man_api($a); break;
-case 'off_odl_dati': case 'off_odl_elenco': case 'off_odl': case 'off_odl_salva': case 'off_odl_stato': case 'off_int': case 'off_int_salva': case 'off_int_elimina': case 'off_anomalie': case 'off_ricambi': case 'off_anag': case 'off_anag_salva':   // v353
+case 'off_odl_dati': case 'off_odl_elenco': case 'off_odl': case 'off_odl_salva': case 'off_odl_stato': case 'off_int': case 'off_int_salva': case 'off_int_elimina': case 'off_anomalie': case 'off_ricambi': case 'off_anag': case 'off_anag_salva': case 'off_odl_rda':   // v353 (v356: off_odl_rda)
     off_api2($a); break;
 case 'off_dati': case 'off_officina_salva': case 'off_officina_elimina': case 'off_titolo_salva': case 'off_mezzo': case 'off_mezzo_salva': case 'off_lettura_salva': case 'off_lettura_annulla':   // v350: officina
     off_api($a); break;
@@ -8562,6 +8562,7 @@ case 'all_tipo':
 case 'rda_dati':
     $u = richiedi_perm('rda', 'L');
     $d = divisione_corrente(); $F = rda_flusso((int)$d['id']); $prezzi = rda_vede_prezzi($u, $F);
+    $FE = rda_flusso((int)$d['id'], 'officina_esterna'); $prezziE = rda_vede_prezzi($u, $FE);   // v356: RdA dell'officina esterna con il loro flusso
     [$w, $p] = rda_filtro($u);
     $st = db()->prepare("SELECT r.*, u.nome un, u.username uu, (SELECT COUNT(*) FROM md_righe x WHERE x.testa_id = r.testa_id) n_righe, (SELECT COUNT(*) FROM rda_messaggi m WHERE m.rda_id = r.id) n_msg,
         (SELECT COUNT(*) FROM rda_modifiche m WHERE m.rda_id = r.id AND m.vista_il IS NULL) n_mod, (SELECT COUNT(*) FROM rda_eventi e WHERE e.rda_id = r.id AND e.azione = 'invia_autorizzazione') n_inv
@@ -8575,7 +8576,7 @@ case 'rda_dati':
     $out = array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => rda_numero($r), 'oggetto' => $r['oggetto'], 'richiedente' => $r['un'] ?: $r['uu'], 'richiedenteId' => (int)$r['richiedente_id'],
         'cantiere' => $cl[(int)$r['cantiere_id']] ?? '', 'cantiereId' => (int)($r['cantiere_id'] ?? 0), 'dataEsecuzione' => $r['data_esecuzione'] ?? '', 'stato' => $r['stato'], 'parziale' => (int)$r['parziale'],
         'dataPronto' => $r['data_pronto'] ?? '', 'creato' => $r['creato'], 'aggiornato' => $r['aggiornato'], 'nRighe' => (int)$r['n_righe'], 'nMsg' => (int)$r['n_msg'], 'modNonViste' => (int)$r['n_mod'], 'date' => $date[(int)$r['id']] ?? (object)[],
-        'tocca' => (bool)array_diff(rda_azioni($u, $r, $F), ['salva', 'modifica', 'annulla', 'messaggio', 'conferma_ritiro'])] + ($prezzi ? ['totale' => $r['totale'] === null ? null : (float)$r['totale']] : []), $R);
+        'tocca' => (bool)array_diff(rda_azioni($u, $r, $r['odl_id'] ? $FE : $F), ['salva', 'modifica', 'annulla', 'messaggio', 'conferma_ritiro']), 'odlId' => (int)($r['odl_id'] ?? 0)] + (($r['odl_id'] ? $prezziE : $prezzi) ? ['totale' => $r['totale'] === null ? null : (float)$r['totale']] : []), $R);
     // per la compilazione: cantieri, articoli, fornitori
     $cant = [];
     if ($d['codice'] === 'strade') { [$w2, $p2] = solo_area($u, 'k'); $st = db()->prepare("SELECT k.id, k.codice, k.descrizione, k.attivo FROM v_cantieri_strade k WHERE k.azienda_id = ? AND $w2 ORDER BY k.codice"); $st->execute(array_merge([AZ()], $p2));
@@ -8610,7 +8611,7 @@ case 'rda_messaggio':
     $r = rda_visibile($u, (int)($in['id'] ?? 0));
     $t = testo($in['testo'] ?? '', 4000, true, 'Messaggio');
     db()->prepare('INSERT INTO rda_messaggi (rda_id, ts, utente_id, utente, testo) VALUES (?, UTC_TIMESTAMP(), ?, ?, ?)')->execute([$r['id'], $u['id'], $u['nome'] ?: $u['username'], $t]);
-    $F = rda_flusso((int)$r['divisione_id']);
+    $F = rda_flusso((int)$r['divisione_id'], off_rda_flusso_tipo($r));
     $dest = array_merge(rda_coinvolti($r), array_column(rda_utenti_correnti($r, $F), 'id'));
     rda_notifica($r, $dest, 'Messaggio sulla RdA ' . rda_numero($r) . ' da ' . ($u['nome'] ?: $u['username']) . ":\n" . $t, (int)$u['id']);
     $st = db()->prepare('SELECT * FROM v_rda WHERE id = ?'); $st->execute([$r['id']]);
@@ -10942,7 +10943,7 @@ function rda_salva_dati(array $u, array $in): int
     $id = (int)($in['id'] ?? 0);
     $d = divisione_corrente();
     $r = $id ? rda_visibile($u, $id) : null;
-    $AZ = $r ? rda_azioni($u, $r, rda_flusso((int)$d['id'])) : []; $dopo = $r && in_array('modifica', $AZ, true);   // v242: modifica dopo l'inserimento
+    $AZ = $r ? rda_azioni($u, $r, rda_flusso((int)$d['id'], off_rda_flusso_tipo($r))) : []; $dopo = $r && in_array('modifica', $AZ, true);   // v242: modifica dopo l'inserimento
     if ($r && !$dopo && !in_array('salva', $AZ, true)) errore('La richiesta non si modifica più: l\'ufficio acquisti ha già chiesto l\'autorizzazione (usa la chat per le precisazioni).', 409);
     $cid = (int)($in['cantiereId'] ?? 0) ?: null; $area = $u['area_id'] === null ? null : (int)$u['area_id'];
     if ($cid) {
@@ -10976,7 +10977,7 @@ function rda_salva_dati(array $u, array $in): int
         $id = gen_scrivi('rda', 0, $c + ['azienda_id' => AZ(), 'divisione_id' => (int)$d['id'], 'anno' => $anno, 'numero' => $num, 'richiedente_id' => $u['id'], 'stato' => 'bozza'], $u['username']);
         rda_evento(['id' => $id], $u, 'creata', '', 'bozza');
     }
-    md_righe_scrivi(rda_testa($id), array_map(fn($x) => ['articolo_id' => $x[1], 'descrizione' => $x[2], 'um' => $x[3], 'quantita' => $x[4], 'note' => $x[5]], $righe));   // v212: righe del motore dei documenti
+    md_righe_scrivi(rda_testa($id), array_map(fn($x) => ['id' => $x[0], 'articolo_id' => $x[1], 'descrizione' => $x[2], 'um' => $x[3], 'quantita' => $x[4], 'note' => $x[5]], $righe));   // v212: righe del motore dei documenti; v356: le righe che arrivano con il loro id restano le stesse (lavorazioni dell'officina esterna)
     $pdo->commit();
     registra('rda_salva', "RdA $id");
     return $id;
@@ -10985,7 +10986,8 @@ function rda_salva_dati(array $u, array $in): int
 function rda_azione_esegui(array $u, string $a, array $in): array
 {
     $r = rda_visibile($u, (int)($in['id'] ?? 0));
-    $d = divisione_corrente(); $F = rda_flusso((int)$d['id']);
+    $d = divisione_corrente(); $F = rda_flusso((int)$d['id'], off_rda_flusso_tipo($r));
+    $LAV = !empty($r['odl_id']) ? off_rda_lavorazioni((int)$r['testa_id']) : [];   // v356: righe di lavorazione dell'officina esterna (non passano dal magazzino)
     $az = $a === 'rda_magazzino_salva' ? 'salva_magazzino' : ($a === 'rda_offerte_salva' ? 'salva_offerte' : (string)($in['azione'] ?? ''));
     if (!in_array($az, rda_azioni($u, $r, $F), true)) errore('Operazione non consentita in questo stato o per il tuo ruolo.', 403);
     $nota = testo($in['nota'] ?? '', 4000, false, 'Nota');
@@ -11000,7 +11002,8 @@ function rda_azione_esegui(array $u, string $a, array $in): array
             $n = (int)$pdo->query('SELECT COUNT(*) FROM md_righe WHERE testa_id = ' . (int)$r['testa_id'])->fetchColumn();
             if (!$n) errore('Aggiungi almeno una riga.');
             if (!$r['data_esecuzione']) errore('Indica la data di esecuzione della lavorazione.');
-            if (rda_ruoli_passo($F, 'verifica')) { $a2 = 'inserita'; $notif[] = [$mag(), "Nuova RdA $N da verificare in magazzino"]; }
+            if ($LAV) $pdo->exec('UPDATE md_righe SET qta_disp = 0 WHERE id IN (' . implode(',', array_keys($LAV)) . ')');   // v356: le lavorazioni vanno sempre agli acquisti
+            if (rda_ruoli_passo($F, 'verifica') && $n > count($LAV)) { $a2 = 'inserita'; $notif[] = [$mag(), "Nuova RdA $N da verificare in magazzino"]; }
             else { $a2 = 'da_acquistare'; $pdo->prepare('UPDATE md_righe SET qta_disp = 0 WHERE testa_id = ?')->execute([$r['testa_id']]); $notif[] = [$acq(), "Nuova RdA $N da acquistare"]; }
             break;
         case 'annulla':
@@ -11018,7 +11021,7 @@ function rda_azione_esegui(array $u, string $a, array $in): array
             $st = $pdo->prepare('SELECT id, quantita qta, descrizione FROM md_righe WHERE testa_id = ?'); $st->execute([$r['testa_id']]);
             $tutto = true; $qualcosa = false; $up = $pdo->prepare('UPDATE md_righe SET qta_disp = ? WHERE id = ?');
             foreach ($st->fetchAll() as $x) {
-                $v = $disp[(int)$x['id']] ?? null; $v = ($v === '' || $v === null) ? null : $v;
+                $v = isset($LAV[(int)$x['id']]) ? 0 : ($disp[(int)$x['id']] ?? null); $v = ($v === '' || $v === null) ? null : $v;
                 if ($v !== null && (!is_numeric($v) || (float)$v < 0)) errore("Quantità disponibile non valida (\"{$x['descrizione']}\").");
                 if ($v !== null && (float)$v > (float)$x['qta']) $v = $x['qta'];
                 if ($az === 'verifica' && $v === null) errore("Indica la quantità disponibile per \"{$x['descrizione']}\" (0 se non c'è).");
@@ -11061,6 +11064,11 @@ function rda_azione_esegui(array $u, string $a, array $in): array
             if (rdm_info($r)[1]) errore('Il richiedente ha modificato la richiesta: prima prendi visione delle modifiche («Ho visto le modifiche»).');
             if (isset($in['fornitori'])) rda_offerte_salva($r, $in);
             rda_prezzi_controlla($r, $u, $in, $da);   // v257: un altro fornitore vende a meno → cambia, spacchetta o motivo
+            if ($LAV) {   // v356: per ogni lavorazione l'offerta scelta deve dire le ore, per il confronto con il tempario
+                $sen = $pdo->query('SELECT x.descrizione FROM md_righe x LEFT JOIN rda_offerte o ON o.riga_id = x.id AND o.scelta = 1 WHERE x.id IN (' . implode(',', array_keys($LAV)) . ') AND (o.riga_id IS NULL OR o.ore IS NULL)')->fetchAll(PDO::FETCH_COLUMN);
+                if ($sen) errore('Scegli l\'offerta e scrivi le ore offerte per: ' . implode('; ', $sen) . '.');
+                $SC = off_rda_scostamenti($r); if ($SC) $nota = trim($nota . "\nOre oltre il tempario (soglia " . param_strade((int)$r['azienda_id'], 'off_preventivo_soglia') . '%): ' . implode('; ', array_map(fn($x) => $x['descrizione'] . ' ' . $x['ore'] . ' h contro ' . $x['rif'] . ' h (+' . $x['scostamento'] . '%)', $SC)) . '.');
+            }
             $tot = rda_totale((int)$r['id'], true);
             $P = rda_passi_aut($F, $tot);
             $pdo->prepare('UPDATE rda SET totale = ?, passo_aut = 0 WHERE id = ?')->execute([$tot, $r['id']]);
@@ -11100,9 +11108,9 @@ function rda_azione_esegui(array $u, string $a, array $in): array
 }
 function rda_numero(array $r): string { return sprintf('%d/%03d', $r['anno'], $r['numero']); }
 /** Passi del flusso acquisti della divisione. */
-function rda_flusso(int $div): array
+function rda_flusso(int $div, string $tipo = 'acquisti'): array
 {
-    $st = db()->prepare("SELECT passi FROM flussi WHERE divisione_id = ? AND tipo = 'acquisti'"); $st->execute([$div]);
+    $st = db()->prepare("SELECT passi FROM flussi WHERE divisione_id = ? AND tipo = ?"); $st->execute([$div, $tipo]);   // v356: «officina_esterna» per le RdA dell'ordine di lavoro
     $p = json_decode((string)$st->fetchColumn(), true);
     return is_array($p) ? array_values($p) : [];
 }
@@ -11252,11 +11260,14 @@ function rda_offerte_salva(array $r, array $in): void
     $ins = $pdo->prepare('INSERT INTO rda_fornitori (rda_id, fornitore_id, consegna, note, ordine) VALUES (?, ?, ?, ?, ?)');
     foreach ($F as $fid => [$c, $n, $o]) $ins->execute([$r['id'], $fid, $c, $n, $o]);
     $scelte = (array)($in['scelte'] ?? []);
-    $ins = $pdo->prepare('INSERT INTO rda_offerte (riga_id, fornitore_id, prezzo, scelta) VALUES (?, ?, ?, ?)');
+    $LAV = !empty($r['odl_id']) ? off_rda_lavorazioni((int)$r['testa_id']) : [];   // v356: ore offerte solo sulle righe di lavorazione dell'officina esterna
+    $ins = $pdo->prepare('INSERT INTO rda_offerte (riga_id, fornitore_id, prezzo, scelta, ore) VALUES (?, ?, ?, ?, ?)');
     foreach ((array)($in['offerte'] ?? []) as $o) {
         $rid = (int)($o['rigaId'] ?? 0); $fid = (int)($o['fornitoreId'] ?? 0); $p = $o['prezzo'] ?? '';
         if (!in_array($rid, $righe, true) || !isset($F[$fid]) || $p === '' || $p === null) continue;
-        $ins->execute([$rid, $fid, numero_o_null($p, 'Prezzo', 99999999), (int)($scelte[$rid] ?? 0) === $fid ? 1 : 0]);
+        $ore = isset($LAV[$rid]) ? numero_o_null(($o['ore'] ?? '') === '' ? null : str_replace(',', '.', (string)$o['ore']), 'Ore offerte', 9999) : null;
+        if ($ore !== null && $ore <= 0) errore('Le ore offerte devono essere maggiori di zero.');
+        $ins->execute([$rid, $fid, numero_o_null($p, 'Prezzo', 99999999), (int)($scelte[$rid] ?? 0) === $fid ? 1 : 0, $ore]);
     }
     $pdo->prepare('UPDATE rda SET totale = ? WHERE id = ?')->execute([rda_totale((int)$r['id']), $r['id']]);
 }
@@ -11283,13 +11294,13 @@ function rda_prezzi_controlla(array $r, array $u, array $in, string $da): void
 }
 function rda_dettaglio(array $u, array $r): array
 {
-    $F = rda_flusso((int)$r['divisione_id']); $prezzi = rda_vede_prezzi($u, $F);
+    $F = rda_flusso((int)$r['divisione_id'], off_rda_flusso_tipo($r)); $prezzi = rda_vede_prezzi($u, $F);
     $st = db()->prepare('SELECT x.*, x.quantita qta, a.codice acod, t.codice = \'DPI\' dpi FROM md_righe x LEFT JOIN articoli a ON a.id = x.articolo_id LEFT JOIN articoli_tipi t ON t.id = a.tipo_id WHERE x.testa_id = ? ORDER BY x.ordine, x.id'); $st->execute([$r['testa_id']]);
     $righe = $st->fetchAll();
     $off = []; $codF = []; $NOTI = [];
     if ($prezzi && $righe) {
         $ids = implode(',', array_map(fn($x) => (int)$x['id'], $righe));
-        foreach (db()->query("SELECT * FROM rda_offerte WHERE riga_id IN ($ids)") as $o) $off[(int)$o['riga_id']][] = ['fornitoreId' => (int)$o['fornitore_id'], 'prezzo' => (float)$o['prezzo'], 'scelta' => (int)$o['scelta']];
+        foreach (db()->query("SELECT * FROM rda_offerte WHERE riga_id IN ($ids)") as $o) $off[(int)$o['riga_id']][] = ['fornitoreId' => (int)$o['fornitore_id'], 'prezzo' => (float)$o['prezzo'], 'scelta' => (int)$o['scelta'], 'ore' => isset($o['ore']) && $o['ore'] !== null ? (float)$o['ore'] : null];
         $aids = array_filter(array_map(fn($x) => (int)$x['articolo_id'], $righe));
         if ($aids) foreach (db()->query('SELECT * FROM articoli_fornitori WHERE articolo_id IN (' . implode(',', $aids) . ')') as $x) {
             $lp = listino_fornitore_prezzo((int)$x['articolo_id'], (int)$x['fornitore_id']);   // prezzo del listino del fornitore in vigore oggi
@@ -11297,9 +11308,9 @@ function rda_dettaglio(array $u, array $r): array
         }
         $NOTI = fp_noti((int)$r['azienda_id'], $aids);   // v257: prezzi noti presso tutti i fornitori, per l'avviso «un altro fornitore vende a meno»
         // v256: senza listino ufficiale, l'ultimo prezzo del listino ricostruito (ordini, DDT, fatture, carichi, Project) con data e documento; anche per i fornitori senza codifica
-        if ($aids) foreach (fp_ultimi((int)$r['azienda_id'], $aids) as $art => $FF) foreach ($FF as $f => $u) {
+        if ($aids) foreach (fp_ultimi((int)$r['azienda_id'], $aids) as $art => $FF) foreach ($FF as $f => $up) {   // v356: $up (prima $u sovrascriveva l'utente: dettaglio senza azioni)
             $c = $codF[$art][$f] ?? ['codice' => '', 'prezzo' => null, 'listino' => ''];
-            if ($c['prezzo'] === null && !($lp = listino_fornitore_prezzo($art, $f))) $c = ['codice' => $c['codice'], 'prezzo' => $u['prezzo'], 'listino' => '', 'ricostruito' => ['data' => $u['data'], 'rif' => $u['rif'], 'fonte' => $u['fonteNome'], 'n' => $u['n']]];
+            if ($c['prezzo'] === null && !($lp = listino_fornitore_prezzo($art, $f))) $c = ['codice' => $c['codice'], 'prezzo' => $up['prezzo'], 'listino' => '', 'ricostruito' => ['data' => $up['data'], 'rif' => $up['rif'], 'fonte' => $up['fonteNome'], 'n' => $up['n']]];
             elseif ($c['prezzo'] === null && $lp) $c = ['codice' => $c['codice'], 'prezzo' => $lp['prezzo'], 'listino' => $lp['listino']];
             $codF[$art][$f] = $c;
         }
@@ -11324,6 +11335,13 @@ function rda_dettaglio(array $u, array $r): array
             $aut = ['passo' => $k + 1, 'passi' => count($P), 'nome' => $p['nome'] ?? '', 'ruoli' => array_map(fn($c) => $RN[$c] ?? $c, (array)$p['ruoli']), 'approvatori' => $p['approvatori'] ?? 'uno',
                 'approvatoDa' => $st->fetchAll(PDO::FETCH_COLUMN), 'daApprovare' => array_values(array_map(fn($x) => $x['nome'] ?: $x['username'], array_filter(rda_utenti_ruoli((int)$r['divisione_id'], (array)$p['ruoli'], $r['area_id']), fn($x) => !rda_ha_approvato($r, (int)$x['id'], $k))))]; }
     }
+    // v356: officina esterna (RdA dell'ordine di lavoro): lavorazione e tempario di ogni riga, ore dell'offerta scelta (si vedono anche senza i prezzi)
+    $LAV = []; $TEMP = []; $ORE = []; $OFF = null;
+    if (!empty($r['odl_id']) && ($o = off_odl_leggi((int)$r['odl_id']))) {
+        $LAV = off_rda_lavorazioni((int)$r['testa_id']); $TEMP = off_tempario_rif((int)$r['azienda_id'], $LAV, (int)$r['testa_id']);   // senza questa stessa RdA
+        if ($LAV) foreach (db()->query('SELECT riga_id, ore FROM rda_offerte WHERE scelta = 1 AND riga_id IN (' . implode(',', array_keys($LAV)) . ')') as $x) $ORE[(int)$x['riga_id']] = $x['ore'] === null ? null : (float)$x['ore'];
+        $OFF = ['odlId' => (int)$o['id'], 'odl' => off_odl_num($o), 'mezzo' => trim($o['mcod'] . ' ' . $o['targa']) . ' · ' . $o['mdesc'], 'motivo' => $o['motivo_esterna'], 'soglia' => (int)param_strade((int)$r['azienda_id'], 'off_preventivo_soglia')];
+    }
     $cl = rda_cantieri_label([$r]);
     $GC = []; $docs = []; $strade = (divisione_corrente()['codice'] ?? '') === 'strade';
     if ($strade) { $cen = (int)db()->query('SELECT id FROM str_magazzini WHERE azienda_id = ' . (int)$r['azienda_id'] . ' AND centrale = 1 ORDER BY id LIMIT 1')->fetchColumn();
@@ -11339,9 +11357,10 @@ function rda_dettaglio(array $u, array $r): array
             'qta' => (float)$x['qta'], 'qtaDisp' => $x['qta_disp'] === null ? null : (float)$x['qta_disp'], 'note' => $x['note'], 'evasa' => (float)($x['qta_evasa'] ?? 0),
             'bloccata' => $r['stato'] !== 'inserita' && (float)$x['qta_disp'] > 0 ? 1 : 0,
             'giacenzaCentrale' => $strade && $x['articolo_id'] ? ($GC[(int)$x['articolo_id']] ?? 0) : null]
+            + (isset($LAV[(int)$x['id']]) ? ['lavorazioneId' => $LAV[(int)$x['id']], 'tempario' => $TEMP[$LAV[(int)$x['id']]] ?? null, 'oreScelta' => $ORE[(int)$x['id']] ?? null] : [])
             + ($prezzi ? ['offerte' => $off[(int)$x['id']] ?? [], 'codiciFornitore' => (object)($codF[(int)$x['articolo_id']] ?? []),
                 'prezziNoti' => array_values(array_filter($NOTI[(int)$x['articolo_id']] ?? [], fn($c) => fp_um_ok((string)$c['um'], (string)$x['um'])))] : []), $righe),
-        'fornitori' => $forn, 'motivoPrezzo' => ($mp = array_values(array_filter($ev, fn($e) => $e['azione'] === 'prezzo_piu_alto'))) ? end($mp) : null, 'mesiConfronto' => fp_mesi(), 'eventi' => $ev, 'messaggi' => $msg, 'allegati' => $all, 'azioni' => rda_azioni($u, $r, $F), 'modifiche' => rdm_elenco((int)$r['id']), 'prezzi' => $prezzi, 'autorizzazione' => $aut]
+        'fornitori' => $forn, 'motivoPrezzo' => ($mp = array_values(array_filter($ev, fn($e) => $e['azione'] === 'prezzo_piu_alto'))) ? end($mp) : null, 'mesiConfronto' => fp_mesi(), 'eventi' => $ev, 'messaggi' => $msg, 'allegati' => $all, 'azioni' => rda_azioni($u, $r, $F), 'modifiche' => rdm_elenco((int)$r['id']), 'prezzi' => $prezzi, 'autorizzazione' => $aut, 'officina' => $OFF]
         + ($prezzi ? ['totale' => $r['totale'] === null ? null : (float)$r['totale']] : []);
 }
 

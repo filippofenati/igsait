@@ -244,6 +244,7 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 213) off_353($pdo, $T);
     if ($v < 214) off_354($pdo, $T);
     if ($v < 215) off_355($pdo, $T);   // v355: officina nell'app (funzione app_officina ai ruoli capo officina e meccanico)   // v354: ricambi negli interventi (documento RO, causale USO_OFF), budget delle ore per lavorazione, motivi degli scostamenti   // v353: officina, ordini di lavoro e interventi (cause, lavorazioni, storico del ritiro, eventi, anomalie collegate, letture nei documenti, cantieri e centri di costo delle officine)   // v352: prestazione comune a stradale e officina (genere), dati propri dello stradale in str_prest_strade   // v351: titolo di possesso solo da Project (tolti mezzi.proprieta e mezzi_gasolio.titolo_possesso, copiati in conv_*), REN noleggi, revisione sospesa, manutenzioni sul titolo, garanzia dal documento   // v350: officina, fase 1 (officine interne ed esterne, proprietario sul titolo di possesso, garanzie, letture di km e ore)
+    if ($v < 216) off_356($pdo, $T);   // v356: officina esterna (RdA collegata all'ordine di lavoro, righe di lavorazione, ore offerte, flusso «Officina esterna»)
     if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino

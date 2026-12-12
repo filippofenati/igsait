@@ -415,3 +415,24 @@ L'officina esterna (preventivi, autorizzazione, consegna e ritiro con foto, cont
 - **Tempario:** ha una voce di menu sua, «Officina: tempario».
 
 Prossima è la fase 3: acquisti, officina esterna (preventivi, autorizzazione, consegna e ritiro), collegamento Maurelli, tempario nei preventivi.
+
+**Decisioni del 12/12 sulla fase 3:**
+
+- **Preventivi esterni:** nel ciclo passivo non c'è un documento «richiesta di preventivo», ma la richiesta d'acquisto (RdA) fa già il lavoro: più fornitori, un'offerta per riga, «un altro fornitore vende a meno», autorizzazione, poi ordine al fornitore e fattura. Si usa la **RdA collegata all'ordine di lavoro**, senza documenti nuovi. Le righe sono le lavorazioni standard (in ore) e i ricambi. Si aggiungono solo le ore offerte da ogni officina, per il confronto con il tempario, e il flusso **«Officina esterna»**: un passo dei titolari, senza soglia, modificabile in Flussi autorizzativi.
+- **Magazzino:** la verifica resta, **solo per le righe di ricambio**. Le lavorazioni vanno direttamente all'ufficio acquisti.
+- **Maurelli:** via libera, **solo lettura**. Si usa l'utente di Michele Marascio, con la password scritta da voi nelle impostazioni (cifrata). Il collegamento resta spento finché la password non c'è.
+- **Ordine dei rilasci:**
+  1. v356: officina esterna;
+  2. v357: consegna, ritiro, collaudo e posizione;
+  3. v358: avvisi e solleciti;
+  4. v359: portali dei fornitori.
+
+**v356 (12/12): officina esterna, preventivi.**
+
+- Dalla scheda dell'ordine di lavoro esterno, «Chiedi i preventivi» crea la richiesta d'acquisto (RdA): le lavorazioni previste diventano righe a corpo, i ricambi si aggiungono nella richiesta.
+- Il flusso «Officina esterna» è modificabile in Flussi autorizzativi. Il magazzino verifica solo i ricambi, gli acquisti scrivono importo e ore per ogni officina, i titolari autorizzano sempre, senza soglia.
+- Nella RdA c'è il confronto con il tempario: ore standard, ore vere dei nostri meccanici, preventivi esterni già autorizzati. Oltre il 20% (parametro) lo scostamento è evidenziato e finisce nella richiesta di autorizzazione.
+- L'ordine all'officina va sul mezzo. Si conferma solo se il fornitore è l'officina indicata nell'ordine di lavoro.
+- **Da discutere:** quando il magazzino ha già un ricambio, oggi la RdA crea la lista di prelievo sul cantiere dell'officina, come per gli altri acquisti. Va deciso come il ricambio arriva all'officina esterna e come risulta montato sul mezzo.
+
+Prossimo rilascio, v357: consegna, ritiro e collaudo, con foto, firma dell'autista e controllo della posizione.

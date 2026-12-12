@@ -6,6 +6,50 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v356 — 12/12/2026 — Officina esterna con la RdA collegata all'ordine di lavoro (schema 216)
+
+- lib/officina.php:
+  - `off_356`:
+    - `rda.odl_id` (FK `off_odl`);
+    - tabella `off_rda_righe (riga_id → md_righe ON DELETE CASCADE, lavorazione_id → off_lavorazioni)`;
+    - `rda_offerte.ore` (CHECK > 0);
+    - vista `v_rda` rifatta;
+    - flusso `officina_esterna` proposto per le divisioni stradali;
+    - permesso `rda` M al capo officina.
+  - `FLUSSO_OFFICINA_ESTERNA_BASE`, `off_flusso_esterna_proposta`.
+  - Funzioni della RdA esterna: `off_rda_flusso_tipo`, `off_rda_lavorazioni`, `off_tempario_rif` (standard, ore interne n/media/min/max, preventivi esterni autorizzati escluso il documento stesso, riferimento), `off_scost`, `off_rda_scostamenti`.
+  - `off_odl_rda` (crea o riallinea in bozza la RdA dalle lavorazioni previste, tenendo i ricambi), `off_odl_acquisti`, `off_of_controlla`.
+  - Fase dell'ordine (`off_odl_fase`) da RdA e OF; endpoint `off_odl_rda`; blocchi su annullamento, chiusura e cambio officina.
+- api.php:
+  - `rda_flusso($div, $tipo)`, con il tipo dalla RdA in tutte le chiamate (dettaglio, azioni, salvataggio, messaggi, elenco);
+  - `inserisci`: le lavorazioni hanno `qta_disp = 0`, e la verifica si salta senza ricambi;
+  - `verifica`: le lavorazioni sono forzate a 0;
+  - `invia_autorizzazione`: servono le ore dell'offerta scelta, e gli scostamenti vanno nella nota;
+  - `rda_offerte_salva`: ore solo sulle righe di lavorazione;
+  - dettaglio con `officina`, `lavorazioneId`, `tempario`, `oreScelta`;
+  - `rda_salva_dati` passa l'id delle righe (righe stabili);
+  - corretto `$u` sovrascritto in `rda_dettaglio` (v256);
+  - `acc_flusso` con la proposta `officina_esterna`.
+- lib/motore_doc.php:
+  - `md_proposta`: l'OF da una RdA d'officina ha destinazione `mezzo` (il mezzo dell'ordine), non riservata;
+  - `md_conferma` chiama `off_of_controlla`.
+- lib/integrita.php: 5 controlli «Officina», più `off_lavorazioni` referenziata da `off_rda_righe`. lib/parametri.php: `off_preventivo_soglia` (20). lib/docaz.php: etichetta del flusso.
+- assets/app.js:
+  - `odlEsternaHtml` (preventivi e ordini nella scheda);
+  - fasi nuove;
+  - link RdA ↔ ordine di lavoro;
+  - `rdaTempHtml` e `rdaOreHtml` (ore per officina nel confronto delle offerte).
+- index.html: flusso «Officina esterna» in Flussi autorizzativi.
+- Provato in locale, dall'ordine di lavoro all'OF confermato:
+  - RdA con 2 lavorazioni e 1 ricambio, riallineata in bozza;
+  - verifica del solo ricambio, offerte di 2 officine con le ore;
+  - autorizzazione con lo scostamento +100% nella nota;
+  - OF sul mezzo;
+  - OF a un'altra officina rifiutato, poi accettato dopo il cambio dell'officina nell'ordine;
+  - annullamento bloccato;
+  - inserimento delle ore dalla pagina.
+- Integrità invariata (110).
+
 ### v355 — 12/12/2026 — Officina nell'app 1.36.0, pagina del tempario (schema 215)
 
 - lib/officina.php: `off_int_scrivi` (logica dell'intervento unica per gestionale e app, transazione solo se non già aperta), `off_355` (permessi `app_officina`, meccanico «solo app», voce di menu `strtempario`), `off_app_utente` (sede del dipendente), `off_app_dati`, `off_app_int` (uuid in `app_invii` tipo «prestazione», così `app_foto` lega le foto all'intervento).

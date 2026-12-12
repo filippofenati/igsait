@@ -148,6 +148,7 @@ const USI_RECORD = [
     'attrezzature' => [['v_str_prest_righe', 'attrezzatura_id = ?', 'riga di documento prestazione', 'righe di documenti prestazione'], ['str_prog_risorse', "genere = 'attrezzatura' AND ref_id = ?", 'squadra programmata', 'squadre programmate'], ['documenti_mezzi', 'attrezzatura_id = ?', "documento dell'attrezzatura", "documenti dell'attrezzatura"]],
     'str_voci' => [['listino_righe', 'articolo_id = ?', 'riga di listino', 'righe di listino'], ['str_contabilita', 'voce_id = ?', 'riga di contabilità', 'righe di contabilità']],
     'off_officine' => [['off_mezzi', 'garanzia_officina_id = ?', 'mezzo con la garanzia presso questa officina', 'mezzi con la garanzia presso questa officina']],   // v350
+    'off_lavorazioni' => [['off_rda_righe', 'lavorazione_id = ?', 'riga di preventivo dell\'officina esterna', 'righe di preventivi dell\'officina esterna']],   // v356
     'str_odl' => [['cantieri_strade', 'odl_id = ?', 'cantiere', 'cantieri'], ['allegati_link', "oggetto = 'str_odl' AND ref_id = ?", 'documento dell\'archivio', 'documenti dell\'archivio']],
 ];
 
@@ -346,6 +347,17 @@ function controlli_integrita(bool $dettagli = true): array
             $add('Officina', 'Officine interne senza cantiere per le ore dei meccanici', $q("SELECT id, azienda_id, nome FROM off_officine WHERE tipo = 'interna' AND attivo = 1 AND cantiere_id IS NULL"), fn($r) => $r['nome'] . $nAz($r));
             $add('Officina', 'Cantiere dell\'officina con una posizione diversa da quella dell\'officina', $q("SELECT o.id, o.azienda_id, o.nome FROM off_officine o JOIN str_magazzini g ON g.id = o.magazzino_id JOIN cantieri k ON k.id = o.cantiere_id
                 WHERE NOT (ROUND(k.latitudine, 6) <=> g.latitudine AND ROUND(k.longitudine, 6) <=> g.longitudine)"), fn($r) => $r['nome'] . $nAz($r));
+        }
+        if (colonna_esiste('rda', 'odl_id')) {   // v356: officina esterna con la RdA
+            $add('Officina', 'Richieste d\'acquisto collegate a un ordine di lavoro di un\'officina interna o di un\'altra azienda', $q("SELECT r.id, h.azienda_id, h.anno, h.numero FROM rda r JOIN md_teste h ON h.id = r.testa_id JOIN off_odl o ON o.id = r.odl_id
+                JOIN md_teste ho ON ho.id = o.testa_id JOIN off_officine f ON f.id = o.officina_id WHERE f.tipo <> 'esterna' OR ho.azienda_id <> h.azienda_id"), fn($r) => 'RdA ' . $r['anno'] . '/' . $r['numero'] . $nAz($r));
+            $add('Officina', 'Righe di lavorazione in documenti che non sono richieste d\'acquisto dell\'officina esterna', $q("SELECT x.riga_id id FROM off_rda_righe x JOIN md_righe r ON r.id = x.riga_id LEFT JOIN rda a ON a.testa_id = r.testa_id
+                WHERE a.id IS NULL OR a.odl_id IS NULL"), fn($r) => 'riga #' . $r['id']);
+            $add('Officina', 'Ore offerte su righe che non sono lavorazioni dell\'officina esterna', $q("SELECT o.riga_id id FROM rda_offerte o LEFT JOIN off_rda_righe x ON x.riga_id = o.riga_id WHERE o.ore IS NOT NULL AND x.riga_id IS NULL"), fn($r) => 'riga #' . $r['id']);
+            $add('Officina', 'Ordini all\'officina esterna confermati a un fornitore diverso da quello dell\'officina dell\'ordine di lavoro', $q("SELECT h.id, h.azienda_id, h.anno, h.numero FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id AND t.codice = 'OF'
+                JOIN rda r ON r.id = h.rda_id JOIN off_odl o ON o.id = r.odl_id JOIN off_officine f ON f.id = o.officina_id WHERE h.stato NOT IN ('bozza', 'annullato') AND NOT (h.fornitore_id <=> f.fornitore_id)"), fn($r) => 'OF ' . $r['anno'] . '/' . $r['numero'] . $nAz($r));
+            $add('Officina', 'Ordini all\'officina esterna che non vanno sul mezzo dell\'ordine di lavoro', $q("SELECT h.id, h.azienda_id, h.anno, h.numero FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id AND t.codice = 'OF'
+                JOIN rda r ON r.id = h.rda_id JOIN off_odl o ON o.id = r.odl_id WHERE h.stato <> 'annullato' AND NOT (h.dest_tipo = 'mezzo' AND h.dest_id <=> o.mezzo_id)"), fn($r) => 'OF ' . $r['anno'] . '/' . $r['numero'] . $nAz($r));
         }
         $add('Officina', 'Officine interne con il magazzino senza area (sede)', $q("SELECT o.id, o.azienda_id, o.nome FROM off_officine o JOIN str_magazzini g ON g.id = o.magazzino_id WHERE g.area_id IS NULL"), fn($r) => $r['nome'] . $nAz($r));
     }

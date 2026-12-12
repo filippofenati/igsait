@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 215;
+const SCHEMA_VERSIONE = 216;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v355';
+const VERSIONE_WEB = 'v356';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -435,7 +435,7 @@ const PERMESSI_DEFAULT_STRADE = [
     'amministrazione' => ['amm_nc' => 'M', 'mag_chiusura' => 'M'],
     'magazzino'     => ['str_officina' => 'L', 'app_magazzino' => 'M', 'app_inventario' => 'M', 'acq_tracciabilita' => 'L', 'str_gasolio' => 'M', 'str_mezzi_doc' => 'M', 'str_eventi_mezzi' => 'M', 'str_documenti' => 'M', 'str_anomalie' => 'M', 'str_magazzino' => 'M', 'str_prestazioni' => 'M', 'str_anagrafiche' => 'L', 'str_contratti' => 'N', 'str_cantieri' => 'L', 'str_importi' => 'N', 'rda' => 'M', 'rda_prezzi' => 'N', 'documenti' => 'L'],
     // v350: officina (il meccanico entra dall'app come l'operaio; le funzioni dell'app per l'officina arrivano con la fase 2)
-    'capo_officina' => ['app_officina' => 'M', 'str_officina' => 'M', 'str_mezzi_doc' => 'L', 'str_eventi_mezzi' => 'M', 'str_anomalie' => 'M', 'str_gasolio' => 'L', 'str_magazzino' => 'L'],
+    'capo_officina' => ['app_officina' => 'M', 'str_officina' => 'M', 'rda' => 'M', 'str_mezzi_doc' => 'L', 'str_eventi_mezzi' => 'M', 'str_anomalie' => 'M', 'str_gasolio' => 'L', 'str_magazzino' => 'L'],
     'meccanico'     => ['app_officina' => 'M', 'str_officina' => 'L', 'str_anomalie' => 'L', 'app_timbratura' => 'M', 'app_anomalie' => 'M', 'app_documenti' => 'M', 'app_mezzi' => 'M'],
 ];
 /** Funzioni (con i permessi) di un tipo di divisione. */

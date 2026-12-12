@@ -2,6 +2,30 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v356 — 12/12/2026 — Officina esterna: preventivi con la richiesta d'acquisto
+
+- **Preventivi delle officine esterne** con la richiesta d'acquisto (RdA) collegata all'ordine di lavoro, come deciso: nessun documento nuovo. Nella scheda dell'ordine esterno, con le lavorazioni previste, il pulsante «Chiedi i preventivi» crea la RdA. Le lavorazioni diventano righe «a corpo», i ricambi si aggiungono nella richiesta. Finché la RdA è in bozza, il pulsante riallinea le lavorazioni senza toccare i ricambi.
+- **Flusso «Officina esterna»**, modificabile in Amministrazione › Flussi autorizzativi:
+  1. il capo officina chiede i preventivi;
+  2. il magazzino verifica **solo i ricambi** (le lavorazioni passano da sole agli acquisti; senza ricambi la verifica si salta);
+  3. l'ufficio acquisti scrive per ogni officina importo e **ore** di ogni lavorazione;
+  4. **una sola autorizzazione dei titolari, sempre, senza soglia**.
+- **Confronto con il tempario** nella RdA, visibile anche a chi non vede i prezzi. Per ogni lavorazione mostra:
+  - le ore del tempario;
+  - le ore vere dei nostri meccanici (media, minimo, massimo);
+  - le ore dei preventivi esterni già autorizzati;
+  - l'offerta scelta e lo scostamento.
+
+  Oltre il 20% (nuovo parametro «Scostamento ammesso dal tempario nei preventivi esterni») la riga è evidenziata e lo scostamento è scritto nella richiesta di autorizzazione. Senza le ore offerte non si chiede l'autorizzazione.
+- **Ordine all'officina** generato dalla RdA autorizzata: va sul mezzo, non in magazzino. Non si conferma se il fornitore non è quello dell'officina indicata nell'ordine di lavoro: prima si cambia l'officina nell'ordine. La fattura lo evade come sempre.
+- **Fasi dell'ordine di lavoro**, calcolate dai documenti: preventivi esterni, in autorizzazione, autorizzato, ordinato all'officina.
+- **Blocchi sull'ordine di lavoro:**
+  - non si annulla con un ordine all'officina confermato;
+  - non si annulla né si chiude con la richiesta dei preventivi ancora in corso;
+  - mezzo e officina non si cambiano quando non è più coerente.
+- **5 nuovi controlli di integrità.** In produzione il totale resta 110 (i 4 mezzi da sistemare in Project più i controlli già noti).
+- **Errore corretto (presente dalla v256):** nella scheda di una richiesta d'acquisto con articoli già comprati in passato non comparivano i pulsanti delle azioni. Il prezzo dello storico sovrascriveva l'utente. Ora i pulsanti compaiono sempre.
+
 ## v355 — 12/12/2026 — Officina nell'app «IGSA lavoro» (app 1.36.0) e pagina del tempario
 
 - Nell'app che c'è già, nuovo pulsante **🔧 Officina** per i ruoli Meccanico e Capo officina (funzione «App IGSA lavoro: officina» in Ruoli e permessi). Il meccanico entra solo dall'app, come l'operaio.

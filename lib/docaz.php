@@ -292,7 +292,7 @@ function docaz_passi(array $P, int $div): array
             !empty($p['saltabile']) ? (($p['seSalta'] ?? '') === 'chiudi' ? 'la richiesta si chiude qui' : 'si passa al passo successivo') : 'obbligatorio', (string)($p['note'] ?? '')];
     }, $P, array_keys($P)));
 }
-function docaz_tipo_flusso(string $t): string { return ['acquisti' => 'Richieste d\'acquisto', 'ferie' => 'Ferie e permessi', 'hr' => 'Selezione e assunzioni'][$t] ?? ucfirst($t); }
+function docaz_tipo_flusso(string $t): string { return ['acquisti' => 'Richieste d\'acquisto', 'officina_esterna' => 'Officina esterna (preventivi)', 'ferie' => 'Ferie e permessi', 'hr' => 'Selezione e assunzioni'][$t] ?? ucfirst($t); }
 
 /* ================= ALL-A sistema informativo ================= */
 function docaz_rilasci(): array { $j = json_decode((string)@file_get_contents(__DIR__ . '/modelli/rilasci.json'), true); return is_array($j) ? $j : []; }

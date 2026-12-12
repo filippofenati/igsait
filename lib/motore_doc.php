@@ -366,6 +366,7 @@ function md_conferma(int $id, string $chi, bool $interno = false): void
     if (!$interno && $h['stato'] !== 'bozza') errore('Il documento è già confermato.');
     if (!(int)db()->query("SELECT COUNT(*) FROM md_righe WHERE testa_id = $id")->fetchColumn()) errore('Il documento non ha righe.');
     if (colonna_esiste('md_teste', 'storno_di_id')) md_storno_controlla($id);   // v329: nota di credito entro il residuo della fattura stornata
+    if ($h['tc'] === 'OF' && $h['rda_id'] && function_exists('off_of_controlla')) off_of_controlla($h);   // v356: ordine all'officina esterna coerente con l'ordine di lavoro
     // tipi che non vengono evasi da altri documenti: confermati sono già «evasi»
     $evadibile = (int)db()->query("SELECT COUNT(*) FROM md_tipi WHERE azienda_id = {$h['azienda_id']} AND attivo = 1 AND FIND_IN_SET(" . db()->quote($h['tc']) . ", evadibile_da) > 0")->fetchColumn();
     $tx = !db_in_transazione(); if ($tx) db()->beginTransaction();   // v354: stato e movimenti insieme (il controllo delle giacenze può bloccare)
@@ -485,7 +486,8 @@ function md_proposta(int $az, string $tipo, array $ids, int $rda = 0, bool $vuot
         $cen = (int)db()->query("SELECT id FROM str_magazzini WHERE azienda_id = $az AND centrale = 1 ORDER BY id LIMIT 1")->fetchColumn();
         if ($tipo === 'LP' && $cen) { $D['origTipo'] = 'magazzino'; $D['origId'] = $cen; }
         $fac = (divisione_corrente()['codice'] ?? '') === 'facility';
-        if ($tipo === 'OF' && !$fac) { $D['destTipo'] = 'magazzino'; $D['destId'] = $cen; }
+        $mzOdl = !empty($r['odl_id']) ? (int)db()->query('SELECT mezzo_id FROM off_odl WHERE id = ' . (int)$r['odl_id'])->fetchColumn() : 0;   // v356: officina esterna, il lavoro va sul mezzo
+        if ($tipo === 'OF' && !$fac) { $D['destTipo'] = $mzOdl ? 'mezzo' : 'magazzino'; $D['destId'] = $mzOdl ?: $cen; }
         if ($fac) { $D['causaliAmmesse'] = []; $D['destTipo'] = ''; $D['origTipo'] = ''; unset($D['causaleId']); }
         $forn = [];
         foreach (db()->query("SELECT x.*, a.codice ac, a.descrizione ad, a.um aum, (SELECT o.fornitore_id FROM rda_offerte o WHERE o.riga_id = x.id AND o.scelta = 1 LIMIT 1) fo, (SELECT o.prezzo FROM rda_offerte o WHERE o.riga_id = x.id AND o.scelta = 1 LIMIT 1) po FROM md_righe x LEFT JOIN articoli a ON a.id = x.articolo_id WHERE x.testa_id = " . (int)$r['testa_id'] . " ORDER BY x.ordine, x.id") as $x) {
@@ -496,7 +498,7 @@ function md_proposta(int $az, string $tipo, array $ids, int $rda = 0, bool $vuot
             if ($soloForn && (int)$x['fo'] !== $soloForn) continue;   // v257: ordine spacchettato, solo le righe scelte per questo fornitore
             if ($x['fo']) $forn[(int)$x['fo']] = true;
             $D['righe'][] = ['articoloId' => (int)($x['articolo_id'] ?? 0), 'articolo' => $x['ac'] ? $x['ac'] . ' · ' . $x['ad'] : '', 'descrizione' => $x['ac'] ? '' : $x['descrizione'], 'um' => $x['um'] ?: ($x['aum'] ?? ''), 'quantita' => round($q, 3),
-                'prezzo' => $tipo === 'OF' && $x['po'] !== null ? (float)$x['po'] : null, 'origineRigaId' => (int)$x['id'], 'note' => $x['note'] ?? '', 'riservata' => $r['cantiere_id'] && !$fac ? 1 : 0, 'anVdsId' => (int)($x['an_vds_id'] ?? 0), 'anCdcId' => (int)($x['an_cdc_id'] ?? 0), 'anVds' => an_vds_etichetta((int)($x['an_vds_id'] ?? 0)), 'anCdc' => an_cdc_etichetta((int)($x['an_cdc_id'] ?? 0))];
+                'prezzo' => $tipo === 'OF' && $x['po'] !== null ? (float)$x['po'] : null, 'origineRigaId' => (int)$x['id'], 'note' => $x['note'] ?? '', 'riservata' => $r['cantiere_id'] && !$fac && !$mzOdl ? 1 : 0, 'anVdsId' => (int)($x['an_vds_id'] ?? 0), 'anCdcId' => (int)($x['an_cdc_id'] ?? 0), 'anVds' => an_vds_etichetta((int)($x['an_vds_id'] ?? 0)), 'anCdc' => an_cdc_etichetta((int)($x['an_cdc_id'] ?? 0))];
         }
         if (!$D['righe'] && !$vuotaOk) errore($tipo === 'OF' ? "Nella RdA {$r['anno']}/{$r['numero']} non resta niente da ordinare." : "Nella RdA {$r['anno']}/{$r['numero']} non resta niente da prelevare dal magazzino.");
         if ($tipo === 'OF' && count($forn) === 1) $D['fornitoreId'] = array_key_first($forn);

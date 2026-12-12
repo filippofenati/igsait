@@ -513,14 +513,23 @@ function off_odl_leggi(int $id): ?array
         m.codice mcod, m.targa, m.descrizione mdesc, f.nome off_nome, f.tipo off_tipo, f.cantiere_id off_cant, c.nome causa, a.nome area,
         (SELECT r.data FROM off_odl_ritiro r WHERE r.odl_id = o.id ORDER BY r.id DESC LIMIT 1) ritiro,
         (SELECT COUNT(*) FROM off_interventi i WHERE i.odl_id = o.id) n_int,
-        (SELECT COALESCE(SUM(r.quantita), 0) FROM off_interventi i JOIN v_str_prest_righe r ON r.prestazione_id = i.prestazione_id WHERE i.odl_id = o.id AND r.tipo = 'personale') ore_fatte" . (tabella_esiste('off_odl_lavorazioni') ? ", (SELECT SUM(b.ore_budget) FROM off_odl_lavorazioni b WHERE b.odl_id = o.id) ore_budget" : '') . "
+        (SELECT COALESCE(SUM(r.quantita), 0) FROM off_interventi i JOIN v_str_prest_righe r ON r.prestazione_id = i.prestazione_id WHERE i.odl_id = o.id AND r.tipo = 'personale') ore_fatte" . (tabella_esiste('off_odl_lavorazioni') ? ", (SELECT SUM(b.ore_budget) FROM off_odl_lavorazioni b WHERE b.odl_id = o.id) ore_budget" : '')
+        . (colonna_esiste('rda', 'odl_id') ? ", (SELECT hr.stato FROM rda r JOIN md_teste hr ON hr.id = r.testa_id WHERE r.odl_id = o.id AND hr.stato NOT IN ('annullata', 'rifiutata') ORDER BY r.id DESC LIMIT 1) rda_stato,
+            (SELECT COUNT(*) FROM rda r JOIN md_teste hf ON hf.rda_id = r.id JOIN md_tipi tf ON tf.id = hf.tipo_id WHERE r.odl_id = o.id AND tf.codice = 'OF' AND hf.stato NOT IN ('bozza', 'annullato')) n_of" : '') . "
         FROM off_odl o JOIN md_teste h ON h.id = o.testa_id JOIN mezzi m ON m.id = o.mezzo_id JOIN off_officine f ON f.id = o.officina_id JOIN off_cause c ON c.id = o.causa_id LEFT JOIN aree a ON a.id = h.area_id
         WHERE o.id = $id AND h.azienda_id = " . AZ())->fetch();
     return $o ?: null;
 }
 function off_odl_num(array $o): string { return sprintf('ODO %d/%04d', $o['anno'], $o['numero']); }
 /** Fase che si vede: dallo stato e dagli interventi (non è un dato salvato). */
-function off_odl_fase(array $o): string { return $o['stato'] === 'aperto' && (int)$o['n_int'] ? 'in_lavorazione' : $o['stato']; }
+function off_odl_fase(array $o): string
+{
+    if ($o['stato'] !== 'aperto') return $o['stato'];
+    if ((int)$o['n_int']) return 'in_lavorazione';
+    if ((int)($o['n_of'] ?? 0)) return 'ordinato';   // v356: officina esterna, dalla RdA e dall'ordine al fornitore
+    $r = $o['rda_stato'] ?? null;
+    return $r === null ? 'aperto' : ($r === 'in_autorizzazione' ? 'in_autorizzazione' : ($r === 'autorizzata' || $r === 'chiusa' ? 'autorizzato' : 'preventivi'));
+}
 function off_odl_json(array $o): array
 {
     $oggi = (new DateTimeImmutable('now', new DateTimeZone(PR_TZ)))->format('Y-m-d');
@@ -567,7 +576,12 @@ function off_api2(string $a): void
             'anomalie' => array_map(fn($r) => ['id' => (int)$r['id'], 'descrizione' => $r['descrizione'], 'fermo' => (int)$r['fermo'], 'stato' => $r['stato'], 'creato' => $r['creato'], 'collegata' => (int)$r['odl_id'] === $id ? 1 : 0],
                 $pdo->query("SELECT id, descrizione, fermo, stato, creato, odl_id FROM str_anomalie WHERE mezzo_id = {$o['mezzo_id']} AND (odl_id = $id OR (odl_id IS NULL AND stato <> 'risolta')) ORDER BY id DESC")->fetchAll()),
             'budget' => tabella_esiste('off_odl_lavorazioni') ? array_map(fn($l, $b) => ['lavorazioneId' => $l, 'budget' => $b['budget'], 'consumo' => $b['consumo'], 'oltre' => $b['oltre'], 'motivo' => $b['motivo']], array_keys(off_budget($id)), off_budget($id)) : [],
-            'interventi' => array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => sprintf('INT %d/%04d', $r['anno'], $r['numero']), 'data' => $r['data'], 'ore' => (float)$r['ore'], 'lavorazioni' => (string)$r['lav'], 'note' => (string)$r['note']], $int)]);
+            'interventi' => array_map(fn($r) => ['id' => (int)$r['id'], 'numero' => sprintf('INT %d/%04d', $r['anno'], $r['numero']), 'data' => $r['data'], 'ore' => (float)$r['ore'], 'lavorazioni' => (string)$r['lav'], 'note' => (string)$r['note']], $int),
+            'acquisti' => $o['off_tipo'] === 'esterna' ? off_odl_acquisti($id) : null]);
+
+    case 'off_odl_rda':   // v356: chiede i preventivi all'officina esterna (crea la RdA dalle lavorazioni previste, o la riallinea finché è in bozza)
+        $u = str_richiedi('str_officina', 'M'); if (!puo($u, 'rda', 'M')) errore('Per chiedere i preventivi serve l\'accesso alle richieste d\'acquisto (Modifica).', 403);
+        json_out(['ok' => true, 'rdaId' => off_odl_rda($u, (int)(input()['id'] ?? 0))]);
 
     case 'off_odl_salva':
         $u = str_richiedi('str_officina', 'M'); $in = input(); $id = (int)($in['id'] ?? 0);
@@ -590,6 +604,8 @@ function off_api2(string $a): void
             $o = off_odl_leggi($id) ?? errore('Ordine di lavoro non trovato.', 404); off_area_ok($u, $o);
             if (in_array($o['stato'], ['chiuso', 'annullato'], true)) errore('L\'ordine è ' . $o['stato'] . ': non si modifica.');
             if ((int)$o['n_int'] && ((int)$o['mezzo_id'] !== $mz || (int)$o['officina_id'] !== (int)$f['id'])) errore('L\'ordine ha già interventi: mezzo e officina non si cambiano.');
+            if (($o['rda_stato'] ?? null) !== null && ($f['tipo'] !== 'esterna' || (int)$o['mezzo_id'] !== $mz)) errore('L\'ordine ha la richiesta dei preventivi: il mezzo non si cambia e l\'officina resta esterna (puoi scegliere un\'altra officina esterna).');
+            if ((int)($o['n_of'] ?? 0) && (int)$o['officina_id'] !== (int)$f['id']) errore('C\'è già un ordine confermato all\'officina esterna: l\'officina non si cambia.');
             gen_scrivi('odl_officina', $id, ['data' => $data, 'area_id' => $area, 'oggetto' => $ogg, 'note' => $note, 'mezzo_id' => $mz, 'officina_id' => (int)$f['id'], 'causa_id' => $cs, 'fermo' => empty($in['fermo']) ? 0 : 1, 'motivo_esterna' => $mot], $u['username']);
             if ($o['ritiro'] !== $rit) { if ($motRit === '') errore('Hai cambiato la data prevista di ritiro: scrivi il motivo.');
                 $pdo->prepare('INSERT INTO off_odl_ritiro (odl_id, data, motivo) VALUES (?, ?, ?)')->execute([$id, $rit, $motRit]); }
@@ -626,6 +642,9 @@ function off_api2(string $a): void
         $ok = ['aperto' => ['pronto', 'annullato'], 'pronto' => ['aperto', 'chiuso'], 'chiuso' => ['aperto'], 'annullato' => []][$o['stato']] ?? [];
         if (!in_array($s, $ok, true)) errore('Passaggio di stato non ammesso (da «' . (OFF_STATI_ODL[$o['stato']] ?? $o['stato']) . '»).');
         if ($s === 'annullato' && (int)$o['n_int']) errore('L\'ordine ha interventi: non si annulla.');
+        if (in_array($s, ['annullato', 'chiuso'], true) && ($o['rda_stato'] ?? null) !== null && !in_array($o['rda_stato'], ['autorizzata', 'chiusa'], true))
+            errore('La richiesta d\'acquisto dei preventivi è ancora ' . (STATI_RDA[$o['rda_stato']] ?? $o['rda_stato']) . ': prima annullala o falla autorizzare.');
+        if ($s === 'annullato' && (int)($o['n_of'] ?? 0)) errore('C\'è già un ordine confermato all\'officina esterna: l\'ordine di lavoro non si annulla.');
         if (in_array($s, ['annullato'], true) && $nota === '') errore('Scrivi il motivo dell\'annullamento.');
         if ($s === 'pronto' && tabella_esiste('off_odl_scostamenti')) {   // v354: oltre il budget serve il motivo, lavorazione per lavorazione
             $MI = []; foreach ((array)($in['scostamenti'] ?? []) as $x) { $l = (int)($x['lavorazioneId'] ?? 0); $m = (int)($x['motivoId'] ?? 0); if ($l && $m) $MI[$l] = [$m, testo($x['nota'] ?? '', 255, false, 'Nota')]; }
@@ -923,4 +942,136 @@ function off_app_int(array $d, array $in): array
     $pdo->prepare("INSERT INTO app_invii (uuid, tipo, ref_id, dipendente_id, ricevuto) VALUES (?, 'prestazione', ?, ?, UTC_TIMESTAMP())")->execute([$uuid, $r['id'], (int)$d['id']]);
     $pdo->commit();
     return $r;
+}
+
+/* ===== v356 (schema 216): officina esterna. Preventivi con la richiesta d'acquisto collegata all'ordine di lavoro (decisione del 12/12):
+ * righe = lavorazioni standard (a corpo, con le ore offerte da ogni officina per il confronto con il tempario) e ricambi;
+ * flusso «Officina esterna» (Flussi autorizzativi) con la verifica del magazzino solo per i ricambi e un'autorizzazione dei titolari senza soglia;
+ * l'ordine al fornitore va sul mezzo (destinazione mezzo), la fattura lo evade come sempre. ===== */
+const FLUSSO_OFFICINA_ESTERNA_BASE = [
+    ['nome' => "Richiesta dell'officina", 'tipo' => 'richiesta', 'ruoli' => ['capo_officina'], 'approvatori' => 'uno', 'sogliaMin' => null, 'sogliaMax' => null, 'saltabile' => 0, 'seSalta' => '', 'azioni' => ['invia'], 'note' => "Il capo officina chiede i preventivi dall'ordine di lavoro."],
+    ['nome' => 'Verifica dei ricambi', 'tipo' => 'verifica', 'ruoli' => ['magazzino'], 'approvatori' => 'uno', 'sogliaMin' => null, 'sogliaMax' => null, 'saltabile' => 1, 'seSalta' => 'prosegui', 'azioni' => ['approva', 'rimanda'], 'note' => 'Il magazzino verifica solo le righe di ricambio; le lavorazioni passano direttamente all\'ufficio acquisti.'],
+    ['nome' => 'Preventivi delle officine', 'tipo' => 'preventivi', 'ruoli' => ['acquisti'], 'approvatori' => 'uno', 'sogliaMin' => null, 'sogliaMax' => null, 'saltabile' => 0, 'seSalta' => '', 'azioni' => ['approva', 'rimanda', 'rifiuta'], 'note' => "L'ufficio acquisti raccoglie i preventivi: per ogni lavorazione importo e ore."],
+    ['nome' => 'Autorizzazione', 'tipo' => 'autorizzazione', 'ruoli' => ['titolare'], 'approvatori' => 'uno', 'sogliaMin' => null, 'sogliaMax' => null, 'saltabile' => 0, 'seSalta' => '', 'azioni' => ['approva', 'rimanda', 'rifiuta'], 'note' => 'Una sola autorizzazione dei titolari, sempre, con il confronto con il tempario.'],
+];
+/** Flusso proposto per la divisione: solo i ruoli che la divisione ha. */
+function off_flusso_esterna_proposta(int $div): array
+{
+    $R = ruoli_div($div); $F = [];
+    foreach (FLUSSO_OFFICINA_ESTERNA_BASE as $p) { $p['ruoli'] = array_values(array_filter($p['ruoli'], fn($r) => isset($R[$r]))); if ($p['ruoli']) $F[] = $p; }
+    return $F;
+}
+function off_356(PDO $pdo, string $T): void
+{
+    if (!colonna_esiste('rda', 'odl_id')) $pdo->exec('ALTER TABLE rda ADD COLUMN odl_id INT NULL, ADD KEY k_rda_odl (odl_id), ADD CONSTRAINT fk_rda_odl FOREIGN KEY (odl_id) REFERENCES off_odl(id)');
+    $pdo->exec("CREATE TABLE IF NOT EXISTS off_rda_righe (riga_id INT NOT NULL PRIMARY KEY, lavorazione_id INT NOT NULL, KEY k_offrr_l (lavorazione_id),
+        CONSTRAINT fk_offrr_r FOREIGN KEY (riga_id) REFERENCES md_righe(id) ON DELETE CASCADE, CONSTRAINT fk_offrr_l FOREIGN KEY (lavorazione_id) REFERENCES off_lavorazioni(id)) $T");
+    if (!colonna_esiste('rda_offerte', 'ore')) $pdo->exec('ALTER TABLE rda_offerte ADD COLUMN ore DECIMAL(7,2) NULL, ADD CONSTRAINT ck_rdao_ore CHECK (ore IS NULL OR ore > 0)');
+    riorg_vista_genere($pdo, 'rda');
+    $insF = $pdo->prepare("INSERT IGNORE INTO flussi (divisione_id, tipo, passi, aggiornato, aggiornato_da) VALUES (?, 'officina_esterna', ?, UTC_TIMESTAMP(), 'sistema (v356)')");
+    $insP = $pdo->prepare("INSERT IGNORE INTO permessi_div (divisione_id, ruolo, funzione, livello) VALUES (?, 'capo_officina', 'rda', 'M')");
+    foreach ($pdo->query("SELECT id FROM divisioni WHERE codice = 'strade'")->fetchAll(PDO::FETCH_COLUMN) as $d) {
+        $insF->execute([$d, json_encode(off_flusso_esterna_proposta((int)$d), JSON_UNESCAPED_UNICODE)]);
+        if ($pdo->query("SELECT 1 FROM ruoli_div WHERE divisione_id = $d AND codice = 'capo_officina'")->fetchColumn()) $insP->execute([$d]);
+    }
+}
+/** Tipo di flusso della RdA: quello dell'officina esterna se è collegata a un ordine di lavoro. */
+function off_rda_flusso_tipo(?array $r): string { return $r && !empty($r['odl_id']) ? 'officina_esterna' : 'acquisti'; }
+/** Lavorazione delle righe di una testata: [riga_id => lavorazione_id]. */
+function off_rda_lavorazioni(int $testa): array
+{
+    if (!tabella_esiste('off_rda_righe')) return [];
+    $L = []; foreach (db()->query("SELECT x.riga_id, x.lavorazione_id FROM off_rda_righe x JOIN md_righe r ON r.id = x.riga_id WHERE r.testa_id = $testa") as $r) $L[(int)$r['riga_id']] = (int)$r['lavorazione_id'];
+    return $L;
+}
+/** Riferimenti del tempario per le lavorazioni: standard scritta a mano, ore vere dei nostri meccanici (numero, media, minimo, massimo), ore dei preventivi esterni scelti. */
+function off_tempario_rif(int $az, array $ids, int $tranneTesta = 0): array
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids)))); if (!$ids) return [];
+    $in = implode(',', $ids); $R = [];
+    foreach (db()->query("SELECT l.id, l.codice, l.nome, l.ore_standard, (SELECT COUNT(*) FROM off_int_lavorazioni x WHERE x.lavorazione_id = l.id AND x.ore IS NOT NULL) n,
+        (SELECT AVG(x.ore) FROM off_int_lavorazioni x WHERE x.lavorazione_id = l.id AND x.ore IS NOT NULL) m, (SELECT MIN(x.ore) FROM off_int_lavorazioni x WHERE x.lavorazione_id = l.id AND x.ore IS NOT NULL) mi,
+        (SELECT MAX(x.ore) FROM off_int_lavorazioni x WHERE x.lavorazione_id = l.id AND x.ore IS NOT NULL) ma FROM off_lavorazioni l WHERE l.azienda_id = $az AND l.id IN ($in)") as $l)
+        $R[(int)$l['id']] = ['codice' => $l['codice'], 'nome' => $l['nome'], 'standard' => $l['ore_standard'] !== null ? (float)$l['ore_standard'] : null, 'n' => (int)$l['n'],
+            'media' => $l['m'] !== null ? round((float)$l['m'], 2) : null, 'min' => $l['mi'] !== null ? (float)$l['mi'] : null, 'max' => $l['ma'] !== null ? (float)$l['ma'] : null, 'esterneN' => 0, 'esterneMedia' => null];
+    foreach (db()->query("SELECT x.lavorazione_id l, COUNT(*) n, AVG(o.ore) m FROM off_rda_righe x JOIN rda_offerte o ON o.riga_id = x.riga_id AND o.scelta = 1 AND o.ore IS NOT NULL
+        JOIN md_righe r ON r.id = x.riga_id JOIN rda a ON a.testa_id = r.testa_id JOIN md_teste h ON h.id = a.testa_id WHERE h.stato IN ('autorizzata', 'chiusa') AND x.lavorazione_id IN ($in) AND a.testa_id <> $tranneTesta GROUP BY x.lavorazione_id") as $e)
+        if (isset($R[(int)$e['l']])) { $R[(int)$e['l']]['esterneN'] = (int)$e['n']; $R[(int)$e['l']]['esterneMedia'] = round((float)$e['m'], 2); }
+    // ore di riferimento per il confronto: la standard, altrimenti la media vera con abbastanza interventi (come il budget)
+    $min = (int)param_strade($az, 'off_tempario_min');
+    foreach ($R as &$x) $x['rif'] = $x['standard'] ?? ($x['n'] >= $min ? $x['media'] : null); unset($x);
+    return $R;
+}
+/** Scostamento delle ore offerte dal riferimento, in percentuale (null se manca un dato). */
+function off_scost(?float $ore, ?float $rif): ?int { return $ore === null || !$rif ? null : (int)round(($ore - $rif) / $rif * 100); }
+/** Righe di lavorazione della RdA con le offerte oltre la soglia del tempario (per l'autorizzazione). */
+function off_rda_scostamenti(array $r): array
+{
+    $L = off_rda_lavorazioni((int)$r['testa_id']); if (!$L) return [];
+    $soglia = (int)param_strade((int)$r['azienda_id'], 'off_preventivo_soglia'); $T = off_tempario_rif((int)$r['azienda_id'], $L, (int)$r['testa_id']); $S = [];
+    foreach (db()->query('SELECT o.riga_id, o.ore, x.descrizione FROM rda_offerte o JOIN md_righe x ON x.id = o.riga_id WHERE o.scelta = 1 AND o.riga_id IN (' . implode(',', array_keys($L)) . ')') as $o) {
+        $t = $T[$L[(int)$o['riga_id']]] ?? null; $sc = off_scost($o['ore'] === null ? null : (float)$o['ore'], $t['rif'] ?? null);
+        if ($sc !== null && $sc > $soglia) $S[] = ['descrizione' => $o['descrizione'], 'ore' => (float)$o['ore'], 'rif' => $t['rif'], 'scostamento' => $sc];
+    }
+    return $S;
+}
+/** Righe dell'ordine di lavoro esterno da mettere nella RdA: le lavorazioni previste (a corpo). Restituisce l'id della RdA. */
+function off_odl_rda(array $u, int $odl): int
+{
+    $az = AZ(); $pdo = db();
+    $o = off_odl_leggi($odl) ?? errore('Ordine di lavoro non trovato.', 404); off_area_ok($u, $o);
+    if ($o['off_tipo'] !== 'esterna') errore('I preventivi si chiedono solo per i lavori all\'officina esterna.');
+    if ($o['stato'] !== 'aperto') errore('L\'ordine di lavoro è ' . (OFF_STATI_ODL[$o['stato']] ?? $o['stato']) . ': i preventivi si chiedono con l\'ordine aperto.');
+    $B = $pdo->query("SELECT b.lavorazione_id, l.codice, l.nome FROM off_odl_lavorazioni b JOIN off_lavorazioni l ON l.id = b.lavorazione_id WHERE b.odl_id = $odl ORDER BY b.ordine, b.id")->fetchAll();
+    if (!$B) errore('Indica prima nell\'ordine di lavoro le lavorazioni previste: diventano le righe del preventivo.');
+    $d = divisione_corrente(); if (($d['codice'] ?? '') !== 'strade') errore('Le officine sono della divisione Strade e autostrade.');
+    $rid = (int)$pdo->query("SELECT r.id FROM rda r JOIN md_teste h ON h.id = r.testa_id WHERE r.odl_id = $odl AND h.stato NOT IN ('annullata', 'rifiutata') ORDER BY r.id DESC LIMIT 1")->fetchColumn();
+    $pdo->beginTransaction();
+    if ($rid) {
+        $r = $pdo->query("SELECT * FROM v_rda WHERE id = $rid")->fetch();
+        if ($r['stato'] !== 'bozza') { $pdo->rollBack(); errore('La richiesta d\'acquisto di questo ordine è già inserita: le righe si cambiano dalla richiesta.'); }
+    } else {
+        $sede = (int)$pdo->query("SELECT o.cantiere_id FROM off_officine o JOIN str_magazzini g ON g.id = o.magazzino_id WHERE o.azienda_id = $az AND o.tipo = 'interna' AND g.area_id = " . (int)$o['area_id'] . ' ORDER BY o.id LIMIT 1')->fetchColumn() ?: null;
+        $anno = (int)gmdate('Y'); $f = $pdo->query("SELECT fornitore_id FROM off_officine WHERE id = {$o['officina_id']}")->fetchColumn();
+        $rid = gen_scrivi('rda', 0, ['azienda_id' => $az, 'divisione_id' => (int)$d['id'], 'anno' => $anno, 'numero' => gen_numero($az, 'rda', $anno), 'richiedente_id' => (int)$u['id'], 'stato' => 'bozza',
+            'oggetto' => mb_substr('Officina esterna · ' . trim($o['mcod'] . ' ' . $o['targa']) . ' · ' . off_odl_num($o), 0, 200), 'descrizione' => $o['oggetto'], 'data_esecuzione' => pr_oggi(),
+            'cantiere_id' => $sede, 'area_id' => (int)$o['area_id'], 'fornitore_prop_id' => $f ? (int)$f : null, 'fornitore_prop' => '', 'odl_id' => $odl], $u['username']);
+        rda_evento(['id' => $rid], $u, 'creata', '', 'bozza', 'Dall\'ordine di lavoro ' . off_odl_num($o));
+        $r = $pdo->query("SELECT * FROM v_rda WHERE id = $rid")->fetch();
+    }
+    // le righe di lavorazione seguono le lavorazioni previste; le righe dei ricambi restano come sono
+    $tid = (int)$r['testa_id']; $L = off_rda_lavorazioni($tid); $per = array_flip($L);
+    $R = []; foreach ($pdo->query("SELECT * FROM md_righe WHERE testa_id = $tid ORDER BY ordine, id")->fetchAll() as $x) if (!isset($L[(int)$x['id']])) $R[] = $x + ['_lav' => 0];
+    $lav = array_map(fn($b) => ['id' => $per[(int)$b['lavorazione_id']] ?? 0, 'articolo_id' => null, 'descrizione' => mb_substr($b['codice'] . ' · ' . $b['nome'], 0, 255), 'um' => 'a corpo', 'quantita' => 1, 'note' => '', '_lav' => (int)$b['lavorazione_id']], $B);
+    $R = array_merge($lav, $R);
+    md_righe_scrivi($tid, array_map(fn($x) => array_diff_key($x, ['_lav' => 1]), $R));
+    $pdo->exec("DELETE x FROM off_rda_righe x JOIN md_righe r ON r.id = x.riga_id WHERE r.testa_id = $tid");
+    $ins = $pdo->prepare('INSERT INTO off_rda_righe (riga_id, lavorazione_id) VALUES (?, ?)');
+    $ids = $pdo->query("SELECT id FROM md_righe WHERE testa_id = $tid ORDER BY ordine, id")->fetchAll(PDO::FETCH_COLUMN);
+    foreach (array_values($R) as $i => $x) if ($x['_lav']) $ins->execute([(int)$ids[$i], $x['_lav']]);
+    $pdo->commit();
+    registra('off_odl_rda', off_odl_num($o) . " → RdA $rid");
+    return $rid;
+}
+/** Richieste d'acquisto e ordini ai fornitori di un ordine di lavoro esterno, per la scheda e la fase. */
+function off_odl_acquisti(int $odl): array
+{
+    if (!colonna_esiste('rda', 'odl_id')) return ['rda' => [], 'ordini' => []];
+    $R = db()->query("SELECT r.id, r.anno, r.numero, r.stato, r.totale FROM v_rda r WHERE r.odl_id = $odl ORDER BY r.id")->fetchAll();
+    $O = $R ? db()->query("SELECT h.id, h.anno, h.numero, h.stato, h.totale, h.data, h.fornitore_id, f.ragione_sociale forn, h.rda_id FROM md_teste h JOIN md_tipi t ON t.id = h.tipo_id LEFT JOIN fornitori f ON f.id = h.fornitore_id
+        WHERE t.codice = 'OF' AND h.rda_id IN (" . implode(',', array_map(fn($x) => (int)$x['id'], $R)) . ") ORDER BY h.id")->fetchAll() : [];
+    return ['rda' => array_map(fn($x) => ['id' => (int)$x['id'], 'numero' => sprintf('%d/%03d', $x['anno'], $x['numero']), 'stato' => $x['stato'], 'statoNome' => STATI_RDA[$x['stato']] ?? $x['stato'], 'totale' => $x['totale'] !== null ? (float)$x['totale'] : null], $R),
+        'ordini' => array_map(fn($x) => ['id' => (int)$x['id'], 'numero' => sprintf('OF %d/%d', $x['anno'], $x['numero']), 'stato' => $x['stato'], 'data' => $x['data'], 'fornitoreId' => (int)$x['fornitore_id'], 'fornitore' => (string)$x['forn'], 'totale' => $x['totale'] !== null ? (float)$x['totale'] : null], $O)];
+}
+/** v356: l'ordine al fornitore di una RdA dell'officina esterna va al fornitore dell'officina indicata nell'ordine di lavoro e sul mezzo dell'ordine. */
+function off_of_controlla(array $h): void
+{
+    if (!colonna_esiste('rda', 'odl_id')) return;
+    $o = db()->query('SELECT o.id, o.mezzo_id, f.fornitore_id, f.nome FROM rda r JOIN off_odl o ON o.id = r.odl_id JOIN off_officine f ON f.id = o.officina_id WHERE r.id = ' . (int)$h['rda_id'])->fetch();
+    if (!$o) return;
+    if ((int)$h['fornitore_id'] !== (int)$o['fornitore_id']) {
+        $n = (string)db()->query('SELECT ragione_sociale FROM fornitori WHERE id = ' . (int)$h['fornitore_id'])->fetchColumn();
+        errore("L'ordine di lavoro indica l'officina «{$o['nome']}», ma questo ordine è a «{$n}». Prima cambia l'officina nell'ordine di lavoro (la sede di {$n} che fa il lavoro), poi conferma.");
+    }
+    if ($h['dest_tipo'] !== 'mezzo' || (int)$h['dest_id'] !== (int)$o['mezzo_id']) errore("L'ordine all'officina esterna va sul mezzo dell'ordine di lavoro: indica come destinazione il mezzo.");
 }

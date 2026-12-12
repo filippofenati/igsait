@@ -90,7 +90,7 @@ function rdm_applica(array $u, array $r, array $c, array $righe): array
 function rdm_notifica(array $u, array $r, array $esito): void
 {
     if (!$esito) return;
-    $F = rda_flusso((int)$r['divisione_id']);
+    $F = rda_flusso((int)$r['divisione_id'], off_rda_flusso_tipo($r));
     $dest = array_column(rda_utenti_correnti($r, $F), 'id');
     $st = db()->prepare("SELECT utente_id FROM rda_eventi WHERE rda_id = ? AND azione IN ('prendi_in_carico', 'verifica') AND utente_id IS NOT NULL"); $st->execute([$r['id']]);
     $dest = array_merge($dest, array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN)));
