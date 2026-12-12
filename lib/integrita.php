@@ -314,6 +314,10 @@ function controlli_integrita(bool $dettagli = true): array
         AND IFNULL(b.descrizione, '') = IFNULL(a.descrizione, '') JOIN v_cantieri_facility k ON k.id = a.cantiere_id
         WHERE (a.fine IS NULL OR b.inizio IS NULL OR b.inizio <= a.fine) AND (b.fine IS NULL OR a.inizio IS NULL OR a.inizio <= b.fine)"), fn($r) => "{$r['nome']}: canoni #{$r['id']} e successivo con la stessa descrizione");
 
+    // v354: nessuna giacenza sotto zero (magazzini e furgoni, articoli che movimentano il magazzino)
+    $add('Magazzino', 'Giacenze sotto zero (magazzini e furgoni)', $q("SELECT CONCAT(z.t, z.i, '-', z.articolo_id) id, z.t, z.i, a.azienda_id, a.codice, SUM(z.q) g FROM (SELECT a_tipo t, a_id i, articolo_id, quantita q FROM str_movimenti WHERE a_tipo IN ('magazzino', 'mezzo')
+        UNION ALL SELECT da_tipo, da_id, articolo_id, -quantita FROM str_movimenti WHERE da_tipo IN ('magazzino', 'mezzo')) z JOIN articoli a ON a.id = z.articolo_id WHERE a.movimenta = 1 GROUP BY z.t, z.i, z.articolo_id HAVING SUM(z.q) < -0.0005"),
+        fn($r) => "{$r['codice']} ({$r['t']} #{$r['i']}): " . str_replace('.', ',', (string)round((float)$r['g'], 3)) . $nAz($r));
     // v352: prestazioni comuni a stradale e officina
     if (tabella_esiste('str_prest_strade') && colonna_esiste('str_prestazioni', 'genere')) {
         $add('Prestazioni', 'Prestazioni d\'officina con dati stradali (meteo, autostrada, SIV)', $q("SELECT p.id FROM str_prestazioni p JOIN str_prest_strade s ON s.prestazione_id = p.id WHERE p.genere <> 'strada'"), fn($r) => '#' . $r['id']);

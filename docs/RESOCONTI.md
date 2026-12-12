@@ -2,6 +2,12 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v354 — 12/12/2026 — Ricambi negli interventi, budget delle ore, magazzino mai sotto zero
+
+- **Nessun magazzino sotto zero** (nuovo parametro «Nessuna giacenza sotto zero», acceso): un documento che porterebbe un magazzino o un furgone sotto zero viene rifiutato, con l'articolo, il luogo, la quantità disponibile e quella che serve. Prima si registra il carico o la rettifica. Non vale per gli articoli che non movimentano il magazzino. Vale per tutto il programma (stradale compreso). In produzione oggi non ci sono giacenze negative; un nuovo controllo di integrità le segnalerebbe.
+- **Ricambi negli interventi:** articolo e quantità, scelti tra quelli presenti nel magazzino della sede (con la disponibilità) o cercati. Il programma crea da solo il documento «RO Ricambi montati in officina»: escono dal magazzino come consumo, con il mezzo lavorato e il suo centro di costo. Si aggiorna con l'intervento; se l'intervento si elimina, i ricambi tornano in magazzino.
+- **Budget delle ore (tempario):** nell'ordine di lavoro le lavorazioni previste con le ore di budget, proposte dal tempario (ora standard scritta a mano, altrimenti la media vera con almeno 3 interventi: parametro). La scheda dell'ordine mostra budget, ore fatte e scostamento per lavorazione; oltre il 10% (parametro) per passare a «pronto» serve il motivo per ogni lavorazione (motivi modificabili nella pagina Officina). Nell'elenco: ore fatte su budget.
+
 ## v353 — 12/12/2026 — Officina, fase 2: ordini di lavoro e interventi
 
 - Nuova pagina **Mezzi e logistica › Officina: ordini di lavoro**: elenco con filtri (da chiudere, sede, ritiro in ritardo, ricerca), scheda dell'ordine e degli interventi.

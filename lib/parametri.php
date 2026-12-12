@@ -26,6 +26,9 @@ const PARAMETRI = [
     'val_soglia_b' => ['Classe B da (punti)', 'int', 70, 'Punteggio minimo per la classe B; sotto è C.', 'Valutazione dei fornitori', 0, 100],
     'soste_attive' => ['Soste dei mezzi nel controllo ore', 'bool', 0, 'Nella control room, per ogni persona: dove si sono fermati i mezzi (dal GPS) e se vicino ci sono esercizi commerciali (OpenStreetMap). È un\'indicazione, non una prova. Prima di attivarla verifica con il consulente del lavoro o il DPO: accordo o autorizzazione (art. 4 Statuto dei lavoratori) e informativa ai lavoratori.', 'Controllo ore', 0, 1],
     'soste_minuti' => ['Durata minima della sosta (minuti)', 'int', 10, 'Una fermata fra due viaggi conta come sosta se dura almeno così.', 'Controllo ore', 1, 240],
+    'mag_no_negativo' => ['Nessuna giacenza sotto zero', 'bool', 1, 'Acceso: un documento che porterebbe un magazzino o un furgone sotto zero viene rifiutato (prima si registra il carico o la rettifica). Non vale per gli articoli che non movimentano il magazzino.', 'Magazzino', 0, 1],
+    'off_budget_soglia' => ['Scostamento ammesso sul budget ore (%)', 'int', 10, 'Ordine di lavoro: se le ore di una lavorazione superano il budget oltre questa percentuale, per passare a «pronto» serve il motivo.', 'Officina', 0, 100],
+    'off_tempario_min' => ['Interventi minimi per usare la media reale', 'int', 3, 'Il budget proposto è l\'ora standard scritta a mano; se manca, la media delle ore vere, solo con almeno questi interventi.', 'Officina', 1, 50],
     'off_raggio' => ['Raggio di tolleranza delle officine (metri)', 'int', 300, 'Valore proposto per le officine nuove: un mezzo entro questa distanza dall\'officina si considera lì. Ogni officina ha poi il suo raggio.', 'Officina', 20, 20000],
     'soste_raggio' => ['Esercizi commerciali entro (metri)', 'int', 200, 'Distanza massima dell\'esercizio dal punto della sosta.', 'Controllo ore', 20, 1000],
 ];

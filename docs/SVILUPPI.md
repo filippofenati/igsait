@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v354 — 12/12/2026 — Ricambi, budget ore, giacenze mai negative (schema 214)
+
+- lib/presenze.php `mag_controlla_negativi` (chiamata da `mag_movimenti` prima di scrivere: variazione per luogo e articolo tra movimenti vecchi e nuovi del documento, solo articoli `movimenta = 1`, solo dove scende); lib/motore_doc.php: `md_conferma` e `md_annulla` in transazione se non c'è già, causale `USO_OFF` e tipo `RO`; lib/parametri.php `mag_no_negativo`, `off_budget_soglia`, `off_tempario_min`.
+- lib/officina.php `off_354` (tabelle, tipo e causale per le aziende esistenti, motivi di partenza), `off_ore_proposte`, `off_budget` (consumo calcolato dagli interventi), `off_ricambi_documento`; `off_int_salva` con i ricambi e le ore obbligatorie con il budget, `off_int_elimina` annulla il documento RO, `off_odl_salva` con il budget, `off_odl_stato` «pronto» con i motivi, `off_ricambi`, motivi in `off_anag`.
+- lib/integrita.php «Giacenze sotto zero». assets/app.js: budget nel modulo e nella scheda dell'ordine, motivi al passaggio a «pronto», ricambi nell'intervento con la ricerca, motivi nella pagina Officina.
+- Provato in locale: budget senza ore, ore delle lavorazioni obbligatorie, giacenza insufficiente (nulla scritto), intervento con ricambi (documento RO evaso, movimento dal magazzino a consumo), modifica delle quantità, «pronto» senza e con motivo, eliminazione (ricambi tornati, RO annullato), elenco con ore e budget, interfaccia.
+
 ### v353 — 12/12/2026 — Ordini di lavoro e interventi d'officina (schema 213)
 
 - lib/riorganizza.php: generi `odl_officina` (ODO, `off_odl`) e `intervento` (INT, `str_prestazioni` genere officina, senza estensione stradale).

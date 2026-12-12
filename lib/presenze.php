@@ -310,10 +310,45 @@ function mag_giacenze(int $az, string $tipo, int $id): array
     $R = []; foreach ($st as $r) $R[(int)$r['articolo_id']] = round((float)$r['q'], 3);
     return $R;
 }
+/**
+ * v354: con il parametro «mag_no_negativo» (acceso di partenza) nessun magazzino e nessun furgone può andare sotto zero per gli articoli che movimentano il magazzino.
+ * Si controlla prima di scrivere: giacenza attuale, meno i movimenti di prima del documento, più quelli nuovi, per ogni luogo e articolo toccati.
+ * Una giacenza già negativa (dati di prima) non blocca un documento che non la peggiora.
+ */
+function mag_controlla_negativi(int $az, string $docTipo, int $docId, array $mov): void
+{
+    if (!function_exists('param_strade') || !param_strade($az, 'mag_no_negativo')) return;
+    $st = db()->prepare('SELECT articolo_id, quantita, da_tipo, da_id, a_tipo, a_id FROM str_movimenti WHERE doc_tipo = ? AND doc_id = ?'); $st->execute([$docTipo, $docId]);
+    $D = [];   // luogo|articolo => variazione (nuovi - vecchi)
+    $somma = function (array $m, float $segno) use (&$D) {
+        foreach (['da' => -1, 'a' => 1] as $l => $s) if (in_array($m[$l . '_tipo'], ['magazzino', 'mezzo'], true) && (int)$m[$l . '_id'] > 0) {
+            $k = $m[$l . '_tipo'] . '|' . (int)$m[$l . '_id'] . '|' . (int)$m['articolo_id']; $D[$k] = ($D[$k] ?? 0) + $segno * $s * (float)$m['quantita']; }
+    };
+    foreach ($st->fetchAll() as $m) $somma($m, -1);
+    foreach ($mov as $m) $somma($m, 1);
+    $D = array_filter($D, fn($v) => $v < -0.0005);   // conta solo dove la giacenza scende
+    if (!$D) return;
+    $mv = db()->prepare('SELECT codice, descrizione, um, movimenta FROM articoli WHERE id = ?');
+    $g = db()->prepare("SELECT COALESCE(SUM(CASE WHEN a_tipo = ? AND a_id = ? THEN quantita ELSE 0 END) - SUM(CASE WHEN da_tipo = ? AND da_id = ? THEN quantita ELSE 0 END), 0)
+        FROM str_movimenti WHERE azienda_id = ? AND articolo_id = ? AND ((a_tipo = ? AND a_id = ?) OR (da_tipo = ? AND da_id = ?))");
+    $err = [];
+    foreach ($D as $k => $delta) {
+        [$tp, $lid, $art] = explode('|', $k); $lid = (int)$lid; $art = (int)$art;
+        $mv->execute([$art]); $a = $mv->fetch(); if (!$a || !(int)$a['movimenta']) continue;   // articoli che non movimentano il magazzino: nessun controllo
+        $g->execute([$tp, $lid, $tp, $lid, $az, $art, $tp, $lid, $tp, $lid]); $ora = round((float)$g->fetchColumn(), 3);
+        $dopo = $ora + $delta;
+        if ($dopo < -0.0005) {
+            $luogo = $tp === 'magazzino' ? 'magazzino ' . (string)db()->query("SELECT nome FROM str_magazzini WHERE id = $lid")->fetchColumn() : 'furgone ' . (string)db()->query("SELECT COALESCE(NULLIF(targa, ''), codice) FROM mezzi WHERE id = $lid")->fetchColumn();
+            $err[] = trim($a['codice'] . ' ' . $a['descrizione']) . " nel $luogo: disponibili " . str_replace('.', ',', (string)round($ora, 3)) . ' ' . $a['um'] . ', ne servono ' . str_replace('.', ',', (string)round(-$delta, 3));
+        }
+    }
+    if ($err) errore('Giacenza insufficiente (il magazzino non va sotto zero): ' . implode('; ', array_slice($err, 0, 5)) . (count($err) > 5 ? '; e altri ' . (count($err) - 5) : '') . '. Registra prima il carico o la rettifica.');
+}
 /** Sostituisce i movimenti di un documento. */
 function mag_movimenti(int $az, string $docTipo, int $docId, array $mov, string $chi): void
 {
     if (function_exists('reg_controlla_chiusura')) reg_controlla_chiusura($az, $docTipo, $docId, $mov);   // v305: anno di magazzino chiuso
+    mag_controlla_negativi($az, $docTipo, $docId, $mov);   // v354: nessuna giacenza sotto zero (parametro)
     db()->prepare('DELETE FROM str_movimenti WHERE doc_tipo = ? AND doc_id = ?')->execute([$docTipo, $docId]);
     $lt = bar_attivo();   // v301: codice punzonato del movimento
     $ins = db()->prepare('INSERT INTO str_movimenti (azienda_id, data, articolo_id, quantita, da_tipo, da_id, a_tipo, a_id, doc_tipo, doc_id, note, creato, creato_da' . ($lt ? ', lotto_id' : '') . ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(), ?' . ($lt ? ', ?' : '') . ')');

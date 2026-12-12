@@ -164,6 +164,7 @@ const MD_CAUSALI_BASE = [
     ['RETT_MENO', 'Rettifica inventario in diminuzione', 'magazzino', 'esterno'],
     ['CAR_MAG', 'Carico di magazzino (altro)', 'esterno', 'magazzino'],
     ['USO_CANT', 'Scarico del furgone al cantiere (materiale usato)', 'mezzo', 'cantiere'],
+    ['USO_OFF', 'Ricambi montati in officina sul mezzo', 'magazzino', 'esterno'],   // v354
     ['RESO_FORN', 'Reso al fornitore dal magazzino', 'magazzino', 'esterno'],   // v304: non conformità
     ['RESO_FORN_K', 'Reso al fornitore dal cantiere', 'cantiere', 'esterno'],
     ['RETT_PIU_MZ', 'Rettifica inventario del furgone in aumento', 'esterno', 'mezzo'],   // v305: inventario dei furgoni
@@ -186,6 +187,7 @@ const MD_TIPI_BASE = [
     ['CM', 'Carico di magazzino', 'magazzino', 'fornitore', 'CAR_MAG,RETT_PIU', 1, '', 100, ''],
     ['RS', 'Reso dal furgone', 'magazzino', '', 'RESO_FURG', 0, 'LR', 110, ''],
     ['SF', 'Scarico del furgone al cantiere', 'magazzino', '', 'USO_CANT', 0, '', 115, 'cantiere'],
+    ['RO', 'Ricambi montati in officina', 'magazzino', '', 'USO_OFF', 0, '', 117, 'mezzo'],   // v354: dal magazzino della sede, sul mezzo lavorato (intervento d'officina)
     ['LR', 'Lista di rientro al magazzino', 'magazzino', '', '', 0, '', 116, 'magazzino'],
     ['TM', 'Trasferimento tra magazzini', 'magazzino', '', 'TRASF_MAG', 0, '', 120, ''],
     ['RI', 'Rettifica inventario', 'magazzino', '', 'RETT_MENO,RETT_PIU,RETT_MENO_MZ,RETT_PIU_MZ', 0, '', 130, ''],
@@ -366,10 +368,12 @@ function md_conferma(int $id, string $chi, bool $interno = false): void
     if (colonna_esiste('md_teste', 'storno_di_id')) md_storno_controlla($id);   // v329: nota di credito entro il residuo della fattura stornata
     // tipi che non vengono evasi da altri documenti: confermati sono già «evasi»
     $evadibile = (int)db()->query("SELECT COUNT(*) FROM md_tipi WHERE azienda_id = {$h['azienda_id']} AND attivo = 1 AND FIND_IN_SET(" . db()->quote($h['tc']) . ", evadibile_da) > 0")->fetchColumn();
+    $tx = !db_in_transazione(); if ($tx) db()->beginTransaction();   // v354: stato e movimenti insieme (il controllo delle giacenze può bloccare)
     db()->prepare('UPDATE md_teste SET stato = ?, confermato_il = COALESCE(confermato_il, UTC_TIMESTAMP()), confermato_da = IF(confermato_da = \'\', ?, confermato_da) WHERE id = ?')->execute([$evadibile ? 'confermato' : 'evaso', $chi, $id]);
     md_movimenti($id, $chi);
     md_aggiorna_origini($id);
     an_doc($id, $chi);   // v219: analitica del documento
+    if ($tx) db()->commit();
 }
 /** Ricalcola l'evasione delle righe di origine (documenti, RdA comprese) collegate a questo documento. */
 function md_aggiorna_origini(int $id): void
@@ -395,10 +399,12 @@ function md_annulla(int $id, string $chi): void
     $n = (int)db()->query("SELECT COUNT(*) FROM md_righe r JOIN md_righe f ON f.origine_riga_id = r.id JOIN md_teste h ON h.id = f.testa_id WHERE r.testa_id = $id AND h.stato NOT IN ('bozza', 'annullato')")->fetchColumn()
         + (int)db()->query("SELECT COUNT(*) FROM md_righe r JOIN md_evasioni e ON e.origine_riga_id = r.id JOIN md_righe f ON f.id = e.riga_id JOIN md_teste h ON h.id = f.testa_id WHERE r.testa_id = $id AND h.stato NOT IN ('bozza', 'annullato')")->fetchColumn();
     if ($n) errore('Il documento è già stato evaso da altri documenti: annulla prima quelli.');
+    $tx = !db_in_transazione(); if ($tx) db()->beginTransaction();   // v354
     db()->prepare("UPDATE md_teste SET stato = 'annullato', aggiornato = UTC_TIMESTAMP(), aggiornato_da = ? WHERE id = ?")->execute([$chi, $id]);
     mag_movimenti((int)db()->query("SELECT azienda_id FROM md_teste WHERE id = $id")->fetchColumn(), 'md', $id, [], $chi);
     md_aggiorna_origini($id);
     an_doc($id, $chi);
+    if ($tx) db()->commit();
 }
 /** Fattura stornata da questa nota e note di credito che stornano questa fattura (v329). */
 function md_json_storni(array $h): array
