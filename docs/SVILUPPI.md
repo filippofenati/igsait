@@ -6,6 +6,24 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v359 — 12/12/2026 — Portali dei fornitori (schema 219)
+
+- lib/portali.php (nuovo):
+  - `por_359`:
+    - tabelle `forn_portali` (CHECK su tipo, JSON e limiti; password cifrata con `posta_cifra`), `forn_catalogo` (unico per portale e codice), `forn_portale_prezzi` (cache), `forn_prezzi_portale` (storico per articolo, fornitore e giorno), `forn_portali_chiamate`;
+    - portale Maurelli spento per le aziende con il fornitore;
+    - voce di menu `acqportali`.
+  - Classe `PorSessione` (curl con i cookie in memoria, login Basic su `access/login`, `access/profile`, `config/loadtab`, `material/supplyCatalog-csv`, `material/availability`; limite al minuto; registro).
+  - Funzioni `por_carica_csv` (Windows-1252 → UTF-8, date gg/mm/aa, sostituzione per marca), `por_prezzi`, `por_proposte`.
+  - Rotte `por_*`, con i permessi sulle anagrafiche d'acquisto (`acq_funzione`) e sulle RdA per la ricerca.
+- lib/fornprezzi.php: fonte `POR` nella vista `v_forn_prezzi`. lib/integrita.php: 2 controlli. assets/app.js: pagina `porApri`, ricerca `porCercaDlg` nella RdA (🏷️). index.html: pagina e voci di menu (Strade e Facility).
+- Provato in locale:
+  - CSV di prova con l'intestazione vera (3 righe, 1 senza prezzo);
+  - ricerca, proposta di abbinamento dal codice del costruttore, abbinamento e doppio abbinamento rifiutato;
+  - collegamento spento rifiutato;
+  - password cifrata nel database e mai restituita.
+- Il collegamento vero si prova in produzione: da qui l'indirizzo del portale non è raggiungibile.
+
 ### v358 — 12/12/2026 — Mezzi in manutenzione e solleciti (schema 218)
 
 - lib/officina.php `off_358`:

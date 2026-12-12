@@ -2,6 +2,21 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v359 — 12/12/2026 — Portali dei fornitori: Maurelli (sola lettura)
+
+- Nuova pagina **Acquisti › Portali dei fornitori**, la stessa in tutte le divisioni. Maurelli è già configurato, con il collegamento spento.
+- **Collegamento** (indirizzi letti nella verifica di oggi nel portale, con te collegato):
+  - accesso con utente e password; la password resta cifrata e non si rivede;
+  - «Prova il collegamento» legge dal profilo i dati del cliente e le marche del listino: oggi sono 12 (Aaister, DAF, Haldex, Knorr-Bremse, Koegel, Wabco, Mann-Filter, Mercedes, Volvo, Aspock, BPW, Iveco), non 40 come avevo scritto;
+  - limite di chiamate al minuto e registro di ogni chiamata.
+- **Listino per marca:** «Scarica» oppure «Scarica tutte le marche», in alternativa il caricamento del CSV del «Download Listino». Ogni marca si sostituisce a ogni scaricamento. Le righe con prezzo 0 restano, senza prezzo.
+- **Prezzo netto e disponibilità dal vivo**, per codice: il portale dà direttamente il vostro prezzo netto. Valgono 24 ore (parametro), poi si rileggono.
+- **Abbinamento agli articoli:** il codice Maurelli va nell'articolo, nei codici del fornitore. Si abbina dalla ricerca scrivendo il codice dell'articolo, oppure con «Proponi abbinamenti»: cerca nelle descrizioni degli articoli già collegati a Maurelli il codice del costruttore («COD 504006261») e lo confronta con il listino.
+- **Listini ricostruiti:** i prezzi netti letti per gli articoli abbinati entrano nello storico come «Portale del fornitore». Valgono quindi per l'avviso «un altro fornitore vende a meno» e per i prezzi proposti nelle offerte della richiesta d'acquisto.
+- **Nella richiesta d'acquisto:** il pulsante 🏷️ nella riga cerca nei listini. Se l'articolo è abbinato, la riga prende l'articolo; altrimenti prende codice e descrizione Maurelli, con la nota.
+- Nessun invio di ordini. Il gestionale chiama solo indirizzi di lettura: accesso, profilo, marche, listino, disponibilità.
+- In produzione i controlli di integrità restano 110 (2 controlli nuovi).
+
 ## v358 — 12/12/2026 — Officina: mezzi in manutenzione (posizione e ritiro) e solleciti a livelli
 
 - Nuova pagina **Mezzi e logistica › Officina: mezzi in manutenzione**, con tre schede.

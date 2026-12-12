@@ -13,7 +13,7 @@
  */
 if (!defined('PREVISTO')) exit;
 
-const FP_FONTI = ['OF' => 'Ordine', 'DF' => 'DDT', 'FF' => 'Fattura', 'CM' => 'Carico di magazzino', 'PRJ' => 'Project'];
+const FP_FONTI = ['OF' => 'Ordine', 'DF' => 'DDT', 'FF' => 'Fattura', 'CM' => 'Carico di magazzino', 'PRJ' => 'Project', 'POR' => 'Portale del fornitore'];   // v359: POR
 const FP_MESI = 24;   // prezzi ricostruiti più vecchi non entrano nel confronto tra fornitori (impostazione fp_mesi_confronto)
 /** Campi di docrig mandati dall'agente (1.5.0) e righe tenute: solo i documenti dei fornitori (codice F…) con l'articolo. */
 const FP_DOCRIG = ['campi' => ['ID', 'ESERCIZIO', 'TIPODOC', 'NUMERODOC', 'DATADOC', 'CODICECF', 'CODICEARTI', 'UNMISURA', 'QUANTITA', 'SCONTI', 'PREZZOUN', 'VALUTA'],
@@ -38,7 +38,10 @@ function fp_vista(PDO $pdo): void
         WHERE (t.codice IN ('OF', 'DF', 'FF', 'CM')" . (colonna_esiste('md_tipi', 'fiscale') ? " OR (t.fiscale = 'fattura' AND t.ciclo = 'passivo')" : '') . ") AND h.stato NOT IN ('bozza', 'annullato', 'rifiutato') AND h.fornitore_id IS NOT NULL AND r.articolo_id IS NOT NULL AND r.prezzo > 0
         UNION ALL
         SELECT a.azienda_id, p.fornitore_id, p.articolo_id, p.data, p.prezzo, COALESCE(p.um, a.um), p.quantita, 'PRJ', NULL, NULL, COALESCE(p.rif, 'Project')
-        FROM forn_prezzi_project p JOIN articoli a ON a.id = p.articolo_id");
+        FROM forn_prezzi_project p JOIN articoli a ON a.id = p.articolo_id" . (tabella_esiste('forn_prezzi_portale') ? "
+        UNION ALL
+        SELECT a.azienda_id, p.fornitore_id, p.articolo_id, p.data, p.prezzo, COALESCE(p.um, a.um), NULL, 'POR', NULL, NULL, CONCAT('Portale ', p.codice)
+        FROM forn_prezzi_portale p JOIN articoli a ON a.id = p.articolo_id" : ''));   // v359: prezzi netti letti dal portale del fornitore (articoli abbinati)
 }
 /** v257 (schema 165): documento, quantità e unità di misura delle righe di Project; docrig nella copia di Project (solo i campi e le righe che servono). */
 function fp_165(PDO $pdo): void

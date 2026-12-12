@@ -459,3 +459,11 @@ Prossimi rilasci, nell'ordine:
 - **Rimandato, da discutere:** la data di ritiro come «mezzo disponibile dal» nella programmazione. Oggi la programmazione non ha una modalità dei tagliandi da riprendere.
 
 Prossimo rilascio: v359, portali dei fornitori (Maurelli).
+
+**v359 (12/12): portali dei fornitori, Maurelli.**
+
+- Gli indirizzi sono stati letti nel portale con Filippo collegato, solo in lettura. Il gestionale accede con l'autenticazione dell'utente, legge il profilo del cliente, le marche, il listino CSV per marca e la disponibilità per codice.
+- Il portale dà direttamente il prezzo netto. Le condizioni del cliente sono vuote, quindi non serve calcolare lo sconto per famiglia.
+- Le marche sono 12, non circa 40 come avevo scritto.
+- Nuova pagina «Acquisti › Portali dei fornitori», con il pulsante 🏷️ nella riga della RdA. I prezzi letti entrano nei listini ricostruiti come «Portale del fornitore».
+- **Da fare:** inserire utente e password, accendere il collegamento e provarlo in produzione.

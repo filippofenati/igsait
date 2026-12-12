@@ -50,7 +50,7 @@
       <div class="gsep">Commerciale</div><button data-prog="facility" data-view="preventivi">Preventivi</button><button data-prog="facility" data-view="prevmodello">Modello del preventivo</button>
       <div class="gsep">Extra</div><button data-prog="facility" data-view="segnalazioni">Segnalazioni</button><button data-prog="facility" data-view="richieste">Richieste extra</button><button data-prog="facility" data-view="rapportini">Rapportini</button><button data-prog="facility" data-view="oreextra">Ore extra per cantiere</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Acquisti ▾</button><div class="gmenu">
-      <button data-prog="facility" data-view="rda">Richieste d'acquisto</button><button data-prog="facility" data-view="lisforn">Listini fornitori</button><button data-prog="facility" data-view="documentiacq">Ordini, DDT e fatture</button></div></div>
+      <button data-prog="facility" data-view="rda">Richieste d'acquisto</button><button data-prog="facility" data-view="lisforn">Listini fornitori</button><button data-prog="facility" data-view="acqportali">Portali dei fornitori</button><button data-prog="facility" data-view="documentiacq">Ordini, DDT e fatture</button></div></div>
     <div data-prog="facility" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Rilevazione ore ▾</button><div class="gmenu">
       <button data-prog="facility" data-view="previsto" aria-selected="true">Rilevazione ore</button>
       <div class="gsep">Controllo ore</div><button data-prog="facility" data-view="oredip">Ore dipendenti</button><button data-prog="facility" data-view="ctrlcant">Controllo cantieri</button>
@@ -74,7 +74,7 @@
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Tabelle ▾</button><div class="gmenu"><div class="gsep">Qualità</div><button data-prog="strade" data-view="docaz">Documentazione aziendale (qualità)</button><div class="gsep">Da Project</div><button data-prog="strade" data-view="prjtabelle">Centri di costo, conti, pagamenti, IVA</button><div class="gsep">Documenti</div><button data-prog="strade" data-view="strmaganag">Magazzini</button><button data-prog="strade" data-view="strsegn">Schemi segnaletici</button><button data-prog="strade" data-view="strautostrade">Autostrade</button><button data-prog="strade" data-view="strdocconf">Tipi di documento e causali di magazzino</button><div class="gsep">Personale</div><button data-prog="strade" data-view="strpersconf" data-pcsub="tipi">Tipi di documento (formazione, abilitazioni, contratti…)</button><button data-prog="strade" data-view="strpersconf" data-pcsub="campi">Campi sensibili dell'anagrafica</button><button data-prog="strade" data-view="strpersconf" data-pcsub="ccnl">Contratti: CCNL, livelli e qualifiche</button><button data-prog="strade" data-view="strpersconf" data-pcsub="tabelle:mansione">Mansioni e dettagli mansione</button><button data-prog="strade" data-view="strpersconf" data-pcsub="tabelle:cittadinanza">Cittadinanze e comuni di nascita</button><button data-prog="strade" data-view="strpersconf" data-pcsub="tabelle:taglia_scarpe">Taglie</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Costi ▾</button><div class="gmenu"><button data-prog="strade" data-view="strcosti">Costi e contabilità dei cantieri</button><button data-prog="strade" data-view="strtariffe">Costi orari (personale, mezzi, attrezzature)</button><div class="gsep">Analitica</div><button data-prog="strade" data-view="stranalitica">Contabilità analitica</button></div></div>
     <div data-prog="strade" class="grp"><button class="gbtn" aria-haspopup="true" aria-expanded="false">Acquisti ▾</button><div class="gmenu">
-      <button data-prog="strade" data-view="rda">Richieste d'acquisto</button><button data-prog="strade" data-view="lisforn">Listini fornitori</button><button data-prog="strade" data-view="strnc">Non conformità e valutazione fornitori</button><button data-prog="strade" data-view="strcontrpass">Contratti passivi</button><button data-prog="strade" data-view="strdoc">Documenti: ordini, DDT, fatture, magazzino</button><button data-prog="strade" data-view="strade">Flusso autorizzativo</button></div></div>
+      <button data-prog="strade" data-view="rda">Richieste d'acquisto</button><button data-prog="strade" data-view="lisforn">Listini fornitori</button><button data-prog="strade" data-view="acqportali">Portali dei fornitori</button><button data-prog="strade" data-view="strnc">Non conformità e valutazione fornitori</button><button data-prog="strade" data-view="strcontrpass">Contratti passivi</button><button data-prog="strade" data-view="strdoc">Documenti: ordini, DDT, fatture, magazzino</button><button data-prog="strade" data-view="strade">Flusso autorizzativo</button></div></div>
     <button data-prog="strade" data-view="documenti">Documenti</button><button data-prog="strade" data-view="viste">📊 Viste</button><button data-prog="strade" data-view="pec">PEC</button>
     <button data-prog="strade" data-view="azzera" class="tabadm">Azzera dati di prova</button>
   </nav>
@@ -486,6 +486,7 @@
   <section class="view" id="v-strcentri"><div class="page" style="max-width:1200px"><div id="ceBox"></div></div></section>
   <section class="view" id="v-strsqtipo"><div class="page" style="max-width:none"><div id="sqtBox"></div></div></section>
   <section class="view" id="v-strodl"><div class="page"><div id="odlBox"></div></div></section>
+  <section class="view" id="v-acqportali"><div class="page"><div id="porBox"></div></div></section>
   <section class="view" id="v-strmanut"><div class="page"><div id="mnBox"></div></div></section>
   <section class="view" id="v-strtempario"><div class="page"><div id="tmpBox"></div></div></section>
   <section class="view" id="v-strofficine"><div class="page"><div id="offBox"></div></div></section>
@@ -868,7 +869,7 @@
   </form>
 </dialog>
 <div class="toast" id="toast" role="status"></div>
-<script src="assets/app.js?v=v358"></script>
+<script src="assets/app.js?v=v359"></script>
 <button id="segnaBtn" type="button" hidden title="Segnala un problema o un suggerimento sul programma">🐞</button>
 </body>
 </html>

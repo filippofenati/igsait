@@ -360,6 +360,10 @@ function controlli_integrita(bool $dettagli = true): array
             $add('Officina', 'Foto o dotazioni con una voce di un\'altra azienda', $q("SELECT p.id, h.azienda_id, h.anno, h.numero FROM off_passaggi p JOIN md_teste h ON h.id = p.testa_id WHERE EXISTS (SELECT 1 FROM off_pass_dotazioni x JOIN off_controlli c ON c.id = x.controllo_id WHERE x.passaggio_id = p.id AND c.azienda_id <> h.azienda_id)
                 OR EXISTS (SELECT 1 FROM allegati a JOIN off_pass_foto f ON f.allegato_id = a.id JOIN off_controlli c ON c.id = f.controllo_id WHERE a.tipo = 'off_pass' AND a.ref_id = p.id AND c.azienda_id <> h.azienda_id)"), fn($r) => 'CRM ' . $r['anno'] . '/' . $r['numero'] . $nAz($r));
         }
+        if (tabella_esiste('forn_portali')) {   // v359
+            $add('Acquisti', 'Portali dei fornitori con un fornitore di un\'altra azienda', $q("SELECT p.id, p.azienda_id, p.nome FROM forn_portali p JOIN fornitori f ON f.id = p.fornitore_id WHERE f.azienda_id <> p.azienda_id"), fn($r) => $r['nome'] . $nAz($r));
+            $add('Acquisti', 'Prezzi dal portale su articoli o fornitori di aziende diverse', $q("SELECT p.articolo_id id, a.azienda_id FROM forn_prezzi_portale p JOIN articoli a ON a.id = p.articolo_id JOIN fornitori f ON f.id = p.fornitore_id WHERE a.azienda_id <> f.azienda_id"), fn($r) => 'articolo #' . $r['id'] . $nAz($r));
+        }
         if (tabella_esiste('off_odl')) $add('Officina', 'Mezzi con più ordini di lavoro aperti', $q("SELECT o.mezzo_id id, MAX(h.azienda_id) azienda_id FROM off_odl o JOIN md_teste h ON h.id = o.testa_id WHERE h.stato IN ('aperto', 'pronto') GROUP BY o.mezzo_id HAVING COUNT(*) > 1"), fn($r) => 'mezzo #' . $r['id'] . $nAz($r));   // v358
         if (tabella_esiste('off_sollecito_ruoli'))   // v358
             $add('Officina', 'Solleciti destinati a un ruolo che la divisione stradale non ha', $q("SELECT s.id, s.azienda_id, r.ruolo FROM off_sollecito_ruoli r JOIN off_solleciti s ON s.id = r.sollecito_id
