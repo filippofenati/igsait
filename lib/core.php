@@ -12,7 +12,7 @@ const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
 const SCHEMA_VERSIONE = 227;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v370';
+const VERSIONE_WEB = 'v371';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -2322,7 +2322,8 @@ require_once __DIR__ . '/prjimporta.php';
 require_once __DIR__ . '/anprj.php';
 require_once __DIR__ . '/artindizi.php';
 require_once __DIR__ . '/artweb.php';
-require_once __DIR__ . '/artsimili.php';   // v367: articoli simili e sostituzioni
+require_once __DIR__ . '/artsimili.php';
+require_once __DIR__ . '/docpagine.php';   // v371: gestione documentale a pagine   // v367: articoli simili e sostituzioni
 //   // v362: ricerca in rete degli articoli (marca, codice del produttore, foto)   // v335: indizi per riconoscere gli articoli   // v331: analitica e ore di Project per l'avvio
 require_once __DIR__ . '/olprimanota.php';   // v330: prima nota verso Odoo (note spese)
 require_once __DIR__ . '/olmovimenti.php';   // v328: registrazioni da Odoo da attribuire all'analitica

@@ -6,6 +6,12 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v371 — 12/12/2026 — Documenti a pagine, anag_dati leggero
+
+- lib/docpagine.php (nuovo): `docp_pagina` (filtri q, cat, sub, ori, scad, og; ordinamento; pagine da 200; tutti = 1 per l'esportazione; conteggi, opzioni dei filtri ed etichette solo degli oggetti presenti); `AN_ART_SOLO_SCHEDA`.
+- api.php: rotte `documenti_pagina`, `documenti_oggetti`; `anag_dati` con `parte=fornitori` (senza articoli) e `art=<id>` (scheda completa), elenco degli articoli senza i campi della scheda.
+- assets/app.js: gestione documentale a pagine (`dcCarica`, `dcParam`, `dcEtichette`, `dcOggettiTutti`); `arScheda`/`arApri`; `anagCarica(parte)`.
+
 ### v370 — 12/12/2026 — fornitori_tipi, archivio, liste dei tipi di documento (schema 227)
 
 - lib/riorganizza.php: `rev_370` (tabella `fornitori_tipi` con PK composta e chiavi esterne, copia dalla lista, DROP fornitori.tipi solo se tutti i valori sono validi); `rev_370_archivio` (arc_cartelle.padre_id NULL per la radice, colonna generata `padre_k` per l'unicità del nome, chiave esterna autoreferenziale).

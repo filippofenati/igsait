@@ -2,6 +2,14 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v371 — 12/12/2026 — Revisione: Documenti a pagine, Fornitori e Articoli più leggeri
+
+- **Documenti:** la pagina riceve 200 documenti alla volta invece di tutti i 27.099. I dati mandati scendono da circa 14 MB a circa 270 KB. Filtri, ricerca e ordinamento li fa il server con le stesse regole di visibilità; i riquadri (scaduti, in scadenza, senza categoria) contano sempre tutti i documenti. In fondo all'elenco «Precedenti / Successivi». L'esportazione in Excel prende tutti i documenti filtrati. L'elenco degli oggetti da collegare si carica solo aprendo «Modifica» o «Nuovo».
+- **Tipi e categorie dei documenti:** non scarica più i documenti, solo le categorie.
+- **Fornitori:** la pagina non riceve più gli articoli: da circa 12 MB a circa 1 MB.
+- **Articoli:** l'elenco porta solo i campi dell'elenco (circa 6,4 MB invece di 12); prezzi, ultimi acquisti, dati di Project, divisioni e caratteristiche della barriera si caricano all'apertura della scheda. Il prossimo passo è l'elenco degli articoli a pagine, come per i documenti.
+- Tutte le 129 pagine aperte senza errori nuovi.
+
 ## v370 — 12/12/2026 — Revisione: tipi dei fornitori in tabella, archivio con chiave esterna
 
 - **Tipi dei fornitori:** non più una lista di numeri dentro un campo, ma una tabella di collegamento (fornitore, tipo) con chiavi esterne vere: un tipo che non esiste non si può più assegnare e un tipo usato non si può cancellare. Elenchi, ricerca dei fornitori per tipo (pernotti) e controllo di integrità leggono la nuova tabella.
