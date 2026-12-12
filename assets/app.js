@@ -196,15 +196,36 @@ $("loginForm").addEventListener("submit",async e=>{
   }catch(err){$("lgErr").textContent=err.message}
   finally{$("lgBtn").disabled=false}
 });
+/* v349: abbinamento dell'app di autenticazione (dopo il codice via email) e codici di emergenza */
+function nome_app_web(){return ($("appName")&&$("appName").textContent)||"IgsaFacility"}
+async function totpIscrizione(r){let f=$("totpForm");if(!f){f=document.createElement("form");f.id="totpForm";f.autocomplete="off";$("otpForm").after(f)}
+  $("otpForm").hidden=true;$("loginForm").hidden=true;f.hidden=false;let qr="";try{await solQrLib();const q=qrcode(0,"M");q.addData(r.uri);q.make();const n=q.getModuleCount();let p="";for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))p+=`M${x} ${y}h1v1h-1z`;qr=`<svg viewBox="-2 -2 ${n+4} ${n+4}" width="200" height="200" style="background:#fff;display:block;margin:8px auto"><path d="${p}"/></svg>`}catch(e){}
+  f.innerHTML=`<div class="brand"><img src="assets/logo.png" alt="" class="logo-login"><span>${esc(nome_app_web())}</span></div><h2>Abbina l'app di autenticazione</h2>
+   <p class="note" style="margin:0">Da ora l'accesso chiede un codice da un'app sul telefono, al posto dell'email. 1) Installa sul telefono <b>Google Authenticator</b> o <b>Microsoft Authenticator</b> (gratuite). 2) Nell'app tocca «+» e inquadra il codice qui sotto. 3) Scrivi il codice di 6 cifre che compare nell'app.</p>
+   ${qr}<p class="note" style="text-align:center;margin:0">Non riesci a inquadrare? Inserisci a mano questa chiave: <b style="font-family:monospace">${esc(r.segreto)}</b></p>
+   <label for="totpCod">Codice di 6 cifre dall'app<input id="totpCod" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required></label>
+   <div class="err" id="totpErr" role="alert"></div><button class="btn primary" type="submit">Abbina e continua</button>`;
+  f.onsubmit=async e=>{e.preventDefault();$("totpErr").textContent="";try{const d=await api("totp_attiva",{codice:$("totpCod").value});totpCodici(f,d)}catch(err){$("totpErr").textContent=err.message;if(/rifai l'accesso/i.test(err.message))setTimeout(()=>{f.hidden=true;$("loginForm").hidden=false},2500)}};
+  setTimeout(()=>$("totpCod").focus(),50)}
+function totpCodici(f,d){const C=d.codiciEmergenza||[];
+  f.innerHTML=`<h2>Codici di emergenza</h2><p class="note" style="margin:0">Servono se perdi o cambi il telefono: ognuno vale <b>una sola volta</b>. Stampali o copiali e tienili in un posto sicuro: non verranno mostrati di nuovo.</p>
+   <div id="totpLista" style="font-family:monospace;font-size:18px;columns:2;padding:10px;border:1px dashed #999;border-radius:8px;margin:8px 0">${C.map(c=>`<div>${esc(c)}</div>`).join("")}</div>
+   <div class="actions" style="justify-content:space-between"><button class="btn" type="button" id="totpCopia">Copia</button><button class="btn" type="button" id="totpStampa">Stampa</button></div>
+   <label class="chk" style="flex-direction:row;color:var(--ink)"><input type="checkbox" id="totpOk"> Ho salvato i codici</label><button class="btn primary" type="button" id="totpEntra" disabled>Entra</button>`;
+  $("totpOk").onchange=()=>$("totpEntra").disabled=!$("totpOk").checked;
+  $("totpCopia").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(C.join("\n")).then(()=>toast("Codici copiati"))};
+  $("totpStampa").onclick=()=>{const w=window.open("","_blank");if(!w)return;w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Codici di emergenza</title></head><body style="font-family:monospace;font-size:18px"><h3>${esc(nome_app_web())}: codici di emergenza</h3>${C.map(c=>`<div>${esc(c)}</div>`).join("")}</body></html>`);w.document.close();w.print()};
+  $("totpEntra").onclick=()=>{f.hidden=true;entrato(d)}}
 function entrato(d){S.csrf=d.csrf;S.user=d.utente;$("loginBox").hidden=true;$("otpForm").hidden=true;$("loginForm").hidden=false;avviaSessione();if(d.avviso)banner(d.avviso,true);caricaMe().catch(()=>{})}
 function mostraOtp(d){
-  $("loginForm").hidden=true;$("otpForm").hidden=false;$("otpErr").textContent="";$("otpCod").value="";
-  $("otpInfo").innerHTML=`Abbiamo inviato un codice a <b>${esc(d.email)}</b>. Inseriscilo qui sotto: vale 10 minuti.`+(d.codiceTest?`<br><span class="pill warn">Modalità prova · codice: ${esc(d.codiceTest)}</span>`:"");
+  $("loginForm").hidden=true;$("otpForm").hidden=false;$("otpErr").textContent="";$("otpCod").value="";S.otpTipo=d.tipo||"email";$("otpRe").hidden=S.otpTipo==="app";$("otpCod").maxLength=S.otpTipo==="app"?11:7;
+  $("otpInfo").innerHTML=S.otpTipo==="app"?`Apri l'<b>app di autenticazione</b> sul telefono e scrivi il codice di 6 cifre di ${esc(nome_app_web())}. Se non hai il telefono, usa uno dei <b>codici di emergenza</b>${d.emergenza!=null?` (te ne restano ${d.emergenza})`:""}.`
+    :`Abbiamo inviato un codice a <b>${esc(d.email)}</b>. Inseriscilo qui sotto: vale 10 minuti.`+(d.codiceTest?`<br><span class="pill warn">Modalità prova · codice: ${esc(d.codiceTest)}</span>`:"");
   setTimeout(()=>$("otpCod").focus(),50);
 }
 $("otpForm").addEventListener("submit",async e=>{
   e.preventDefault();$("otpErr").textContent="";$("otpBtn").disabled=true;
-  try{entrato(await api("verifica_otp",{codice:$("otpCod").value,ricorda:$("otpRic").checked}))}
+  try{const r=await api(S.otpTipo==="app"?"verifica_totp":"verifica_otp",{codice:$("otpCod").value,ricorda:$("otpRic").checked});if(r.iscrizione)totpIscrizione(r);else entrato(r)}
   catch(err){$("otpErr").textContent=err.message;if(/rifai l'accesso/i.test(err.message))setTimeout(()=>{$("otpForm").hidden=true;$("loginForm").hidden=false},2500)}
   finally{$("otpBtn").disabled=false}
 });
@@ -4355,6 +4376,7 @@ function renderAccUtenti(){
   const L=S.acc.utenti.filter(u=>(!q||`${u.username} ${u.nome} ${u.email}`.toLowerCase().includes(q.toLowerCase()))&&(!fa||u.accessi.some(x=>(S.accDiv.find(d=>d.id===x.divisioneId)||{}).aziendaId===+fa)||u.adminAziende.includes(+fa)));
   $("acUtBox").innerHTML=`<div class="card"><div class="rowflex"><h2 style="margin:0">Utenti e accessi</h2><button class="btn primary" type="button" id="acUtNuovo">+ Nuovo utente</button></div>
     <p class="note">Ogni utente ha un <b>ruolo per ogni azienda e divisione</b> in cui lavora (es. Direttore in IGSA · Facility Management, Capo cantiere in IGSA · Strade e autostrade) e, se serve, un'area e la sola consultazione. L'<b>amministratore generale</b> gestisce tutto; l'<b>amministratore di azienda</b> gestisce utenti, ruoli e flussi della sua azienda.</p>
+    ${S.acc.adminGenerale?`<div class="filters" style="margin-bottom:8px;align-items:flex-end"><label for="acTotp">Codice da app di autenticazione (al posto dell'email) per<select id="acTotp" data-nosearch="1">${Object.entries(S.acc.totpScelte||{}).map(([k,v])=>`<option value="${k}" ${S.acc.totpObbligo===k?"selected":""}>${esc(v)}</option>`).join("")}</select></label><span class="note">L'app del telefono «IGSA lavoro» non cambia. Chi deve usarlo e non l'ha ancora abbina l'app al prossimo accesso, dopo il codice via email.</span></div>`:""}
     <div class="filters" style="margin-bottom:8px"><label for="acUtQ">Cerca<input id="acUtQ" type="search" value="${esc(q)}"></label><label for="acUtAz">Azienda<select id="acUtAz" data-nosearch="1"><option value="">Tutte</option>${S.acc.aziende.map(a=>`<option value="${a.id}" ${String(a.id)===fa?"selected":""}>${esc(a.nome)}</option>`).join("")}</select></label></div>
     <div class="cardwide"><table class="list"><thead><tr><th>Utente</th><th>Nome</th><th>Accessi (azienda · divisione: ruolo)</th><th>Amministratore</th><th>Stato</th><th>Ultimo accesso</th></tr></thead><tbody>
     ${L.map(u=>`<tr class="click" data-acu="${u.id}"><td><b>${esc(u.username)}</b></td><td>${esc(u.nome)}<span class="note" style="display:block">${esc(u.email)}</span></td><td>${accAccessiTxt(u)||(u.adminGenerale?`<span class="note">tutte (amministratore generale)</span>`:`<span class="pill warn">nessun accesso</span>`)}</td>
@@ -4381,16 +4403,20 @@ function renderAccUtente(){
         <td><select class="au_a" data-nosearch="1" ${ro?"disabled":""}><option value="0">— tutti i cantieri —</option>${S.acc.aree.filter(r=>r.divisioneId===d.id&&(r.attivo||r.id===x.areaId)).map(r=>`<option value="${r.id}" ${+r.id===x.areaId?"selected":""}>${esc(r.nome)}</option>`).join("")}</select></td>
         <td><input type="checkbox" class="au_l" ${x.solaLettura?"checked":""} ${ro?"disabled":""} aria-label="Sola consultazione"></td></tr>`}).join("")}</table></fieldset>`).join("")}</div>
     <p class="note wide" style="margin:0">La password iniziale o reimpostata va cambiata dall'utente al primo accesso (minimo 10 caratteri, con lettere e numeri). Cosa può fare in ogni divisione dipende dal ruolo: vedi <b>Ruoli e permessi</b>.</p>
-    <div class="actions wide"><button class="btn" type="button" id="auChiudi">Chiudi</button>${u.id&&isAdmin()&&u.dispositivi?`<button class="btn" type="button" id="auRev">Revoca ${u.dispositivi} dispositivi ricordati</button>`:""}${u.id&&isAdmin()&&u.id!==S.user.id?`<button class="btn danger" type="button" id="auDel">Elimina utente</button>`:""}${ro?"":`<button class="btn primary" type="submit">Salva utente</button>`}</div>
+    <div class="actions wide"><button class="btn" type="button" id="auChiudi">Chiudi</button>${u.id&&isAdmin()&&u.totp?`<button class="btn" type="button" id="auTotp" title="Codice da app attivo dal ${esc(itDateTime(u.totp))}: azzeralo se l'utente ha perso o cambiato telefono">Azzera codice da app</button>`:""}${u.id&&isAdmin()&&u.dispositivi?`<button class="btn" type="button" id="auRev">Revoca ${u.dispositivi} dispositivi ricordati</button>`:""}${u.id&&isAdmin()&&u.id!==S.user.id?`<button class="btn danger" type="button" id="auDel">Elimina utente</button>`:""}${ro?"":`<button class="btn primary" type="submit">Salva utente</button>`}</div>
    </form></div>`;
   box.scrollIntoView({behavior:"smooth",block:"start"});
 }
 document.addEventListener("input",e=>{if(e.target.id==="acUtQ"){renderAccUtenti();const q=$("acUtQ");q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
 document.addEventListener("change",e=>{if(e.target.id==="acUtAz")renderAccUtenti()});
+document.addEventListener("change",async e=>{if(e.target.id!=="acTotp")return;const v=e.target.value,old=S.acc.totpObbligo;   // v349
+  if(!(await ask(v==="no"?"Non obbligare più il codice da app? Chi l'ha già abbinata continua a usarla; gli altri restano con il codice via email.":`Chiedere il codice da app a: ${S.acc.totpScelte[v]}? Al prossimo accesso chi non l'ha ancora dovrà abbinare l'app (serve un telefono con Google o Microsoft Authenticator).`,"Conferma"))){e.target.value=old;return}
+  try{await api("totp_cfg",{obbligo:v});S.acc.totpObbligo=v;toast("Salvato")}catch(err){toast(err.message);e.target.value=old}});
 $("acUtBox").addEventListener("click",async e=>{
   if(e.target.id==="acUtNuovo"){S.accUt={id:0,attivo:1,accessi:[],adminAziende:[],modificabile:true};renderAccUtente();$("au_user").focus();return}
   const tr=e.target.closest("tr[data-acu]");if(tr){S.accUt=clone(S.acc.utenti.find(u=>u.id===+tr.dataset.acu));renderAccUtente();return}
   if(e.target.id==="auChiudi"){S.accUt=null;renderAccUtente();return}
+  if(e.target.id==="auTotp"){if(!(await ask(`Azzerare il codice da app di ${S.accUt.username}? Al prossimo accesso dovrà riabbinare l'app dopo il codice via email; i codici di emergenza e i dispositivi ricordati non valgono più.`,"Azzera")))return;try{await api("totp_azzera",{id:S.accUt.id});toast("Codice da app azzerato");apriAccUtenti()}catch(err){toast(err.message)}return}
   if(e.target.id==="auRev"){try{await api("utente_revoca_dispositivi",{id:S.accUt.id});toast("Dispositivi revocati");apriAccUtenti()}catch(err){toast(err.message)}return}
   if(e.target.id==="auDel"){if(!(await ask(`Eliminare l'utente ${S.accUt.username}?`,"Elimina")))return;try{await api("acc_utente_elimina",{id:S.accUt.id});toast("Utente eliminato");apriAccUtenti()}catch(err){toast(err.message,6000)}}
 });

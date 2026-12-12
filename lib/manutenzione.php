@@ -11,7 +11,7 @@
 if (!defined('PREVISTO')) exit;
 
 const MAN_CONNESSO_MIN = 15;   // «connesso» = attività negli ultimi 15 minuti
-const MAN_ESENTI = ['me', 'logout', 'login', 'verifica_otp', 'reinvia_otp', 'man_stato'];
+const MAN_ESENTI = ['me', 'logout', 'login', 'verifica_otp', 'reinvia_otp', 'verifica_totp', 'totp_attiva', 'man_stato'];
 
 /** Tabelle presenti (schema 208): una sola lettura per richiesta. */
 function man_schema_ok(): bool { static $ok = null; return $ok ??= versione_schema() >= 208; }

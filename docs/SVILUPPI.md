@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v349 — 12/12/2026 — Secondo fattore con app di autenticazione (schema 209)
+
+- lib/totp.php: TOTP RFC 6238 (HMAC-SHA1, 30 s, 6 cifre, finestra ±1 passo, passo usato salvato contro il riuso), segreto in `utenti.totp_segreto` cifrato con `posta_cifra`, `totp_attivo_dal`, `totp_passo`; `utenti_codici_emergenza` (hash SHA-256, uso singolo); impostazione `totp_obbligo` (no/admin/tutti); `totp_richiesto`, `totp_iscrizione_avvia/conferma`, `totp_accesso`.
+- api.php: `login` (chi ha l'app abbinata riceve `otp` tipo `app`; chi deve abbinarla non salta per il dispositivo ricordato), `verifica_otp` (dopo il codice via email avvia l'abbinamento), `verifica_totp`, `totp_attiva` (codici di emergenza nella risposta di `completa_login`, nuovo parametro `$extra`), `totp_azzera`, `totp_cfg`; elenco utenti con `totp`, `totpObbligo`. Manutenzione: i nuovi passi dell'accesso sono esenti e rifiutano chi non è amministratore durante il blocco.
+- assets/app.js: richiesta del codice dell'app, abbinamento con QR (`qrcode.min.js`) e chiave da inserire a mano, codici di emergenza (copia, stampa, conferma), selettore dell'obbligo e «Azzera codice da app» in Utenti e accessi.
+- Provato in locale: vettori di prova della RFC 6238, abbinamento, codice errato, accesso con l'app, riuso rifiutato, codice di emergenza, azzeramento.
+
 ### v348 — 11/12/2026 — Pulizia delle bozze doppie
 
 - lib/odoomig.php fase `pulizia`: anche le registrazioni in bozza con riferimento o origine «Project …» non presenti in `odoo_mig_rif` (mov/fat) si tolgono.

@@ -108,7 +108,12 @@ case 'login':
     if (man_in_corso() && $u['ruolo'] !== 'admin') { man_coinvolto((int)$u['id'], 'tentativo'); man_rifiuta(); }   // v342: durante la manutenzione entrano solo gli amministratori
     // secondo fattore: codice via email (salvo dispositivo ricordato)
     if (due_fattori_attivo()) {
-        if (dispositivo_fidato((int)$u['id'])) { completa_login($u, $user); }
+        $daAbbinare = totp_richiesto($u) && !totp_attivo($u);   // v349: chi deve abbinare l'app non salta il passaggio con il dispositivo ricordato
+        if (!$daAbbinare && dispositivo_fidato((int)$u['id'])) { completa_login($u, $user); }
+        if (totp_attivo($u)) {   // v349: codice dall'app di autenticazione al posto dell'email
+            $_SESSION['otp_totp'] = ['uid' => (int)$u['id'], 'username' => $u['username'], 'scade' => time() + 600, 'tentativi' => 0];
+            json_out(['otp' => true, 'tipo' => 'app', 'emergenza' => totp_emergenza_rimasti((int)$u['id'])]);
+        }
         if (trim((string)$u['email']) === '') {
             if ($u['ruolo'] !== 'admin') errore('Per accedere serve un indirizzo email associato al tuo utente: contatta l\'amministratore.', 403);
             completa_login($u, $user, 'Attenzione: il tuo utente non ha un indirizzo email, quindi l\'accesso a due fattori non è attivo. Inseriscilo nella scheda Utenti.');
@@ -138,8 +143,47 @@ case 'verifica_otp':
     if (!$u) errore('Utente non attivo.', 401);
     if (man_in_corso() && $u['ruolo'] !== 'admin') { unset($_SESSION['otp']); man_coinvolto((int)$u['id'], 'tentativo'); man_rifiuta(); }   // v342
     unset($_SESSION['otp']);
+    if (totp_richiesto($u) && !totp_attivo($u)) { $r = totp_iscrizione_avvia($u); $_SESSION['totp_iscr']['ricorda'] = !empty($in['ricorda']); json_out($r); }   // v349: abbinamento dell'app prima di entrare
     if (!empty($in['ricorda'])) ricorda_dispositivo((int)$u['id']);
     completa_login($u, $u['username']);
+
+case 'verifica_totp':   // v349: codice dall'app di autenticazione (o di emergenza)
+    $in = input(); $p = $_SESSION['otp_totp'] ?? null;
+    if (!$p || time() > $p['scade']) { unset($_SESSION['otp_totp']); errore('Tempo scaduto: rifai l\'accesso con utente e password.', 401); }
+    $st = db()->prepare('SELECT * FROM utenti WHERE id = ? AND attivo = 1'); $st->execute([$p['uid']]); $u = $st->fetch();
+    if (!$u || !totp_attivo($u)) { unset($_SESSION['otp_totp']); errore('Rifai l\'accesso con utente e password.', 401); }
+    if (man_in_corso() && $u['ruolo'] !== 'admin') { unset($_SESSION['otp_totp']); man_coinvolto((int)$u['id'], 'tentativo'); man_rifiuta(); }
+    if (!totp_accesso($u, (string)($in['codice'] ?? ''))) {
+        $_SESSION['otp_totp']['tentativi'] = ++$p['tentativi'];
+        db()->prepare('INSERT INTO login_tentativi (ip, username, ts) VALUES (?, ?, UTC_TIMESTAMP())')->execute([ip_client(), $p['username']]);
+        if ($p['tentativi'] >= 5) { unset($_SESSION['otp_totp']); errore('Troppi codici errati: rifai l\'accesso.', 401); }
+        errore('Codice non corretto. Tentativi rimasti: ' . (5 - $p['tentativi']) . '.');
+    }
+    unset($_SESSION['otp_totp']);
+    if (!empty($in['ricorda'])) ricorda_dispositivo((int)$u['id']);
+    $rim = totp_emergenza_rimasti((int)$u['id']);
+    completa_login($u, $u['username'], $rim <= 3 ? "Ti restano $rim codici di emergenza: chiedi all'amministratore di azzerare l'abbinamento per riabbinare l'app e averne di nuovi." : '');
+
+case 'totp_attiva':   // v349: primo codice dell'app dopo la lettura del QR: abbinamento confermato, codici di emergenza mostrati una volta
+    $in = input(); $p = $_SESSION['totp_iscr'] ?? null; if (!$p) errore('Rifai l\'accesso con utente e password.', 401);
+    $st = db()->prepare('SELECT * FROM utenti WHERE id = ? AND attivo = 1'); $st->execute([$p['uid']]); $u = $st->fetch(); if (!$u) errore('Utente non attivo.', 401);
+    if (man_in_corso() && $u['ruolo'] !== 'admin') { unset($_SESSION['totp_iscr']); man_coinvolto((int)$u['id'], 'tentativo'); man_rifiuta(); }
+    $ric = !empty($p['ricorda']); $codici = totp_iscrizione_conferma((string)($in['codice'] ?? ''));
+    if ($ric) ricorda_dispositivo((int)$u['id']);
+    completa_login($u, $u['username'], '', ['codiciEmergenza' => $codici]);
+
+case 'totp_azzera':   // v349: telefono perso o cambiato: al prossimo accesso si riabbina (dopo il codice via email)
+    $ua = richiedi($ADMIN); $id = (int)(input()['id'] ?? 0);
+    db()->prepare('UPDATE utenti SET totp_segreto = NULL, totp_attivo_dal = NULL, totp_passo = NULL WHERE id = ?')->execute([$id]);
+    db()->prepare('DELETE FROM utenti_codici_emergenza WHERE utente_id = ?')->execute([$id]);
+    db()->prepare('DELETE FROM dispositivi_fidati WHERE utente_id = ?')->execute([$id]);
+    registra('totp_azzerato', (string)$id); json_out(['ok' => true]);
+
+case 'totp_cfg':   // v349: chi deve usare il codice da app
+    richiedi($ADMIN); $o = (string)(input()['obbligo'] ?? '');
+    if (!isset(TOTP_OBBLIGHI[$o])) errore('Scelta non valida.');
+    db()->prepare("INSERT INTO impostazioni (chiave, valore) VALUES ('totp_obbligo', ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute([$o]);
+    registra('totp_obbligo', $o); json_out(['ok' => true, 'obbligo' => $o]);
 
 case 'reinvia_otp':
     $p = $_SESSION['otp'] ?? null;
@@ -3656,16 +3700,16 @@ case 'acc_struttura':
         $acc[(int)$x['utente_id']][] = ['divisioneId' => (int)$x['divisione_id'], 'ruolo' => $x['ruolo'], 'areaId' => (int)($x['area_id'] ?? 0), 'solaLettura' => (int)$x['sola_lettura']];
     foreach (db()->query('SELECT utente_id, azienda_id FROM utenti_aziende WHERE admin = 1') as $x) $adm[(int)$x['utente_id']][] = (int)$x['azienda_id'];
     $ut = [];
-    foreach (db()->query('SELECT id, username, nome, email, ruolo, attivo, cambio_password, creato, ultimo_accesso, (SELECT COUNT(*) FROM dispositivi_fidati f WHERE f.utente_id = utenti.id AND f.scadenza > UTC_TIMESTAMP()) AS dispositivi FROM utenti ORDER BY username') as $r) {
+    foreach (db()->query('SELECT id, username, nome, email, ruolo, attivo, cambio_password, creato, ultimo_accesso, totp_attivo_dal, (SELECT COUNT(*) FROM dispositivi_fidati f WHERE f.utente_id = utenti.id AND f.scadenza > UTC_TIMESTAMP()) AS dispositivi FROM utenti ORDER BY username') as $r) {
         $id = (int)$r['id']; $a = $acc[$id] ?? []; $ad = $adm[$id] ?? [];
         // l'admin di azienda vede gli utenti con accesso alle sue divisioni (o senza alcun accesso, appena creati)
         if (!$glob && ($r['ruolo'] === 'admin' || (!array_filter($a, fn($x) => in_array($x['divisioneId'], $divIds, true)) && !array_intersect($ad, $mie) && ($a || $ad)))) continue;
         $ut[] = ['id' => $id, 'username' => $r['username'], 'nome' => $r['nome'], 'email' => $r['email'], 'adminGenerale' => $r['ruolo'] === 'admin', 'attivo' => (int)$r['attivo'],
-            'cambioPassword' => (int)$r['cambio_password'], 'ultimoAccesso' => $r['ultimo_accesso'], 'dispositivi' => (int)$r['dispositivi'], 'accessi' => $a, 'adminAziende' => $ad,
+            'cambioPassword' => (int)$r['cambio_password'], 'ultimoAccesso' => $r['ultimo_accesso'], 'dispositivi' => (int)$r['dispositivi'], 'totp' => $r['totp_attivo_dal'], 'accessi' => $a, 'adminAziende' => $ad,
             'modificabile' => $glob || !array_diff($ad, $mie)];
     }
     json_out(['aziende' => $az, 'aree' => array_values(array_filter(array_map(fn($r) => ['id' => (int)$r['id'], 'nome' => $r['nome'], 'divisioneId' => (int)$r['divisione_id'], 'attivo' => (int)$r['attivo']], db()->query('SELECT id, nome, divisione_id, attivo FROM aree ORDER BY nome')->fetchAll()),
-        fn($r) => in_array($r['divisioneId'], array_merge(...array_map(fn($a) => array_map(fn($d) => (int)$d['id'], $a['divisioni']), $az ?: [[ 'divisioni' => []]])), true))), 'utenti' => $ut, 'adminGenerale' => $glob, 'funzioniDivisione' => ['facility' => count(FUNZIONI), 'strade' => count(FUNZIONI_STRADE)]]);
+        fn($r) => in_array($r['divisioneId'], array_merge(...array_map(fn($a) => array_map(fn($d) => (int)$d['id'], $a['divisioni']), $az ?: [[ 'divisioni' => []]])), true))), 'utenti' => $ut, 'adminGenerale' => $glob, 'totpObbligo' => totp_obbligo(), 'totpScelte' => TOTP_OBBLIGHI, 'funzioniDivisione' => ['facility' => count(FUNZIONI), 'strade' => count(FUNZIONI_STRADE)]]);
 
 case 'acc_utente_salva':
     $me = richiedi_amministratore();
@@ -9496,7 +9540,7 @@ function pulisci_rapportini_vuoti(): void
     foreach ($vuoti as $v) db()->prepare('DELETE FROM md_teste WHERE id = (SELECT testa_id FROM rapportini WHERE id = ?)')->execute([$v['id']]);
 }
 
-function completa_login(array $u, string $user, string $avviso = ''): void
+function completa_login(array $u, string $user, string $avviso = '', array $extra = []): void
 {
     db()->prepare('DELETE FROM login_tentativi WHERE username = ?')->execute([$user]);
     session_regenerate_id(true);
@@ -9511,7 +9555,7 @@ function completa_login(array $u, string $user, string $avviso = ''): void
     registra('login');
     $cu = utente_corrente(true);
     if ($cu) { divisione_corrente(true); $cu = scegli_divisione_unica($cu); }
-    json_out(['utente' => pubblico($cu), 'csrf' => $_SESSION['csrf'], 'avviso' => $avviso]);
+    json_out(['utente' => pubblico($cu), 'csrf' => $_SESSION['csrf'], 'avviso' => $avviso] + $extra);
 }
 
 function invia_codice(array $u): string

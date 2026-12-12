@@ -74,6 +74,8 @@ Si uniforma **la base dati**, non le funzioni né le visibilità: i funzionament
 
 - Servizio-1 (v342, schema 208): manutenzione del programma (`man_finestre`, `man_coinvolti`) e sessioni del gestionale per gli utenti connessi (`sessioni_web`). ✔
 
+- Servizio-2 (v349, schema 209): secondo fattore con app di autenticazione (`utenti.totp_segreto`, `totp_attivo_dal`, `totp_passo`; `utenti_codici_emergenza`). ✔
+
 ## Fase 1 — anagrafiche
 
 Struttura di arrivo:

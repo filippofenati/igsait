@@ -2,6 +2,15 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v349 — 12/12/2026 — Accesso con codice da app di autenticazione
+
+- In **Utenti e accessi** (amministratore generale) si sceglie chi deve entrare con il codice di un'app di autenticazione (Google Authenticator, Microsoft Authenticator, gratuite) al posto del codice via email: nessuno, amministratori, tutti gli utenti del gestionale. **L'app del telefono «IGSA lavoro» non cambia.**
+- Chi deve usarlo e non l'ha ancora: al prossimo accesso, dopo password e codice via email, abbina l'app inquadrando un codice QR e riceve **10 codici di emergenza** (ognuno vale una volta, mostrati solo allora, da stampare o copiare).
+- Da quel momento: password e codice dell'app (o un codice di emergenza); «Ricorda questo dispositivo per 30 giorni» resta. Un codice già usato non vale una seconda volta; dopo 5 codici errati si rifà l'accesso.
+- **Azzera codice da app** nella scheda dell'utente (telefono perso o cambiato): al prossimo accesso riabbina l'app.
+- Nessun costo: è uno standard aperto, senza servizi a pagamento.
+- Rilasciato con la scelta su «Nessuno»: si attiva per tutti quando si decide, dopo aver avvisato gli utenti.
+
 ## v348 — 11/12/2026 — Migrazione di prova in igsa-dev completata
 
 - **Apertura delle partite**: per 269 clienti e fornitori il saldo al 1/1/2026 è diviso nelle fatture aperte; 89 restano a saldo unico (lo scadenzario di Project non dà lo stesso saldo) e sono nell'elenco da verificare.
