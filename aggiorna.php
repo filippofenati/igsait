@@ -389,6 +389,14 @@ case 'ia_diagnosi':
         $r = curl_exec($ch); $R['modelliHttp'] = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $R['modelliErrore'] = curl_error($ch); curl_close($ch); $j = is_string($r) ? json_decode($r, true) : null;
         $R['modelli'] = is_array($j['data'] ?? null) ? array_column($j['data'], 'id') : mb_substr((string)$r, 0, 300); }
     esci(['ok' => true] + $R);
+case 'accesso_stato':   // v349: stato dell'accesso a due fattori, senza segreti né dati personali oltre al nome utente
+    $R = [];
+    // v349: stato dell'accesso a due fattori (senza segreti): obbligo, utenti con l'app abbinata, ultime azioni di accesso
+    try { $R['accesso'] = ['due_fattori' => !empty($cfg['due_fattori']), 'totp_obbligo' => $imp('totp_obbligo') ?? 'no',
+        'totp_abbinati' => (int)$pdo->query('SELECT COUNT(*) FROM utenti WHERE totp_attivo_dal IS NOT NULL')->fetchColumn(),
+        'registro' => $pdo->query("SELECT ts, azione, utente FROM registro WHERE azione IN ('login', 'totp_obbligo', 'totp_attivato', 'totp_azzerato', 'totp_emergenza') ORDER BY id DESC LIMIT 8")->fetchAll()]; } catch (Throwable $e) { $R['accesso'] = ['errore' => $e->getMessage()]; }
+    esci(['ok' => true] + $R);
+
 case 'diagnosi':
     // stato di funzioni del programma, senza dati personali né segreti
     $R = [];
