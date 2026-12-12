@@ -7256,7 +7256,7 @@ case 'man_stato': case 'man_dati': case 'man_avvia': case 'man_chiudi':   // v34
     man_api($a); break;
 case 'off_odl_dati': case 'off_odl_elenco': case 'off_odl': case 'off_odl_salva': case 'off_odl_stato': case 'off_int': case 'off_int_salva': case 'off_int_elimina': case 'off_anomalie': case 'off_ricambi': case 'off_anag': case 'off_anag_salva': case 'off_odl_rda': case 'off_pass_salva': case 'off_pass_annulla': case 'off_ricambi_esterna': case 'off_manut': case 'off_soll_salva':   // v353 (v356: off_odl_rda)
     off_api2($a); break;
-case 'aw_dati': case 'aw_cerca': case 'aw_classe': case 'aw_marche': case 'aw_proposta':   // v362: ricerca in rete degli articoli
+case 'aw_dati': case 'aw_cerca': case 'aw_classe': case 'aw_marche': case 'aw_proposta': case 'aw_anteprima':   // v362: ricerca in rete degli articoli
     aw_api($a); break;
 case 'por_dati': case 'por_salva': case 'por_prova': case 'por_listino': case 'por_file': case 'por_cerca': case 'por_prezzo': case 'por_proposte': case 'por_abbina': case 'por_rda':   // v359: portali dei fornitori
     por_api($a); break;

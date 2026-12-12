@@ -2,6 +2,13 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v365 — 12/12/2026 — Ricerca in rete: prima l'elenco, poi l'avvio
+
+- Il pulsante «Avvia» diventa «Mostra gli articoli». Si vede l'elenco esatto degli articoli che verranno cercati, in ordine, con le righe del 2026 e il motivo per cui sono da cercare.
+- «Togli» su una riga segna l'articolo come generico (scelta a mano): non viene più proposto.
+- La ricerca parte solo con «Avvia la ricerca su questi N» e cerca esattamente quegli articoli. Se la si ferma, l'elenco resta con quelli non ancora cercati.
+- Anche nel gruppo «codice del costruttore» gli articoli segnati a mano come generici non vengono più presi.
+
 ## v364 — 12/12/2026 — Articoli da cercare, proposte e schede sul codice del fornitore
 
 - **Classe dell'articolo:** ogni articolo è «identificabile» (ha marca, modello, codice del produttore o del fornitore, sigla precisa) oppure «generico». Il programma li classifica da solo, senza IA (13.596 articoli in circa 2 secondi); si corregge a mano con un clic nell'elenco e la scelta manuale resta.

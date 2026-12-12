@@ -6,6 +6,11 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v365 — 12/12/2026 — Anteprima della ricerca in rete
+
+- lib/artweb.php: rotta `aw_anteprima` (classifica e restituisce `aw_prossimi`); `aw_cerca` accetta `articoloId` e salta gli articoli già cercati o segnati generici a mano; `aw_prossimi('codice')` esclude i generici manuali e arriva a 2000.
+- assets/app.js: «Mostra gli articoli», elenco con «Togli», «Avvia la ricerca su questi N».
+
 ### v364 — 12/12/2026 — Classe degli articoli, proposte, schede sul fornitore (schema 222)
 
 - lib/artweb.php: `aw_364` (tabelle `art_web_classe`, `art_web_proposte`; ENUM `allegati.tipo` + `artf_tecnica`, `artf_sicurezza`, `aw_doc`); `aw_marche` (impostazione `aw_marche_<az>`); `aw_classe_auto` e `aw_classifica`; `aw_prossimi('mov')` solo identificabili; prompt e verifiche di schede e codici fornitore; `aw_allegato_pdf`, `aw_proposta_applica`.

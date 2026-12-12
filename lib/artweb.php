@@ -88,14 +88,16 @@ function aw_movimentati(int $az, int $anno, int $n = 100): array
             SELECT articolo_id, SUM(n) n FROM (SELECT p.articolo_id, COUNT(*) n FROM forn_prezzi_project p WHERE p.data >= '$d1' AND p.data < '$d2' GROUP BY p.articolo_id
                 UNION ALL SELECT r.articolo_id, COUNT(*) FROM md_righe r JOIN md_teste h ON h.id = r.testa_id WHERE h.azienda_id = $az AND h.data >= '$d1' AND h.data < '$d2' AND h.stato <> 'annullato' AND r.articolo_id IS NOT NULL GROUP BY r.articolo_id) u
             GROUP BY articolo_id) x JOIN articoli a ON a.id = x.articolo_id LEFT JOIN articoli_tipi t ON t.id = a.tipo_id LEFT JOIN art_web_classe c ON c.articolo_id = a.id
-        WHERE a.azienda_id = $az AND a.attivo = 1 AND a.movimenta = 1 AND a.inventario = 1 AND COALESCE(t.codice, '') NOT IN ('SER', 'ALT') ORDER BY x.n DESC, a.codice LIMIT " . max(1, min(500, $n)))->fetchAll();
+        WHERE a.azienda_id = $az AND a.attivo = 1 AND a.movimenta = 1 AND a.inventario = 1 AND COALESCE(t.codice, '') NOT IN ('SER', 'ALT') ORDER BY x.n DESC, a.codice LIMIT " . max(1, min(5000, $n)))->fetchAll();
 }
 /** Prossimi articoli da cercare: con il codice nella descrizione (o tra i più movimentati dell'anno), attivi, mai cercati. */
 function aw_prossimi(int $az, int $n, string $gruppo = 'codice'): array
 {
-    if ($gruppo === 'mov') return array_slice(array_values(array_filter(aw_movimentati($az, (int)gmdate('Y'), 500), fn($x) => !(int)$x['cercato'] && $x['classe'] === 'identificabile')), 0, $n);
-    return db()->query("SELECT a.id, a.codice, a.descrizione FROM articoli a WHERE a.azienda_id = $az AND a.attivo = 1 AND a.descrizione LIKE '%COD%'
-        AND NOT EXISTS (SELECT 1 FROM art_web w WHERE w.articolo_id = a.id) ORDER BY a.id LIMIT " . max(1, min(50, $n)))->fetchAll();
+    if ($gruppo === 'mov') return array_slice(array_values(array_filter(aw_movimentati($az, (int)gmdate('Y'), 2000), fn($x) => !(int)$x['cercato'] && $x['classe'] === 'identificabile')), 0, $n);
+    // articoli con il codice del costruttore: esclusi quelli già cercati e quelli segnati a mano come generici
+    return db()->query("SELECT a.id, a.codice, a.descrizione, c.motivo cmotivo FROM articoli a LEFT JOIN art_web_classe c ON c.articolo_id = a.id WHERE a.azienda_id = $az AND a.attivo = 1 AND a.descrizione LIKE '%COD%'
+        AND NOT (COALESCE(c.fonte, '') = 'manuale' AND COALESCE(c.classe, '') = 'generico')
+        AND NOT EXISTS (SELECT 1 FROM art_web w WHERE w.articolo_id = a.id) ORDER BY a.id LIMIT " . max(1, min(2000, $n)))->fetchAll();
 }
 /** GET di una risorsa pubblica (pagina o foto), con limite di dimensione. */
 function aw_scarica(string $url, int $max): ?array
@@ -254,8 +256,18 @@ function aw_api(string $a): void
             $pdo->prepare("UPDATE art_web_proposte SET stato = 'scartata', deciso_il = UTC_TIMESTAMP(), deciso_da = ? WHERE id = ?")->execute([mb_substr($u['username'], 0, 60), $id]); json_out(['ok' => true]); }
         aw_proposta_applica($u, $az, $id, (string)($in['dest'] ?? 'articolo')); json_out(['ok' => true]);
     case 'aw_cerca':   // un articolo alla volta (il pulsante ripete fino al numero scelto)
-        $n = aw_prossimi($az, 1, (string)(input()['gruppo'] ?? 'codice')); if (!$n) json_out(['fine' => 1]);
+        $in = input(); $art = (int)($in['articoloId'] ?? 0);
+        if ($art) {   // v365: un articolo dell'elenco visto prima di avviare; saltato se nel frattempo è stato cercato o segnato generico
+            $a = $pdo->query("SELECT a.id, a.codice, a.descrizione FROM articoli a LEFT JOIN art_web_classe c ON c.articolo_id = a.id WHERE a.id = $art AND a.azienda_id = $az
+                AND NOT EXISTS (SELECT 1 FROM art_web w WHERE w.articolo_id = a.id) AND NOT (COALESCE(c.fonte, '') = 'manuale' AND COALESCE(c.classe, '') = 'generico')")->fetch();
+            if (!$a) json_out(['saltato' => 1]);
+            json_out(['articolo' => $a['codice'] . ' · ' . $a['descrizione']] + aw_cerca($u, $az, $art));
+        }
+        $n = aw_prossimi($az, 1, (string)($in['gruppo'] ?? 'codice')); if (!$n) json_out(['fine' => 1]);
         json_out(['articolo' => $n[0]['codice'] . ' · ' . $n[0]['descrizione']] + aw_cerca($u, $az, (int)$n[0]['id']));
+    case 'aw_anteprima':   // v365: gli articoli che la ricerca prenderebbe, in ordine, da guardare prima di avviare
+        aw_classifica($az); $in = input(); $L = aw_prossimi($az, max(1, min(2000, (int)($in['n'] ?? 100))), (string)($in['gruppo'] ?? 'mov'));
+        json_out(['articoli' => array_map(fn($x) => ['id' => (int)$x['id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'righe' => isset($x['righe']) ? (int)$x['righe'] : null, 'motivo' => (string)($x['cmotivo'] ?? '')], $L)]);
     }
     errore('Azione sconosciuta.');
 }
