@@ -2,6 +2,16 @@
 
 Per ogni rilascio, il resoconto inviato a Filippo che spiega cosa è stato fatto (il più recente in alto). I dettagli tecnici sono in [SVILUPPI.md](SVILUPPI.md), il piano della riorganizzazione del database in [RIORGANIZZAZIONE_DB.md](RIORGANIZZAZIONE_DB.md).
 
+## v364 — 12/12/2026 — Articoli da cercare, proposte e schede sul codice del fornitore
+
+- **Classe dell'articolo:** ogni articolo è «identificabile» (ha marca, modello, codice del produttore o del fornitore, sigla precisa) oppure «generico». Il programma li classifica da solo, senza IA (13.596 articoli in circa 2 secondi); si corregge a mano con un clic nell'elenco e la scelta manuale resta.
+- **Elenco dei più movimentati del 2026:** dal più al meno movimentato, con classe, motivo ed esito della ricerca. «Avvia» cerca solo gli identificabili non ancora cercati.
+- **Marche riconosciute:** elenco modificabile nel riquadro (di partenza le marche del portale Maurelli). Più marche ci sono, più articoli risultano identificabili.
+- **Cosa raccoglie la ricerca:** oltre a marca, codice e foto, i codici dei fornitori già in anagrafica, la scheda tecnica e la scheda di sicurezza (con la revisione). Il programma verifica che il link sia tra i risultati o nella pagina e che il file sia un PDF vero.
+- **Proposte:** nuova tabella nel riquadro. Per ogni proposta si sceglie dove allegarla (articolo o un suo codice fornitore), poi «Applica» o «Scarta». Solo la scheda tecnica di un risultato certo va da sola sull'articolo; la scheda di sicurezza è sempre una proposta.
+- **Schede sul codice del fornitore:** nell'articolo, sotto ogni fornitore, si allegano scheda tecnica e scheda di sicurezza di quel codice. Serve per gli articoli generici, dove ogni fornitore ha un prodotto diverso. Al ricevimento conta anche la scheda di sicurezza del fornitore. Una riga fornitore con schede non si può togliere.
+- Il salvataggio dell'articolo ora mantiene le righe fornitore (prima le riscriveva).
+
 ## v363 — 12/12/2026 — Ricerca in rete: i 100 articoli più movimentati del 2026
 
 - Nel riquadro «🌐 Ricerca in rete degli articoli» si sceglie il gruppo. Di partenza è «i 100 più movimentati nel 2026»; l'altro gruppo resta quello degli articoli con il codice del costruttore.

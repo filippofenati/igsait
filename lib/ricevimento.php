@@ -59,7 +59,7 @@ function ric_attivo(): bool { static $x = null; return $x ??= tabella_esiste('ma
 function ric_doc_richiesti(int $az, array $art): array
 {
     $art = array_values(array_unique(array_filter(array_map('intval', $art)))); if (!$art) return [];
-    $A = db()->query('SELECT a.id, a.codice, a.tipo_id, ' . (bar_attivo() ? 'a.tracciato' : '0 tracciato') . ", (SELECT COUNT(*) FROM allegati x WHERE x.tipo = 'art_sicurezza' AND x.ref_id = a.id) sds FROM articoli a WHERE a.id IN (" . implode(',', $art) . ')')->fetchAll();
+    $A = db()->query('SELECT a.id, a.codice, a.tipo_id, ' . (bar_attivo() ? 'a.tracciato' : '0 tracciato') . ", (SELECT COUNT(*) FROM allegati x WHERE (x.tipo = 'art_sicurezza' AND x.ref_id = a.id) OR (x.tipo = 'artf_sicurezza' AND x.ref_id IN (SELECT f.id FROM articoli_fornitori f WHERE f.articolo_id = a.id))) sds FROM articoli a WHERE a.id IN (" . implode(',', $art) . ')')->fetchAll();
     $o = [];
     foreach (db()->query("SELECT * FROM mag_doc_richiesti WHERE azienda_id = $az AND attivo = 1 ORDER BY id") as $g) {
         $c = array_column(array_filter($A, fn($a) => match ($g['ambito']) { 'tutti' => true, 'tipologia' => (int)$a['tipo_id'] === (int)$g['tipo_id'], 'tracciati' => (int)$a['tracciato'] === 1, 'sds' => (int)$a['sds'] > 0, default => false }), 'codice');

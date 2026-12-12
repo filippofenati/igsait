@@ -22,6 +22,54 @@ function aw_362(PDO $pdo, string $T): void
         CONSTRAINT fk_aw_az FOREIGN KEY (azienda_id) REFERENCES aziende(id), CONSTRAINT fk_aw_art FOREIGN KEY (articolo_id) REFERENCES articoli(id),
         CONSTRAINT fk_aw_ind FOREIGN KEY (indizio_id) REFERENCES art_indizi(id), CONSTRAINT ck_aw_esito CHECK (esito IN ('certo', 'probabile', 'non_trovato', 'errore'))) $T");
 }
+/* ===== v364 (schema 222): classe dell'articolo per la ricerca (identificabile | generico, automatica o corretta a mano), marche riconosciute (impostazione),
+ * proposte trovate in rete (codice del fornitore, scheda tecnica, scheda di sicurezza) da applicare all'articolo o al codice del fornitore. ===== */
+const AW_CLASSI = ['identificabile' => 'Da cercare in rete', 'generico' => 'Generico (non si cerca)'];
+function aw_364(PDO $pdo, string $T): void
+{
+    $pdo->exec("CREATE TABLE IF NOT EXISTS art_web_classe (articolo_id INT NOT NULL PRIMARY KEY, classe VARCHAR(14) NOT NULL, fonte VARCHAR(10) NOT NULL, motivo VARCHAR(255) NOT NULL DEFAULT '',
+        aggiornato DATETIME NOT NULL, aggiornato_da VARCHAR(60) NOT NULL DEFAULT '', CONSTRAINT fk_awc_art FOREIGN KEY (articolo_id) REFERENCES articoli(id) ON DELETE CASCADE,
+        CONSTRAINT ck_awc_classe CHECK (classe IN ('identificabile', 'generico')), CONSTRAINT ck_awc_fonte CHECK (fonte IN ('automatica', 'manuale'))) $T");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS art_web_proposte (id INT AUTO_INCREMENT PRIMARY KEY, web_id INT NOT NULL, tipo VARCHAR(18) NOT NULL, fornitore_id INT NULL, codice VARCHAR(80) NOT NULL DEFAULT '',
+        url VARCHAR(500) NOT NULL DEFAULT '', revisione VARCHAR(40) NOT NULL DEFAULT '', allegato_id INT NULL, stato VARCHAR(10) NOT NULL DEFAULT 'proposta', deciso_il DATETIME NULL, deciso_da VARCHAR(60) NOT NULL DEFAULT '',
+        KEY k_awp_web (web_id), KEY k_awp_stato (stato), CONSTRAINT fk_awp_web FOREIGN KEY (web_id) REFERENCES art_web(id), CONSTRAINT fk_awp_forn FOREIGN KEY (fornitore_id) REFERENCES fornitori(id),
+        CONSTRAINT fk_awp_all FOREIGN KEY (allegato_id) REFERENCES allegati(id) ON DELETE SET NULL, CONSTRAINT ck_awp_tipo CHECK (tipo IN ('codice_fornitore', 'scheda_tecnica', 'scheda_sicurezza')),
+        CONSTRAINT ck_awp_stato CHECK (stato IN ('proposta', 'applicata', 'scartata'))) $T");
+    $e = (string)$pdo->query("SELECT column_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'allegati' AND column_name = 'tipo'")->fetchColumn();
+    if ($e && str_starts_with($e, 'enum') && !str_contains($e, "'artf_tecnica'")) $pdo->exec('ALTER TABLE allegati MODIFY tipo ' . substr($e, 0, -1) . ",'artf_tecnica','artf_sicurezza','aw_doc') NOT NULL");
+}
+/** Marche riconosciute (Amministrazione o pagina degli indizi): impostazione aw_marche; di partenza le marche dei listini dei portali. */
+function aw_marche(int $az): array
+{
+    $m = json_decode(impostazione("aw_marche_$az", ''), true);
+    if (is_array($m)) return $m;
+    $o = []; foreach (db()->query("SELECT parametri FROM forn_portali WHERE azienda_id = $az")->fetchAll(PDO::FETCH_COLUMN) as $p) foreach ((json_decode((string)$p, true)['marche'] ?? []) as $x) $o[] = mb_strtoupper($x['nome']);
+    return array_values(array_unique($o));
+}
+/** Classe automatica: identificabile se c'è un codice del costruttore, un codice del fornitore o a barre, una marca riconosciuta o una sigla con lettere e cifre che non sia una misura. */
+function aw_classe_auto(array $a, array $marche, bool $codFornitore): array
+{
+    $d = mb_strtoupper($a['descrizione'] . ' ' . ($a['descrizione_estesa'] ?? ''));
+    if (aw_codici($d)) return ['identificabile', 'codice del costruttore nella descrizione'];
+    if ($codFornitore) return ['identificabile', 'codice del fornitore o a barre in anagrafica'];
+    foreach ($marche as $m) if ($m !== '' && preg_match('/\b' . preg_quote($m, '/') . '\b/u', $d)) return ['identificabile', "marca $m"];
+    foreach (preg_split('/[\s,;()]+/', $d) as $t) { $t = trim($t, '.-/'); if (strlen($t) < 5) continue;
+        if (preg_match('/^\d+([.,]\d+)?(X\d+([.,]\d+)?)+(MM|CM|M|KG|G|L|ML|V|W|AH)?$/', $t) || preg_match('/^(TG|CONF|SCT|PZ|ML|KG|MM|CM|AH)\d/', $t) || preg_match('/^M\d+(X\d+([.,]\d+)?)?$/', $t) || preg_match('/^\d+([.,]\d+)?(MM|CM|M|KG|G|L|ML|V|W|AH|BAR|PZ)$/', $t)) continue;   // misure, taglie, confezioni
+        if ((preg_match('/\d/', $t) && preg_match('/[A-Z]/', $t) && preg_match_all('/\d/', $t) >= 3) || preg_match('/^\d{6,}$/', $t)) return ['identificabile', "sigla $t"]; }
+    return ['generico', 'nessun codice, marca o sigla'];
+}
+/** Classifica gli articoli non ancora classificati (le correzioni a mano restano). */
+function aw_classifica(int $az, bool $tutti = false): int
+{
+    $pdo = db(); $M = aw_marche($az); $n = 0;
+    $CF = array_flip($pdo->query("SELECT DISTINCT f.articolo_id FROM articoli_fornitori f JOIN articoli a ON a.id = f.articolo_id WHERE a.azienda_id = $az AND f.codice <> ''
+        UNION SELECT articolo_id FROM articoli_codici WHERE azienda_id = $az")->fetchAll(PDO::FETCH_COLUMN));
+    $ins = $pdo->prepare("INSERT INTO art_web_classe (articolo_id, classe, fonte, motivo, aggiornato, aggiornato_da) VALUES (?, ?, 'automatica', ?, UTC_TIMESTAMP(), 'sistema')
+        ON DUPLICATE KEY UPDATE classe = IF(fonte = 'manuale', classe, VALUES(classe)), motivo = IF(fonte = 'manuale', motivo, VALUES(motivo)), aggiornato = IF(fonte = 'manuale', aggiornato, VALUES(aggiornato))");
+    foreach ($pdo->query("SELECT a.id, a.descrizione, a.descrizione_estesa FROM articoli a" . ($tutti ? '' : ' LEFT JOIN art_web_classe c ON c.articolo_id = a.id') . " WHERE a.azienda_id = $az AND a.attivo = 1" . ($tutti ? '' : ' AND c.articolo_id IS NULL'))->fetchAll() as $a) {
+        [$c, $m] = aw_classe_auto($a, $M, isset($CF[(int)$a['id']])); $ins->execute([(int)$a['id'], $c, $m]); $n++; }
+    return $n;
+}
 /** Codici del costruttore scritti nella descrizione (dopo «COD», almeno 5 caratteri e 3 cifre). */
 function aw_codici(string $d): array
 {
@@ -35,16 +83,17 @@ function aw_parole(string $s): array { $s = mb_strtoupper(preg_replace('/\bCOD(I
 function aw_movimentati(int $az, int $anno, int $n = 100): array
 {
     $d1 = "$anno-01-01"; $d2 = ($anno + 1) . '-01-01';
-    return db()->query("SELECT a.id, a.codice, a.descrizione, x.n righe, EXISTS (SELECT 1 FROM art_web w WHERE w.articolo_id = a.id) cercato FROM (
+    return db()->query("SELECT a.id, a.codice, a.descrizione, x.n righe, EXISTS (SELECT 1 FROM art_web w WHERE w.articolo_id = a.id) cercato, COALESCE(c.classe, '') classe, COALESCE(c.fonte, '') cfonte, COALESCE(c.motivo, '') cmotivo,
+        (SELECT w.esito FROM art_web w WHERE w.articolo_id = a.id ORDER BY w.id DESC LIMIT 1) esito, (SELECT w.creato FROM art_web w WHERE w.articolo_id = a.id ORDER BY w.id DESC LIMIT 1) quando FROM (
             SELECT articolo_id, SUM(n) n FROM (SELECT p.articolo_id, COUNT(*) n FROM forn_prezzi_project p WHERE p.data >= '$d1' AND p.data < '$d2' GROUP BY p.articolo_id
                 UNION ALL SELECT r.articolo_id, COUNT(*) FROM md_righe r JOIN md_teste h ON h.id = r.testa_id WHERE h.azienda_id = $az AND h.data >= '$d1' AND h.data < '$d2' AND h.stato <> 'annullato' AND r.articolo_id IS NOT NULL GROUP BY r.articolo_id) u
-            GROUP BY articolo_id) x JOIN articoli a ON a.id = x.articolo_id LEFT JOIN articoli_tipi t ON t.id = a.tipo_id
+            GROUP BY articolo_id) x JOIN articoli a ON a.id = x.articolo_id LEFT JOIN articoli_tipi t ON t.id = a.tipo_id LEFT JOIN art_web_classe c ON c.articolo_id = a.id
         WHERE a.azienda_id = $az AND a.attivo = 1 AND a.movimenta = 1 AND a.inventario = 1 AND COALESCE(t.codice, '') NOT IN ('SER', 'ALT') ORDER BY x.n DESC, a.codice LIMIT " . max(1, min(500, $n)))->fetchAll();
 }
 /** Prossimi articoli da cercare: con il codice nella descrizione (o tra i più movimentati dell'anno), attivi, mai cercati. */
 function aw_prossimi(int $az, int $n, string $gruppo = 'codice'): array
 {
-    if ($gruppo === 'mov') return array_slice(array_values(array_filter(aw_movimentati($az, (int)gmdate('Y')), fn($x) => !(int)$x['cercato'])), 0, $n);
+    if ($gruppo === 'mov') return array_slice(array_values(array_filter(aw_movimentati($az, (int)gmdate('Y'), 500), fn($x) => !(int)$x['cercato'] && $x['classe'] === 'identificabile')), 0, $n);
     return db()->query("SELECT a.id, a.codice, a.descrizione FROM articoli a WHERE a.azienda_id = $az AND a.attivo = 1 AND a.descrizione LIKE '%COD%'
         AND NOT EXISTS (SELECT 1 FROM art_web w WHERE w.articolo_id = a.id) ORDER BY a.id LIMIT " . max(1, min(50, $n)))->fetchAll();
 }
@@ -83,9 +132,13 @@ function aw_cerca(array $u, int $az, int $art): array
     $sys = "Sei un esperto di ricambi per mezzi pesanti, macchine operatrici e materiali da cantiere. Trova in rete la pagina del prodotto indicato dal codice del costruttore.
 Rispondi SOLO con un oggetto JSON: {\"trovato\": true|false, \"marca\": \"…\", \"codice\": \"codice del produttore esattamente come scritto nella pagina\", \"descrizione\": \"descrizione del prodotto nella pagina\",
 \"pagina\": \"indirizzo della pagina del prodotto (scheda del produttore o di un catalogo ricambi), presa dai risultati della ricerca\", \"foto\": \"indirizzo della foto del prodotto presente in quella pagina, o vuoto\",
-\"certezza\": \"certa\"|\"probabile\", \"motivo\": \"perché è quel prodotto, in una frase\"}.
+\"certezza\": \"certa\"|\"probabile\", \"motivo\": \"perché è quel prodotto, in una frase\",
+\"scheda_tecnica\": \"indirizzo del PDF della scheda tecnica del produttore, o vuoto\", \"scheda_sicurezza\": \"indirizzo del PDF della scheda di sicurezza, o vuoto\", \"revisione_sicurezza\": \"data o numero di revisione scritto sulla scheda di sicurezza, o vuoto\",
+\"fornitori\": [{\"nome\": \"nome ESATTO preso dall'elenco dei fornitori dato\", \"codice\": \"codice con cui quel fornitore vende il prodotto\", \"pagina\": \"pagina del fornitore con quel codice\"}]}.
+Nei fornitori metti solo quelli dell'elenco dato, solo se hai visto la loro pagina con il prodotto; altrimenti lista vuota.
 Certa solo se la pagina riporta lo stesso codice e un prodotto dello stesso tipo della descrizione. Se non trovi la pagina del prodotto, trovato=false. Non scrivere indirizzi che non hai visto nei risultati.";
-    $dati = "Articolo: {$a['descrizione']}\n" . ($cod ? 'Codice o codici del costruttore: ' . implode(', ', $cod) : 'Codice del costruttore: non indicato (cerca il prodotto dalla descrizione, con la marca o il modello se ci sono; certezza «certa» solo se la descrizione identifica un solo prodotto)');
+    $FO = $pdo->query("SELECT f.id, f.ragione_sociale FROM articoli_fornitori af JOIN fornitori f ON f.id = af.fornitore_id WHERE af.articolo_id = $art")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $dati = "Articolo: {$a['descrizione']}\nFornitori dell'articolo in anagrafica: " . ($FO ? implode('; ', $FO) : 'nessuno') . "\n" . ($cod ? 'Codice o codici del costruttore: ' . implode(', ', $cod) : 'Codice del costruttore: non indicato (cerca il prodotto dalla descrizione, con la marca o il modello se ci sono; certezza «certa» solo se la descrizione identifica un solo prodotto)');
     $r = ia_chiama($u, $az, 'art_web', 'art ' . $a['codice'], $sys, [['type' => 'text', 'text' => $dati]], true, 1500);
     $base = ['chiamata' => $r['uso']['id'], 'costo' => $r['uso']['costo']];
     $j = ia_json($r['testo']);
@@ -116,8 +169,57 @@ Certa solo se la pagina riporta lo stesso codice e un prodotto dello stesso tipo
         'nota' => mb_substr('Ricerca in rete: ' . ($x['marca'] ? $x['marca'] . ' ' : '') . $x['codice'] . ' · ' . $x['pagina'], 0, 255)], $tmp ? [[['tmp_name' => $tmp, 'size' => filesize($tmp), 'error' => 0], 'pezzo']] : [], 'ricerca in rete');
     if ($tmp) @unlink($tmp);
     $x['indizio'] = $iid;
-    if ($ok) { try { ind_valida($u, $az, $iid, $art, null); return $reg('certo', $x); } catch (Throwable $e) { $x['controlli'] .= '; non applicato: ' . $e->getMessage(); } }
-    return $reg('probabile', $x);
+    $esito = 'probabile';
+    if ($ok) { try { ind_valida($u, $az, $iid, $art, null); $esito = 'certo'; } catch (Throwable $e) { $x['controlli'] .= '; non applicato: ' . $e->getMessage(); } }
+    $r2 = $reg($esito, $x); $wid = (int)$pdo->lastInsertId();
+    // v364: schede e codici dei fornitori trovati (sempre controllati dal programma); la scheda tecnica si applica da sola solo se l'esito è certo
+    $fontiOk = fn(string $url) => $url !== '' && (in_array($url, $fonti, true) || ($html !== '' && (str_contains($html, $url) || (($pp = (string)parse_url($url, PHP_URL_PATH)) !== '' && strlen($pp) > 8 && str_contains($html, $pp)))));
+    $prop = $pdo->prepare('INSERT INTO art_web_proposte (web_id, tipo, fornitore_id, codice, url, revisione, allegato_id) VALUES (?, ?, ?, ?, ?, ?, ?)');
+    foreach (['scheda_tecnica' => trim((string)($j['scheda_tecnica'] ?? '')), 'scheda_sicurezza' => trim((string)($j['scheda_sicurezza'] ?? ''))] as $tp => $url) {
+        if ($url === '' || !$fontiOk($url)) continue;
+        $pdf = aw_scarica($url, 15 * 1024 * 1024); if (!$pdf || !str_starts_with($pdf['corpo'], '%PDF')) continue;
+        $aid = aw_allegato_pdf($az, $pdf['corpo'], ($tp === 'scheda_tecnica' ? 'Scheda tecnica' : 'Scheda di sicurezza') . ' - ' . ($x['marca'] ?: 'rete') . ' ' . $x['codice'] . '.pdf', $u['username']);
+        $prop->execute([$wid, $tp, null, $x['codice'], $url, $tp === 'scheda_sicurezza' ? mb_substr(trim((string)($j['revisione_sicurezza'] ?? '')), 0, 40) : '', $aid]);
+        $pid = (int)$pdo->lastInsertId(); $pdo->prepare('UPDATE allegati SET ref_id = ? WHERE id = ?')->execute([$pid, $aid]);
+        if ($tp === 'scheda_tecnica' && $esito === 'certo') aw_proposta_applica($u, $az, $pid, 'articolo');
+    }
+    foreach ((array)($j['fornitori'] ?? []) as $f) {
+        $fid = array_search(trim((string)($f['nome'] ?? '')), $FO, true); $c = trim((string)($f['codice'] ?? '')); $pg2 = trim((string)($f['pagina'] ?? ''));
+        if (!$fid || $c === '' || !in_array($pg2, $fonti, true)) continue;
+        $h2 = aw_scarica($pg2, 3 * 1024 * 1024); if (!$h2 || !str_contains(aw_norm(strip_tags($h2['corpo'])), aw_norm($c))) continue;
+        $prop->execute([$wid, 'codice_fornitore', (int)$fid, mb_substr($c, 0, 80), $pg2, '', null]);
+    }
+    return $r2;
+}
+/** PDF scaricato come allegato in attesa (tipo aw_doc, legato alla proposta). */
+function aw_allegato_pdf(int $az, string $corpo, string $nome, string $chi): int
+{
+    $file = gmdate('Y') . '/' . bin2hex(random_bytes(16)) . '.dat'; @mkdir(cartella_allegati() . '/' . gmdate('Y'), 0775, true);
+    if (file_put_contents(allegato_file($file), $corpo) === false) errore('File non salvato.', 500);
+    db()->prepare("INSERT INTO allegati (tipo, ref_id, nome, file, mime, dimensione, caricato_da, ordine, azienda_id, divisione_id) VALUES ('aw_doc', 0, ?, ?, 'application/pdf', ?, ?, 0, ?, NULL)")
+        ->execute([mb_substr(preg_replace('/[^\w .()-]/u', '_', $nome), 0, 200), $file, strlen($corpo), mb_substr($chi, 0, 60), $az]);
+    return (int)db()->lastInsertId();
+}
+/** Applica una proposta: codice del fornitore sulla sua riga; scheda all'articolo («articolo») o al codice di un fornitore («fornitore:<id della riga articoli_fornitori>»). */
+function aw_proposta_applica(array $u, int $az, int $id, string $dest): void
+{
+    $pdo = db(); $p = $pdo->query("SELECT p.*, w.articolo_id, w.marca FROM art_web_proposte p JOIN art_web w ON w.id = p.web_id WHERE p.id = $id AND w.azienda_id = $az")->fetch();
+    if (!$p) errore('Proposta non trovata.', 404); if ($p['stato'] !== 'proposta') errore('La proposta è già stata decisa.');
+    $art = (int)$p['articolo_id'];
+    if ($p['tipo'] === 'codice_fornitore') {
+        $q = $pdo->prepare("SELECT articolo_id FROM articoli_fornitori WHERE fornitore_id = ? AND UPPER(codice) = UPPER(?) AND articolo_id <> ?"); $q->execute([$p['fornitore_id'], $p['codice'], $art]);
+        if ($q->fetchColumn()) errore('Questo codice del fornitore è già su un altro articolo.');
+        $pdo->prepare("INSERT INTO articoli_fornitori (articolo_id, fornitore_id, codice, descrizione, preferito, note) VALUES (?, ?, ?, '', 0, 'ricerca in rete') ON DUPLICATE KEY UPDATE codice = VALUES(codice)")->execute([$art, $p['fornitore_id'], $p['codice']]);
+    } else {
+        if (!$p['allegato_id']) errore('Il file della scheda non c\'è più.');
+        $suf = $p['tipo'] === 'scheda_tecnica' ? 'tecnica' : 'sicurezza';
+        if ($dest === 'articolo') { $tp = "art_$suf"; $ref = $art; }
+        elseif (preg_match('/^fornitore:(\d+)$/', $dest, $m) && (int)$pdo->query("SELECT articolo_id FROM articoli_fornitori WHERE id = " . (int)$m[1])->fetchColumn() === $art) { $tp = "artf_$suf"; $ref = (int)$m[1]; }
+        else errore('Scegli dove mettere la scheda: all\'articolo o al codice di un suo fornitore.');
+        $pdo->prepare('UPDATE allegati SET tipo = ?, ref_id = ?, descrizione = ? WHERE id = ? AND tipo = \'aw_doc\'')->execute([$tp, $ref, mb_substr('Dalla rete: ' . $p['url'] . ($p['revisione'] ? ' · revisione ' . $p['revisione'] : ''), 0, 255), $p['allegato_id']]);
+    }
+    $pdo->prepare("UPDATE art_web_proposte SET stato = 'applicata', deciso_il = UTC_TIMESTAMP(), deciso_da = ? WHERE id = ?")->execute([mb_substr($u['username'], 0, 60), $id]);
+    registra('aw_proposta', "proposta $id ({$p['tipo']}) → $dest");
 }
 function aw_api(string $a): void
 {
@@ -125,14 +227,32 @@ function aw_api(string $a): void
     $u = richiedi(); if (!puo($u, 'art_indizi', 'M')) errore('Serve l\'accesso agli indizi sugli articoli (Modifica).', 403);
     switch ($a) {
     case 'aw_dati':
+        if (tabella_esiste('art_web_classe')) aw_classifica($az);   // solo gli articoli non ancora classificati
         $S = $pdo->query("SELECT esito, COUNT(*) n, COALESCE(SUM(costo), 0) c FROM art_web WHERE azienda_id = $az GROUP BY esito")->fetchAll();
         json_out(['riepilogo' => array_map(fn($s) => ['esito' => $s['esito'], 'n' => (int)$s['n'], 'costo' => round((float)$s['c'], 2)], $S), 'esiti' => AW_ESITI,
-            'mov' => array_map(fn($m) => ['codice' => $m['codice'], 'descrizione' => $m['descrizione'], 'righe' => (int)$m['righe'], 'cercato' => (int)$m['cercato']], aw_movimentati($az, (int)gmdate('Y'))), 'anno' => (int)gmdate('Y'),
+            'mov' => array_map(fn($m) => ['id' => (int)$m['id'], 'codice' => $m['codice'], 'descrizione' => $m['descrizione'], 'righe' => (int)$m['righe'], 'cercato' => (int)$m['cercato'], 'classe' => $m['classe'], 'fonte' => $m['cfonte'],
+                'motivo' => $m['cmotivo'], 'esito' => $m['esito'], 'quando' => $m['quando']], aw_movimentati($az, (int)gmdate('Y'), 300)), 'anno' => (int)gmdate('Y'), 'marche' => aw_marche($az),
+            'proposte' => array_map(function ($p) use ($pdo) { $F = array_map(fn($f) => ['id' => (int)$f['id'], 'nome' => $f['ragione_sociale'] . ($f['codice'] ? ' (' . $f['codice'] . ')' : '')], $pdo->query("SELECT af.id, af.codice, f.ragione_sociale FROM articoli_fornitori af JOIN fornitori f ON f.id = af.fornitore_id WHERE af.articolo_id = {$p['articolo_id']}")->fetchAll());
+                return ['id' => (int)$p['id'], 'tipo' => $p['tipo'], 'articolo' => $p['ac'] . ' · ' . $p['ad'], 'fornitore' => (string)$p['fn'], 'codice' => $p['codice'], 'url' => $p['url'], 'revisione' => $p['revisione'], 'allegato' => $p['allegato_id'] ? (int)$p['allegato_id'] : null, 'fornitori' => $F]; },
+                $pdo->query("SELECT p.*, w.articolo_id, a.codice ac, a.descrizione ad, f.ragione_sociale fn FROM art_web_proposte p JOIN art_web w ON w.id = p.web_id JOIN articoli a ON a.id = w.articolo_id LEFT JOIN fornitori f ON f.id = p.fornitore_id WHERE w.azienda_id = $az AND p.stato = 'proposta' ORDER BY p.id")->fetchAll()),
             'daCercare' => (int)$pdo->query("SELECT COUNT(*) FROM articoli a WHERE a.azienda_id = $az AND a.attivo = 1 AND a.descrizione LIKE '%COD%' AND NOT EXISTS (SELECT 1 FROM art_web w WHERE w.articolo_id = a.id)")->fetchColumn(),
             'ultimi' => array_map(fn($w) => ['id' => (int)$w['id'], 'articolo' => $w['ac'] . ' · ' . $w['ad'], 'esito' => $w['esito'], 'marca' => $w['marca'], 'codice' => $w['codice'], 'pagina' => $w['pagina_url'], 'controlli' => $w['controlli'],
                 'motivo' => $w['motivo'], 'costo' => $w['costo'] !== null ? (float)$w['costo'] : null, 'foto' => $w['fid'] ? (int)$w['fid'] : null, 'quando' => $w['creato']],
                 $pdo->query("SELECT w.*, a.codice ac, a.descrizione ad, (SELECT al.id FROM allegati al WHERE al.tipo = 'art_indizio' AND al.ref_id = w.indizio_id LIMIT 1) fid FROM art_web w JOIN articoli a ON a.id = w.articolo_id WHERE w.azienda_id = $az ORDER BY w.id DESC LIMIT 200")->fetchAll()),
             'attivo' => ia_attivo('art_web') ? 1 : 0]);
+    case 'aw_classe':   // correzione a mano della classe (da cercare | generico)
+        $in = input(); $art = (int)($in['articoloId'] ?? 0); della_azienda('articoli', $art, 'Articolo'); $c = (string)($in['classe'] ?? ''); if (!isset(AW_CLASSI[$c])) errore('Classe non valida.');
+        $pdo->prepare("INSERT INTO art_web_classe (articolo_id, classe, fonte, motivo, aggiornato, aggiornato_da) VALUES (?, ?, 'manuale', 'scelta a mano', UTC_TIMESTAMP(), ?) ON DUPLICATE KEY UPDATE classe = VALUES(classe), fonte = 'manuale', motivo = VALUES(motivo), aggiornato = VALUES(aggiornato), aggiornato_da = VALUES(aggiornato_da)")
+            ->execute([$art, $c, mb_substr($u['username'], 0, 60)]); json_out(['ok' => true]);
+    case 'aw_marche':   // elenco delle marche riconosciute, poi nuova classificazione automatica (le correzioni a mano restano)
+        $M = array_values(array_unique(array_filter(array_map(fn($x) => mb_strtoupper(trim($x)), preg_split('/[\n,;]+/', (string)(input()['marche'] ?? ''))), fn($x) => mb_strlen($x) >= 2 && mb_strlen($x) <= 40)));
+        $pdo->prepare("INSERT INTO impostazioni (chiave, valore) VALUES (?, ?) ON DUPLICATE KEY UPDATE valore = VALUES(valore)")->execute(["aw_marche_$az", json_encode($M, JSON_UNESCAPED_UNICODE)]);
+        json_out(['ok' => true, 'classificati' => aw_classifica($az, true)]);
+    case 'aw_proposta':
+        $in = input(); $id = (int)($in['id'] ?? 0);
+        if (($in['azione'] ?? '') === 'scarta') { $p = $pdo->query("SELECT p.allegato_id FROM art_web_proposte p JOIN art_web w ON w.id = p.web_id WHERE p.id = $id AND w.azienda_id = $az AND p.stato = 'proposta'")->fetch() ?: errore('Proposta non trovata.', 404);
+            $pdo->prepare("UPDATE art_web_proposte SET stato = 'scartata', deciso_il = UTC_TIMESTAMP(), deciso_da = ? WHERE id = ?")->execute([mb_substr($u['username'], 0, 60), $id]); json_out(['ok' => true]); }
+        aw_proposta_applica($u, $az, $id, (string)($in['dest'] ?? 'articolo')); json_out(['ok' => true]);
     case 'aw_cerca':   // un articolo alla volta (il pulsante ripete fino al numero scelto)
         $n = aw_prossimi($az, 1, (string)(input()['gruppo'] ?? 'codice')); if (!$n) json_out(['fine' => 1]);
         json_out(['articolo' => $n[0]['codice'] . ' · ' . $n[0]['descrizione']] + aw_cerca($u, $az, (int)$n[0]['id']));

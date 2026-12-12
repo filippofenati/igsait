@@ -6,6 +6,13 @@ Questo file racconta come è cresciuto il programma. Ogni versione rilasciata è
 
 ## Versioni recenti in dettaglio
 
+### v364 — 12/12/2026 — Classe degli articoli, proposte, schede sul fornitore (schema 222)
+
+- lib/artweb.php: `aw_364` (tabelle `art_web_classe`, `art_web_proposte`; ENUM `allegati.tipo` + `artf_tecnica`, `artf_sicurezza`, `aw_doc`); `aw_marche` (impostazione `aw_marche_<az>`); `aw_classe_auto` e `aw_classifica`; `aw_prossimi('mov')` solo identificabili; prompt e verifiche di schede e codici fornitore; `aw_allegato_pdf`, `aw_proposta_applica`.
+- api.php: rotte `aw_classe`, `aw_marche`, `aw_proposta`, documento `aw_doc`; `art_salva` aggiorna `articoli_fornitori` mantenendo gli id e rifiuta di togliere righe con schede; permessi degli allegati `artf_*`; cancellazione dell'articolo con le schede dei fornitori.
+- lib/core.php: `ACQ_ALLEGATI` e `STR_ALLEGATI`; schema 222. lib/riorganizza.php: migrazione e mappa azienda dei nuovi tipi. lib/ricevimento.php: scheda di sicurezza anche dal fornitore. lib/integrita.php: usi dell'articolo.
+- assets/app.js: proposte, classe a mano, marche, schede per fornitore nell'editor dell'articolo.
+
 ### v363 — 12/12/2026 — Ricerca in rete sui più movimentati
 
 - lib/artweb.php:

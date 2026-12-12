@@ -7256,7 +7256,7 @@ case 'man_stato': case 'man_dati': case 'man_avvia': case 'man_chiudi':   // v34
     man_api($a); break;
 case 'off_odl_dati': case 'off_odl_elenco': case 'off_odl': case 'off_odl_salva': case 'off_odl_stato': case 'off_int': case 'off_int_salva': case 'off_int_elimina': case 'off_anomalie': case 'off_ricambi': case 'off_anag': case 'off_anag_salva': case 'off_odl_rda': case 'off_pass_salva': case 'off_pass_annulla': case 'off_ricambi_esterna': case 'off_manut': case 'off_soll_salva':   // v353 (v356: off_odl_rda)
     off_api2($a); break;
-case 'aw_dati': case 'aw_cerca':   // v362: ricerca in rete degli articoli
+case 'aw_dati': case 'aw_cerca': case 'aw_classe': case 'aw_marche': case 'aw_proposta':   // v362: ricerca in rete degli articoli
     aw_api($a); break;
 case 'por_dati': case 'por_salva': case 'por_prova': case 'por_listino': case 'por_file': case 'por_cerca': case 'por_prezzo': case 'por_proposte': case 'por_abbina': case 'por_rda':   // v359: portali dei fornitori
     por_api($a); break;
@@ -8420,7 +8420,7 @@ case 'anag_dati':
         'nAllegati' => (int)$f['n_all'], 'nArticoli' => (int)$f['n_art'], 'contatti' => $cont[(int)$f['id']] ?? [], 'divisioni' => $DIVF[(int)$f['id']] ?? [], 'amm' => $AMMF[(int)$f['id']] ?? null];
     $af = [];
     $st = db()->prepare('SELECT x.* FROM articoli_fornitori x JOIN articoli a ON a.id = x.articolo_id WHERE a.azienda_id = ? ORDER BY x.preferito DESC, x.id'); $st->execute([$az]);
-    foreach ($st as $x) $af[(int)$x['articolo_id']][] = ['fornitoreId' => (int)$x['fornitore_id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'preferito' => (int)$x['preferito'], 'note' => $x['note']];
+    foreach ($st as $x) $af[(int)$x['articolo_id']][] = ['id' => (int)$x['id'], 'fornitoreId' => (int)$x['fornitore_id'], 'codice' => $x['codice'], 'descrizione' => $x['descrizione'], 'preferito' => (int)$x['preferito'], 'note' => $x['note']];
     // prezzi (solo consultazione): listini dei fornitori in vigore oggi e ultimo prezzo d'acquisto da Project
     $PZ = []; $UA = [];
     if ($prezzi) {
@@ -8522,9 +8522,14 @@ case 'art_salva':
         $pdo->prepare('UPDATE articoli_divisioni SET an_vds_id = ? WHERE articolo_id = ? AND divisione_id = ?')->execute([$v, $id, $adiv]); }
     if ($BAR === []) $pdo->prepare('DELETE FROM articoli_barriera WHERE articolo_id = ?')->execute([$id]);   // v301: caratteristiche della barriera
     elseif ($BAR) $pdo->prepare('INSERT INTO articoli_barriera (articolo_id, ' . implode(', ', array_keys($BAR)) . ') VALUES (?' . str_repeat(', ?', count($BAR)) . ') ON DUPLICATE KEY UPDATE ' . implode(', ', array_map(fn($k) => "$k = VALUES($k)", array_keys($BAR))))->execute(array_merge([$id], array_values($BAR)));
-    $pdo->prepare('DELETE FROM articoli_fornitori WHERE articolo_id = ?')->execute([$id]);
+    // v364: le righe restano le stesse (le schede tecniche e di sicurezza del codice del fornitore sono legate alla riga); si toglie solo una riga senza schede
+    $esist = []; foreach ($pdo->query("SELECT id, fornitore_id FROM articoli_fornitori WHERE articolo_id = $id") as $x) $esist[(int)$x['fornitore_id']] = (int)$x['id'];
+    foreach (array_diff_key($esist, $F) as $fid => $afid) {
+        if ($pdo->query("SELECT 1 FROM allegati WHERE tipo IN ('artf_tecnica', 'artf_sicurezza') AND ref_id = $afid LIMIT 1")->fetchColumn()) { $pdo->rollBack(); errore('Il fornitore ' . (string)$pdo->query("SELECT ragione_sociale FROM fornitori WHERE id = $fid")->fetchColumn() . ' ha schede tecniche o di sicurezza sul suo codice: toglile prima di togliere il fornitore.'); }
+        $pdo->exec("DELETE FROM articoli_fornitori WHERE id = $afid"); }
     $ins = $pdo->prepare('INSERT INTO articoli_fornitori (articolo_id, fornitore_id, codice, descrizione, preferito, note) VALUES (?, ?, ?, ?, ?, ?)');
-    foreach ($F as $fid => $x) $ins->execute([$id, $fid, $x['codice'], $x['descrizione'], $x['preferito'], $x['note']]);
+    $upd = $pdo->prepare('UPDATE articoli_fornitori SET codice = ?, descrizione = ?, preferito = ?, note = ? WHERE id = ?');
+    foreach ($F as $fid => $x) { if (isset($esist[$fid])) $upd->execute([$x['codice'], $x['descrizione'], $x['preferito'], $x['note'], $esist[$fid]]); else $ins->execute([$id, $fid, $x['codice'], $x['descrizione'], $x['preferito'], $x['note']]); }
     $pdo->commit();
     registra('articolo_salva', $c['codice']);
     if (empty($in['id'])) { if (!empty($in['foto'])) ind_foto_articolo(AZ(), $id, (string)$in['foto'], $u['username']);   // v336: foto di riferimento dell'articolo nuovo
@@ -8539,6 +8544,7 @@ case 'art_elimina':
     della_azienda('articoli', $id, 'Articolo');
     verifica_eliminabile('articoli', $id, 'l\'articolo', 'disattivalo invece di eliminarlo');
     elimina_allegati('art_tecnica', $id); elimina_allegati('art_sicurezza', $id);
+    foreach (db()->query("SELECT id FROM articoli_fornitori WHERE articolo_id = $id")->fetchAll(PDO::FETCH_COLUMN) as $afid) { elimina_allegati('artf_tecnica', (int)$afid); elimina_allegati('artf_sicurezza', (int)$afid); }   // v364
     db()->prepare('DELETE FROM articoli WHERE id = ?')->execute([$id]);
     registra('articolo_elimina', "articolo $id");
     json_out(['ok' => true]);
@@ -10910,6 +10916,7 @@ function allegato_extra_liv(array $u, string $tipo, int $ref): ?string
         if ($tipo === 'mz_modello') { della_azienda('mezzi_modelli', $ref, 'Modello'); return permesso($u, 'str_mezzi_doc'); }
         if ($tipo === 'str_mezzo') { della_azienda('mezzi', $ref, 'Mezzo'); return puo($u, 'str_anagrafiche') ? permesso($u, 'str_anagrafiche') : (puo($u, 'str_programma') ? 'L' : 'N'); }
         if ($tipo === 'soa_att') { della_azienda('soa_attestazioni', $ref, 'Attestazione'); return permesso($u, 'str_contratti'); }   // v276: file dell'attestazione SOA
+        if ($tipo === 'aw_doc') { if (!db()->query("SELECT 1 FROM art_web_proposte p JOIN art_web w ON w.id = p.web_id WHERE p.id = $ref AND w.azienda_id = " . AZ())->fetchColumn()) errore('Documento non trovato.', 404); return puo($u, 'art_indizi') ? 'L' : 'N'; }   // v364: scheda trovata in rete, in attesa
         if ($tipo === 'off_pass' || $tipo === 'off_firma') {   // v357: foto e firma di consegna e ritiro: si vedono con l'officina, non si cambiano a mano (il documento si annulla)
             $o = db()->query('SELECT p.odl_id FROM off_passaggi p JOIN md_teste h ON h.id = p.testa_id WHERE p.id = ' . $ref . ' AND h.azienda_id = ' . AZ())->fetch(); if (!$o) errore('Documento non trovato.', 404);
             off_area_ok($u, off_odl_leggi((int)$o['odl_id'])); return puo($u, 'str_officina') ? 'L' : 'N'; }
@@ -10919,7 +10926,8 @@ function allegato_extra_liv(array $u, string $tipo, int $ref): ?string
     }
     if (isset(ACQ_ALLEGATI[$tipo])) {
         if (!divisione_corrente()) return 'N';
-        della_azienda($tipo === 'str_fornitore' ? 'fornitori' : 'articoli', $ref, 'Elemento');
+        if ($tipo === 'artf_tecnica' || $tipo === 'artf_sicurezza') { $a = (int)db()->query("SELECT articolo_id FROM articoli_fornitori WHERE id = $ref")->fetchColumn(); if (!$a) errore('Codice del fornitore non trovato.', 404); della_azienda('articoli', $a, 'Elemento'); }   // v364: schede del codice del fornitore
+        else della_azienda($tipo === 'str_fornitore' ? 'fornitori' : 'articoli', $ref, 'Elemento');
         return permesso($u, acq_funzione());
     }
     if ($tipo === 'rda') {

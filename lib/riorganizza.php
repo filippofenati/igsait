@@ -249,7 +249,8 @@ function migra_dopo_72(PDO $pdo, string $T, int $v): void
     if ($v < 218) off_358($pdo, $T);
     if ($v < 219) por_359($pdo, $T);
     if ($v < 220) por_361($pdo, $T);
-    if ($v < 221) aw_362($pdo, $T);   // v362: ricerca in rete degli articoli (art_web)   // v361: indirizzo della foto letto dal portale (forn_portale_prezzi.foto_url)   // v359: portali dei fornitori (forn_portali, forn_catalogo, forn_portale_prezzi, forn_prezzi_portale, forn_portali_chiamate), Maurelli   // v358: mezzi in manutenzione (posizione, ritiro) e solleciti a livelli (off_solleciti, off_sollecito_ruoli, off_solleciti_invii)   // v357: consegna, ritiro e collaudo dell'officina esterna (documento CRM, foto guidate, dotazioni, firma, posizione), app per l'autista   // v356: officina esterna (RdA collegata all'ordine di lavoro, righe di lavorazione, ore offerte, flusso «Officina esterna»)
+    if ($v < 221) aw_362($pdo, $T);
+    if ($v < 222) aw_364($pdo, $T);   // v364: classe degli articoli per la ricerca, proposte dalla rete, schede sul codice del fornitore   // v362: ricerca in rete degli articoli (art_web)   // v361: indirizzo della foto letto dal portale (forn_portale_prezzi.foto_url)   // v359: portali dei fornitori (forn_portali, forn_catalogo, forn_portale_prezzi, forn_prezzi_portale, forn_portali_chiamate), Maurelli   // v358: mezzi in manutenzione (posizione, ritiro) e solleciti a livelli (off_solleciti, off_sollecito_ruoli, off_solleciti_invii)   // v357: consegna, ritiro e collaudo dell'officina esterna (documento CRM, foto guidate, dotazioni, firma, posizione), app per l'autista   // v356: officina esterna (RdA collegata all'ordine di lavoro, righe di lavorazione, ore offerte, flusso «Officina esterna»)
     if ($v < 185) bar_tabelle($pdo, $T);   // v301: barriere e codici punzonati
     if ($v < 184) viste_tabelle($pdo, $T);   // v300: viste personalizzate
     if ($v < 183) sgv_tabelle($pdo, $T);   // v299: voci di sicurezza degli schemi per listino
@@ -599,6 +600,8 @@ const ALL_PROPRIETARI = [
     'str_cantiere' => ['SELECT o.azienda_id FROM cantieri o WHERE o.id = x.ref_id', 'col', 'SELECT o.divisione_id FROM cantieri o WHERE o.id = x.ref_id'],
     'str_fornitore' => ['SELECT o.azienda_id FROM fornitori o WHERE o.id = x.ref_id', null], 'art_tecnica' => ['SELECT o.azienda_id FROM articoli o WHERE o.id = x.ref_id', null],
     'art_sicurezza' => ['SELECT o.azienda_id FROM articoli o WHERE o.id = x.ref_id', null],
+    'aw_doc' => ['SELECT w.azienda_id FROM art_web_proposte p JOIN art_web w ON w.id = p.web_id WHERE p.id = x.ref_id', null],
+    'artf_tecnica' => ['SELECT o.azienda_id FROM articoli_fornitori f JOIN articoli o ON o.id = f.articolo_id WHERE f.id = x.ref_id', null], 'artf_sicurezza' => ['SELECT o.azienda_id FROM articoli_fornitori f JOIN articoli o ON o.id = f.articolo_id WHERE f.id = x.ref_id', null],
     'rda' => ['SELECT o.azienda_id FROM rda o WHERE o.id = x.ref_id', 'col', 'SELECT o.divisione_id FROM rda o WHERE o.id = x.ref_id'],
     'str_hr_rich' => ['SELECT o.azienda_id FROM str_hr_richieste o WHERE o.id = x.ref_id', 'strade'], 'str_hr_modello' => ['SELECT o.azienda_id FROM str_hr_modelli o WHERE o.id = x.ref_id', 'strade'],
     'str_hr_lettera' => ['SELECT o.azienda_id FROM str_hr_lettere o WHERE o.id = x.ref_id', 'strade'],

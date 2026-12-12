@@ -91,6 +91,7 @@ const USI_RECORD = [
     'articoli' => [
         ['md_righe', 'articolo_id = ?', 'riga di documento di magazzino o acquisto (RdA comprese)', 'righe di documenti di magazzino o acquisto (RdA comprese)'],
         ['str_movimenti', 'articolo_id = ?', 'movimento di magazzino', 'movimenti di magazzino'],
+        ['art_web', 'articolo_id = ?', 'ricerca in rete', 'ricerche in rete'], ['forn_prezzi_portale', 'articolo_id = ?', 'prezzo dal portale del fornitore', 'prezzi dal portale del fornitore'],   // v364
         ['v_str_prest_righe', 'articolo_id = ?', 'riga di documento prestazione (Strade)', 'righe di documenti prestazione (Strade)'],
         ['budget_mat', 'articolo_id = ?', 'riga di budget materiali', 'righe di budget materiali'],
         ['listino_righe', 'articolo_id = ?', 'riga di listino', 'righe di listino'],

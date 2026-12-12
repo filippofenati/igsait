@@ -10,9 +10,9 @@ const RUOLI_PREVISTO = ['admin', 'direttore', 'gestore'];          // possono mo
 const REGOLE = ['Previsto', 'No previsto', 'Recupero giorno precedente', 'Recupero giorno successivo'];
 const TIPOLOGIE = ['ordinario', 'extra', 'periodico', 'generale'];
 const STATI = ['da_inserire', 'inserito', 'controllato'];
-const SCHEMA_VERSIONE = 221;
+const SCHEMA_VERSIONE = 222;
 /** Versione delle pagine (deve coincidere con ?v= di app.js in index.html): le pagine più vecchie aperte nei browser si ricaricano da sole. */
-const VERSIONE_WEB = 'v363';
+const VERSIONE_WEB = 'v364';
 const ORE_MESE_DA_28 = 365.25 / 12 / 28;   // ore medie del mese = ore del mese teorico di 28 giorni × 1,087
 const MAGG_PARZIALE_BASE = 15;   // % aggiunta alla quota parte dei mesi non pieni (costi non frazionabili)
 const VERSIONE_APP = '31';   // numero della versione installata (visibile nel menu utente)
@@ -443,10 +443,10 @@ const PERMESSI_DEFAULT_STRADE = [
 function funzioni_div(string $codice): array { return $codice === 'strade' ? FUNZIONI_STRADE : ($codice === 'facility' ? FUNZIONI : []); }
 /** Clienti usati in Facility Management (alias c): segnati per Facility o con cantieri Facility. */
 const CLI_FACILITY = "(EXISTS (SELECT 1 FROM clienti_divisioni xcd JOIN divisioni xdd ON xdd.id = xcd.divisione_id WHERE xcd.cliente_id = c.id AND xdd.codice = 'facility') OR EXISTS (SELECT 1 FROM v_cantieri_facility kx WHERE kx.cliente_id = c.id))";
-const STR_ALLEGATI = ['mag_arrivo' => 'str_magazzino', 'mag_lotto' => 'str_magazzino', 'soa_att' => 'str_contratti', 'str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni', 'str_dipdoc' => 'str_personale', 'str_ccnl' => 'str_personale', 'str_hr_rich' => 'str_selezione', 'str_hr_modello' => 'str_hr', 'str_hr_firma' => 'str_hr_autorizza', 'str_hr_lettera' => 'str_hr', 'str_prog' => 'str_programma', 'str_anomalia' => 'str_anomalie', 'sol_controllo' => 'str_sollevamento', 'vs_visita' => 'str_visite', 'vs_foto' => 'str_visite', 'vs_firma' => 'str_visite', 'off_pass' => 'str_officina', 'off_firma' => 'str_officina', 'cd_richiesta' => 'str_disciplinari', 'cd_pratica' => 'str_disciplinari', 'sol_doc' => 'str_sollevamento', 'str_mezzo' => 'str_anagrafiche', 'str_mezzodoc' => 'str_mezzi_doc', 'str_segn' => 'str_segnaletica', 'str_segn_img' => 'str_segnaletica', 'mz_modello' => 'str_mezzi_doc'];   // allegati della divisione stradale => funzione
+const STR_ALLEGATI = ['mag_arrivo' => 'str_magazzino', 'mag_lotto' => 'str_magazzino', 'soa_att' => 'str_contratti', 'str_aq' => 'str_contratti', 'str_att' => 'str_contratti', 'str_odl' => 'str_contratti', 'str_cantiere' => 'str_cantieri', 'str_prest' => 'str_prestazioni', 'str_dipdoc' => 'str_personale', 'str_ccnl' => 'str_personale', 'str_hr_rich' => 'str_selezione', 'str_hr_modello' => 'str_hr', 'str_hr_firma' => 'str_hr_autorizza', 'str_hr_lettera' => 'str_hr', 'str_prog' => 'str_programma', 'str_anomalia' => 'str_anomalie', 'sol_controllo' => 'str_sollevamento', 'vs_visita' => 'str_visite', 'vs_foto' => 'str_visite', 'vs_firma' => 'str_visite', 'off_pass' => 'str_officina', 'off_firma' => 'str_officina', 'aw_doc' => 'art_indizi', 'cd_richiesta' => 'str_disciplinari', 'cd_pratica' => 'str_disciplinari', 'sol_doc' => 'str_sollevamento', 'str_mezzo' => 'str_anagrafiche', 'str_mezzodoc' => 'str_mezzi_doc', 'str_segn' => 'str_segnaletica', 'str_segn_img' => 'str_segnaletica', 'mz_modello' => 'str_mezzi_doc'];   // allegati della divisione stradale => funzione
 /** Accordi quadro, attuativi e ODL: tre tabelle separate, collegate al cantiere con tre campi (aq_id, att_id, odl_id). */
 const STR_TABELLE = ['aq' => 'str_accordi_quadro', 'att' => 'str_attuativi', 'odl' => 'str_odl'];
-const ACQ_ALLEGATI = ['str_fornitore' => 'fornitori', 'art_tecnica' => 'articoli', 'art_sicurezza' => 'articoli'];   // documenti di fornitori e articoli (tutte le divisioni)
+const ACQ_ALLEGATI = ['str_fornitore' => 'fornitori', 'art_tecnica' => 'articoli', 'art_sicurezza' => 'articoli', 'artf_tecnica' => 'articoli_fornitori', 'artf_sicurezza' => 'articoli_fornitori'];   // v364: anche sul codice del fornitore   // documenti di fornitori e articoli (tutte le divisioni)
 const STATI_RDA = ['bozza' => 'Bozza', 'inserita' => 'Inserita', 'disponibile' => 'Materiale disponibile', 'da_acquistare' => 'Da acquistare', 'presa_in_carico' => 'Presa in carico',
     'in_autorizzazione' => 'In autorizzazione', 'autorizzata' => 'Autorizzata', 'rifiutata' => 'Rifiutata', 'annullata' => 'Annullata', 'chiusa' => 'Chiusa'];
 const TIPI_FORNITORE_BASE = ['Subappaltatore', 'Fornitore di materiali', 'Fornitore di servizi', 'Noleggio mezzi e attrezzature', 'Trasportatore', 'Professionista / consulente'];   // allegati della divisione stradale => funzione

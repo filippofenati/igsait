@@ -467,3 +467,10 @@ Prossimo rilascio: v359, portali dei fornitori (Maurelli).
 - Le marche sono 12, non circa 40 come avevo scritto.
 - Nuova pagina «Acquisti › Portali dei fornitori», con il pulsante 🏷️ nella riga della RdA. I prezzi letti entrano nei listini ricostruiti come «Portale del fornitore».
 - **Da fare:** inserire utente e password, accendere il collegamento e provarlo in produzione.
+
+**v360–v364 (12/12): Maurelli in produzione e ricerca in rete degli articoli.**
+
+- v360–v361: collegamento Maurelli provato e funzionante. Nelle righe delle RdA si vede la disponibilità del portale con la data di lettura; un giro orario aggiorna i codici usati. 25 articoli abbinati con certezza (20 nuovi), con la foto di Maurelli come foto di riferimento per l'inventario.
+- v362–v363: ricerca in rete degli articoli, solo a pulsante premuto. L'IA propone, il programma controlla (pagina tra i risultati, codice presente, foto della pagina); solo i risultati certi si applicano da soli.
+- v364: ogni articolo è «identificabile» o «generico» (classificati dal programma, correggibili a mano); si cercano solo gli identificabili, dal più movimentato del 2026. La ricerca raccoglie anche codici dei fornitori, scheda tecnica e scheda di sicurezza come proposte da applicare o scartare. Le schede si allegano anche al codice del fornitore, per gli articoli generici dove ogni fornitore ha un prodotto diverso; al ricevimento conta anche la scheda di sicurezza del fornitore.
+- **Da fare:** completare le marche riconosciute e avviare la prova sui più movimentati.
