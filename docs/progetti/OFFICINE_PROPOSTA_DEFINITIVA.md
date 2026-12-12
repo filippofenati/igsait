@@ -408,3 +408,10 @@ L'officina esterna (preventivi, autorizzazione, consegna e ritiro con foto, cont
 **Come nello stradale.** Nelle strade le produzioni attese sono quantità (metri, pezzi), fissate per la squadra nella programmazione. Il caposquadra le conferma e nella prestazione registra quanto ha fatto, con il motivo se resta sotto. Nell'officina l'obiettivo sono le ore per lavorazione e il motivo serve se si va sopra.
 
 **Maurelli e tempario nei preventivi:** fanno parte della fase 3, insieme agli acquisti e all'officina esterna. Il tempario c'è già (ore standard e media reale), ed è la base per confrontare i preventivi esterni.
+
+**v355 (12/12): la fase 2 è completa.**
+
+- **Officina nell'app «IGSA lavoro»:** è la stessa app, con un pulsante in più per meccanico e capo officina (app 1.36.0). Il meccanico vede gli ordini della sua sede e registra l'intervento con ore, lavorazioni, ricambi, km e foto, anche senza rete.
+- **Tempario:** ha una voce di menu sua, «Officina: tempario».
+
+Prossima è la fase 3: acquisti, officina esterna (preventivi, autorizzazione, consegna e ritiro), collegamento Maurelli, tempario nei preventivi.
